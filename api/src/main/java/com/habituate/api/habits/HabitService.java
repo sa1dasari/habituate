@@ -108,37 +108,65 @@ public class HabitService {
         }
     }
 
-    private HabitResponse toResponse(Habit habit, ZoneId zone) {
+    /**
+     * Recomputes this habit's current/longest streak from its full
+     * check-in and freeze history and persists it onto the entity — called
+     * at every write that can change which days count (a check-in created
+     * or deleted, a freeze applied/removed, a repair), so {@link
+     * #toResponse} (the read path behind listHabits()/listArchivedHabits(),
+     * called after every single mutation via the mobile client's refresh)
+     * can just read the stored value instead of re-scanning the full
+     * check-in history — unbounded and ever-growing — for every habit on
+     * every single list call. Package-private: PersonalStreakFreezeScheduler
+     * calls it too, after its own overnight auto-freeze.
+     */
+    StreakCalculator.Streaks recomputeAndPersistStreak(Habit habit, ZoneId zone) {
         List<CheckIn> checkIns = checkInRepository.findByUserIdAndHabitIdOrderByOccurredAtAsc(
                 habit.getUserId(), habit.getId());
-        // Shield Day freezes count as a non-breaking gap, same as a real check-in day.
         var frozenDays = streakFreezeRepository.findByHabitId(habit.getId()).stream()
                 .map(StreakFreeze::getUsedOnDate)
                 .collect(Collectors.toSet());
         StreakCalculator.Streaks streaks = StreakCalculator.compute(checkIns, zone, Instant.now(), frozenDays);
+        habit.setCurrentStreak(streaks.current());
+        habit.setLongestStreak(streaks.longest());
+        habitRepository.save(habit);
         shieldAwardService.awardIfEligible(habit.getUserId(), habit.getId(), streaks.current());
+        return streaks;
+    }
 
+    private HabitResponse toResponse(Habit habit, ZoneId zone) {
         LocalDate today = Instant.now().atZone(zone).toLocalDate();
-        boolean shieldedToday = frozenDays.contains(today);
-        boolean shieldEligible = streaks.current() >= ShieldAwardService.MILESTONE_INTERVAL;
+        // A single indexed existence check instead of loading every freeze
+        // this habit has ever had just to ask "is today one of them".
+        boolean shieldedToday = streakFreezeRepository.findByHabitIdAndUsedOnDate(habit.getId(), today).isPresent();
+        boolean shieldEligible = habit.getCurrentStreak() >= ShieldAwardService.MILESTONE_INTERVAL;
 
         // Phase 3d compositing: one cheap indexed lookup per habit (almost
         // always a single open segment, zero closed ones, for every habit
-        // that's never been topped out) rather than a second per-habit
-        // round trip from the client. Reuses the checkIns list already
-        // fetched above for the streak calc instead of re-querying it.
+        // that's never been topped out). The check-in history fetch below
+        // only runs for the minority of habits that actually have a closed
+        // segment to describe — the common case skips it entirely now that
+        // it isn't also needed for the streak calc above.
         List<HabitTower> segments = habitTowerRepository.findByHabitIdOrderByStartedAtAsc(habit.getId());
         List<HabitTower> closedSegments = segments.stream().filter(s -> s.getToppedOutAt() != null).toList();
-        List<HabitTowerResponse> recentClosedSegments = closedSegments.stream()
-                .skip(Math.max(0, closedSegments.size() - 2))
-                .map(s -> HabitTowerResponse.from(s, countCheckInsInWindow(checkIns, s.getStartedAt(), s.getToppedOutAt())))
-                .toList();
+        List<HabitTowerResponse> recentClosedSegments = closedSegments.isEmpty()
+                ? List.of()
+                : buildRecentClosedSegments(habit, closedSegments);
 
         boolean shared = groupMemberRepository.findByHabitIdAndStatus(habit.getId(), GroupMember.ACTIVE).isPresent();
 
         return HabitResponse.from(
-                habit, streaks.current(), streaks.longest(), shieldedToday, shieldEligible,
+                habit, habit.getCurrentStreak(), habit.getLongestStreak(), shieldedToday, shieldEligible,
                 closedSegments.size(), recentClosedSegments, shared, habit.getColor());
+    }
+
+    private List<HabitTowerResponse> buildRecentClosedSegments(Habit habit, List<HabitTower> closedSegments) {
+        List<CheckIn> checkIns = checkInRepository.findByUserIdAndHabitIdOrderByOccurredAtAsc(
+                habit.getUserId(), habit.getId());
+        return closedSegments.stream()
+                .skip(Math.max(0, closedSegments.size() - 2))
+                .map(s -> HabitTowerResponse.from(s, countCheckInsInWindow(checkIns, s.getStartedAt(), s.getToppedOutAt())))
+                .toList();
     }
 
     private int countCheckInsInWindow(List<CheckIn> checkIns, Instant start, Instant end) {
@@ -437,6 +465,10 @@ public class HabitService {
         }
 
         streakFreezeRepository.save(new StreakFreeze(userId, habitId, today, StreakFreeze.PERSONAL_GRACE));
+        // Freezing today can itself change the current streak (a day that
+        // was "at risk" now counts) — recompute with the freeze in place
+        // rather than reusing the pre-save `streaks` above.
+        recomputeAndPersistStreak(habit, zone);
         return toResponse(habit, zone);
     }
 
@@ -451,6 +483,7 @@ public class HabitService {
                 .filter(freeze -> StreakFreeze.PERSONAL_GRACE.equals(freeze.getSource()))
                 .ifPresent(streakFreezeRepository::delete);
 
+        recomputeAndPersistStreak(habit, zone);
         return toResponse(habit, zone);
     }
 
@@ -506,6 +539,7 @@ public class HabitService {
             StreakCalculator.Streaks asOfThen = StreakCalculator.compute(checkIns, zone, asOfCandidate, frozenDays);
             if (asOfThen.current() > 0) {
                 streakFreezeRepository.save(new StreakFreeze(userId, habitId, candidate, StreakFreeze.PERSONAL_REPAIR));
+                recomputeAndPersistStreak(habit, zone);
                 return toResponse(habit, zone);
             }
         }
@@ -590,6 +624,7 @@ public class HabitService {
         if (saved.getGroupId() != null) {
             recomputeGroupStreakQuietly(saved.getGroupId());
         }
+        recomputeAndPersistStreak(habit, zone);
         return saved;
     }
 
@@ -617,7 +652,7 @@ public class HabitService {
     }
 
     @Transactional
-    public void deleteCheckIn(String userId, Long checkInId) {
+    public void deleteCheckIn(String userId, Long checkInId, String timezone) {
         CheckIn checkIn = checkInRepository.findById(checkInId)
                 .orElseThrow(() -> new EntityNotFoundException("Check-in not found: " + checkInId));
 
@@ -629,6 +664,8 @@ public class HabitService {
         if (checkIn.getGroupId() != null) {
             recomputeGroupStreakQuietly(checkIn.getGroupId());
         }
+        habitRepository.findById(checkIn.getHabitId())
+                .ifPresent(habit -> recomputeAndPersistStreak(habit, resolveZone(timezone)));
     }
 
     /**

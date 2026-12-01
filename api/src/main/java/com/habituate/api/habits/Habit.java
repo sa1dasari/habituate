@@ -109,6 +109,22 @@ public class Habit {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    /**
+     * Kept up to date by HabitService.recomputeAndPersistStreak at every
+     * write that can change which days count (a check-in, a freeze
+     * applied/removed, a repair) — not recomputed from the full check-in
+     * history on every read. listHabits()/listArchivedHabits() run after
+     * every single mutation (the mobile client's refresh), so a live
+     * recompute on every GET meant every check-in cost an unbounded,
+     * ever-growing-with-history re-scan across every one of the user's
+     * habits, not just the one that changed.
+     */
+    @Column(nullable = false, columnDefinition = "integer not null default 0")
+    private int currentStreak = 0;
+
+    @Column(nullable = false, columnDefinition = "integer not null default 0")
+    private int longestStreak = 0;
+
     public Habit() {
     }
 
@@ -270,5 +286,21 @@ public class Habit {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public int getCurrentStreak() {
+        return currentStreak;
+    }
+
+    public void setCurrentStreak(int currentStreak) {
+        this.currentStreak = currentStreak;
+    }
+
+    public int getLongestStreak() {
+        return longestStreak;
+    }
+
+    public void setLongestStreak(int longestStreak) {
+        this.longestStreak = longestStreak;
     }
 }

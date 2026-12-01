@@ -96,7 +96,7 @@ export default function SkylineScreen({ navigation }) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const route = useRoute();
-  const { habits, loading, toggleCheckIn, addCheckIn, removeCheckIn, createHabit, topOutHabit, shieldsAvailable } =
+  const { habits, loading, error: habitsError, refresh: refreshHabits, toggleCheckIn, addCheckIn, removeCheckIn, createHabit, topOutHabit, shieldsAvailable } =
     useHabits();
   const { user } = useAuth();
   const { effectiveMode } = useAppTheme();
@@ -151,10 +151,17 @@ export default function SkylineScreen({ navigation }) {
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') recomputeToday();
+      if (state !== 'active') return;
+      recomputeToday();
+      // A failed load most commonly means "was offline" — retry on the next
+      // foreground rather than leaving the user stuck until they force-quit
+      // or happen to trigger some other refresh (there's no pull-to-refresh
+      // on this screen's fixed-stage layout to do it manually).
+      if (habitsError) refreshHabits();
     });
     return () => sub.remove();
-  }, [recomputeToday]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recomputeToday, habitsError, refreshHabits]);
 
   useEffect(() => {
     const id = setInterval(recomputeToday, SKY_REFRESH_MS);
@@ -435,8 +442,24 @@ export default function SkylineScreen({ navigation }) {
   );
 
   // First run (board 34): no habits at all. Not while the very first load is
-  // still in flight, or a returning user would flash the empty state.
-  const isEmpty = !loading && habits.length === 0;
+  // still in flight, or a returning user would flash the empty state — and
+  // not when the load itself failed (habitsError), or a returning user with
+  // a full skyline who opened the app offline would see "lay your first
+  // foundation" and read it as their data having vanished.
+  const isEmpty = !loading && !habitsError && habits.length === 0;
+
+  // A failed load has no visual state of its own (falling through to the
+  // normal, just-empty-of-towers skyline above rather than the misleading
+  // first-run card) — the toast is the only signal a returning user gets
+  // that something didn't load, so they don't read a bare sky as "I guess I
+  // have no habits." Keyed on the message so a second distinct failure
+  // re-toasts, but a repeat of the same one (e.g. useHabits.js's periodic
+  // retry-less refresh) doesn't spam it every render.
+  useEffect(() => {
+    if (habitsError) showToast(habitsError, 'error');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [habitsError]);
+
   // Tower-cap notices (boards 52/55): an announcement for an automatic
   // top-out, or a pop-up in the last three days before a tower's cap. Held
   // back while another form/sheet is open so two layers never stack.

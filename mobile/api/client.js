@@ -113,12 +113,18 @@ async function request(path, options = {}) {
     });
   } catch (err) {
     const timedOut = controller.signal.aborted || (err && err.name === 'AbortError');
-    throw new Error(
-      `Could not reach the API at ${API_BASE_URL}${timedOut ? ' (timed out)' : ''}. ` +
-        'Check that the Spring Boot API is running, that this device is on the same network, ' +
-        'and that the host firewall allows inbound TCP 8080. ' +
-        'If the address above is wrong, set EXPO_PUBLIC_API_URL (or expo.extra.apiUrl in app.json).'
-    );
+    // Real users just see "offline" — the dev-only diagnostic (host, timeout,
+    // firewall) is still useful while building, so it goes to the console
+    // instead of a toast nobody but a developer can act on.
+    if (__DEV__) {
+      console.warn(
+        `[habituate] ${options.method || 'GET'} ${path} could not reach the API at ${API_BASE_URL}` +
+          `${timedOut ? ' (timed out)' : ''}. Check that the Spring Boot API is running, that this device ` +
+          'is on the same network, and that the host firewall allows inbound TCP 8080. If the address above ' +
+          'is wrong, set EXPO_PUBLIC_API_URL (or expo.extra.apiUrl in app.json).'
+      );
+    }
+    throw new Error(timedOut ? 'That took too long. Check your connection and try again.' : "Couldn't reach Habituate. Check your connection and try again.");
   } finally {
     clearTimeout(timeout);
   }

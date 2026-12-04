@@ -21,6 +21,7 @@ import { useAppTheme } from '../hooks/useAppTheme';
 import { useToast } from '../hooks/useToast';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { uploadFeedbackAttachment } from '../utils/uploadAttachment';
+import { COMMUNITY_ENABLED } from '../constants/featureFlags';
 import { fonts, radii, shadow, spacing } from '../theme';
 
 const TYPES = [
@@ -29,8 +30,12 @@ const TYPES = [
 ];
 
 // Free text sent to the backend, not a fixed enum — these just cover the
-// app's actual screens so reporters don't have to type it out.
-const PAGES = ['Today', 'Insights', 'Community', 'Profile', 'Account Settings', 'Login / Sign up', 'Other'];
+// app's actual screens so reporters don't have to type it out. "Today" was
+// the pre-rebuild tab name (CLAUDE.md section 1: the Today tab is now
+// Skyline) — stale until now. Community is dropped entirely while
+// COMMUNITY_ENABLED is off, since it isn't a real option for a v1 reporter
+// who can't see that tab at all.
+const PAGES = ['Skyline', 'Insights', ...(COMMUNITY_ENABLED ? ['Community'] : []), 'Profile', 'Account Settings', 'Login / Sign up', 'Other'];
 
 const MAX_ATTACHMENTS = 5;
 

@@ -7,26 +7,35 @@ import Toast from '../components/Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useToast } from '../hooks/useToast';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
+import { useEntitlement } from '../hooks/useEntitlement';
+import { FREE_SHIELD_BANK_LIMIT } from '../utils/entitlements';
 import { fonts, radii, shadow, spacing } from '../theme';
 
-const FAQS = [
-  {
-    question: 'How do streak freezes work?',
-    answer: 'Shared Habit groups automatically get a streak freeze if the day is missed, as long as one hasn\'t been used in the last 30 days — no action needed.',
-  },
-  {
-    question: 'Can I undo a check-in?',
-    answer: 'Yes — tap the check-in again, or use the calendar view on a habit to remove a specific day.',
-  },
-  {
-    question: 'How do I get my data out?',
-    answer: 'Account Settings → Privacy has JSON and CSV export buttons for all your habits, check-ins, and goals.',
-  },
-  {
-    question: 'Ask Habituate gave me a suggestion — what happens if I confirm it?',
-    answer: 'Only the exact change shown in the card is applied, and only once you tap Confirm — nothing changes automatically.',
-  },
-];
+// This FAQ used to describe Shared Habit groups' streak freeze — a
+// Community-only mechanic, hidden behind COMMUNITY_ENABLED for v1, so a
+// reader had no way to ever see the feature being explained. Replaced with
+// the real v1 mechanic (personal Shield Days), matching
+// ProtectionInfoModal.js's own already-approved copy.
+function faqs(shieldBankLimit) {
+  return [
+    {
+      question: 'How do Shield Days work?',
+      answer: `Every time a habit's streak crosses a multiple of 7 days, you earn one Shield Day — banked up to ${shieldBankLimit} at a time. If you miss a day and have one banked, it's spent automatically overnight to protect that habit's streak — no action needed.`,
+    },
+    {
+      question: 'Can I undo a check-in?',
+      answer: 'Yes — tap the check-in again, or use the calendar view on a habit to remove a specific day.',
+    },
+    {
+      question: 'How do I get my data out?',
+      answer: 'Account Settings → Privacy has JSON and CSV export buttons for all your habits, check-ins, and goals.',
+    },
+    {
+      question: 'Ask Habituate gave me a suggestion — what happens if I confirm it?',
+      answer: 'Only the exact change shown in the card is applied, and only once you tap Confirm — nothing changes automatically.',
+    },
+  ];
+}
 
 // A real inbox the user checks — swap for a dedicated support address before store submission.
 const SUPPORT_EMAIL = 'sawandasari2@gmail.com';
@@ -36,6 +45,8 @@ export default function GetHelpScreen({ navigation }) {
   const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { toast, showToast, hideToast } = useToast();
+  const { isPro } = useEntitlement();
+  const FAQS = useMemo(() => faqs(isPro ? 'unlimited' : FREE_SHIELD_BANK_LIMIT), [isPro]);
 
   const handleContact = () => {
     Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Habituate%20help`).catch(() => {

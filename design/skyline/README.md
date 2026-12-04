@@ -186,3 +186,12 @@ Owner decisions (2026-11-26): floating bar is the DEFAULT; plain translucent fil
 Spec: 16 side margin, 12 above the safe-area inset, 64 high, radius 32. Dark fill rgba(22,27,33,.82), 1px rgba(255,255,255,.08) border, soft shadow; light fill rgba(255,255,255,.84), border rgba(15,23,42,.1). Active tab: 48 high amber pill (rgba(242,193,78,.16) dark, rgba(180,83,9,.12) light) with amber icon and 12/800 label; inactive icon and 12/600 label in muted. Each tab 48 high and at least 48 wide. Every screen adds 64 + 12 + the safe-area inset of bottom padding so the last row scrolls clear; on the Skyline tab the sheet peek height grows by the same amount, so the sheet never rests under the bar. The docked bar (today's) stays for users who switch the setting off.
 
 **APPROVED by the owner 2026-11-26 — boards 97-101, all five.**
+
+## Glass or solid tab bar, full-screen Share, count badge (PROPOSAL 2026-12-04, relayed from the reviewer session)
+
+| # | File | What it shows | Notes |
+|---|---|---|---|
+| 102 | `102-tab-bar-glass-vs-solid.png` | Floating bar in Glass and Solid, dark and light | Owner (2026-12-04): the user chooses glass or solid. Only the fill differs; solid is #161B21 dark / #FFFFFF light, fully opaque, same border and shadow. Docked bar is always solid. |
+| 103 | `103-skyline-settings-tab-bar-style-dark/-light.png` | Profile > Skyline: Floating tab bar switch, new "Tab bar style" card with Glass / Solid options, Show finished towers | Style card applies only while Floating is on. **Open: default.** Drawn with Glass selected (what is approved today). |
+| 104 | `104-share-full-screen-tower.png`, `-skyline.png`, `-light.png` | Share as a full page, not a sheet: back arrow, "Share" title, This tower / My whole skyline switch, large card preview (350 wide), Square / Story / Clip, Show @username row, Share (54) and Save to photos | Replaces the bottom sheet of board 86 (the choices are the same). No tab bar on this page. Story and Clip show a taller preview in the same area (scrolls if needed). |
+| 105 | `105-skyline-list-count-badge-dark/-light.png` | Skyline list rows for count habits: a "3×" amber chip beside the name; a muted outlined "0×" when nothing is logged today | **Open:** whether 0× should show. Button stays Hold so more floors can be added. Habits that are not count mode show no chip. |

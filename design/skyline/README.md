@@ -32,7 +32,7 @@ This is the only folder of Skyline mockups. The old `concept _screens/` folder w
 | 21 | `21-topout-fade-reference.png` | Topped-out tower fades behind the new one (~40%) | 3 | reference (was `topped_out_tower_fades_behind_new_tower.png`) |
 | 22 | `22-floor-states-reference.png` | Floor states: lit, solid Shield block, open, dark | all | **reference: the source of truth for floor art.** Approved and redrawn 2026-11-13 with a see-through open floor and a glass + shield Shield Day (owner decisions); the old version is in `superseded/`. |
 | 23 | `superseded/23-insights-filter-proposal.png` | Insights habit filter (approved, then merged into 28–30) | 5 | superseded: the chips row now lives on boards 28–30. |
-| 24 | `24-sheet-tall-tower-A-side.png` | Tower details, tall tower, option A | 3 | **APPROVED by the owner 2026-11-14.** Used when the tower is tall: short towers keep the bottom grid of board 03, tall ones switch to this side layout. Actions sit in a column beside a tall tower; the floor legend collapses behind "What the floors mean". |
+| 24 | `24-sheet-tall-tower-A-side.png` | Tower details, tall tower, option A | 3 | **APPROVED by the owner 2026-11-14.** Used when the tower is tall: short towers keep the bottom grid of board 03, tall ones switch to this side layout. Actions sit in a column beside a tall tower; the floor legend collapses behind "What the floors mean". | **SUPERSEDED 2026-12-04: file moved to `superseded/`, see the table at the end.**
 | 25 | `superseded/25-sheet-tall-tower-B-pinned.png` | Tower details, tall tower, pinned actions | 3 | **not chosen** by the owner 2026-11-14 (option A, board 24, won). |
 | 26 | `26-inside-view-build-open-day.png` | Inside view, build an open day | 3 | **APPROVED by the owner 2026-11-14.** Any past open day since the habit started, but personal habits only; shared habits keep the 7-day limit. The sheet's quick "Add another day" list stays. Selecting an open day shows "Hold to build" in the day tooltip, so any past day can be filled from here. |
 | 27 | `27-lot-sheet-day-callout.png` | Lot sheet (monthly), per-day chart callout | 2b | **APPROVED by the owner 2026-11-14.** Tapping a day in the grid or the chart shows the callout; counts also stay inside the grid squares. One callout above the selected day instead of a label on every bar. |
@@ -57,7 +57,7 @@ This is the only folder of Skyline mockups. The old `concept _screens/` folder w
 | 54 | `superseded/54-full-tower-fit-to-height.png` | Full tower: fit to height | 3 | **not chosen** (2026-11-17). |
 | 55 | `55-tower-topped-out-automatically.png` | Announcement: tower topped out on its own | 3 | **APPROVED by the owner 2026-11-17.** Shown when a tower reaches its cap: the finished tower fades behind a fresh one. "Got it" or "Change cap" (opens Edit). All wording is mine. |
 | 56 | `56-finished-tower-sheet.png` | Finished tower sheet (tap a faded, topped-out tower) | 3 | **APPROVED by the owner 2026-11-17.** Opens from the Retired and finished list (board 58) only; the faded towers on the skyline are not tappable (owner decision 2026-11-18). Shows the faded gold-capped tower, name, when it topped out and how long it stood, a chip "Topped out on its own at the cap" (or "You topped it out" for a manual top-out), total built, best run in that tower, started date, and See inside (the finished tower's inside view) and Close. Wording is mine. The developer confirms which of these figures exist per finished tower. | **Update 2026-11-17 (owner):** adds "Hide finished towers for <habit>" (the per-habit switch).
-| 57 | `57-skyline-settings.png` | Profile, Skyline settings | 7 | **APPROVED by the owner 2026-11-17.** One switch, "Show finished towers", on by default. Reached from the new Profile row. All wording is mine. | Stored on this device only (owner decision 2026-11-18); the per-habit override on board 45 is local too.
+| 57 | `57-skyline-settings.png` | Profile, Skyline settings | 7 | **APPROVED by the owner 2026-11-17.** One switch, "Show finished towers", on by default. Reached from the new Profile row. All wording is mine. | Stored on this device only (owner decision 2026-11-18); the per-habit override on board 45 is local too. **SUPERSEDED 2026-12-04: file moved to `superseded/`, see the table at the end.**
 | 58 | `58-retired-and-finished-list.png` | Retired and finished list | 3 | **APPROVED by the owner 2026-11-17.** The Retired towers screen (header icon) gains a "Finished towers" section above Retired; each finished row opens the finished-tower sheet (56). This is where finished towers are reached when hidden from the skyline. Titles and dates are sample copy. |
 | 59 | `59-community-shared-completed.png` | Community, Shared habits with a Completed section | 6 | **APPROVED by the owner 2026-11-18.** Ongoing cards first, then a collapsible "Completed" section (count, chevron). An ended shared habit is a quieter card with an "Ended" chip, "Ended by <creator> · date", gold-capped towers and the final group run. The app has no "ended" state for a shared habit today (the creator can only delete it, for everyone); this is new scope and needs backend work. All wording is mine. | **2026-11-18 (owner): no skybridges anywhere.** The link between towers is removed from this board; the group run status is shown by a chip instead.
 | 60 | `60-community-challenges-completed.png` | Community, Challenges with a Completed section | 6 | **APPROVED by the owner 2026-11-18.** A challenge ends on its end date, whether or not the target was reached (owner decision 2026-11-18). Completed cards show the landmark at its final height, "Ended" or "Target reached" (gold), the end date and floors built. Never "failed" or "missed". |
@@ -124,7 +124,7 @@ Opened from the tower sheet and from a Share entry for the whole skyline. The ca
 | 83 | `83-share-skyline-square.png` | whole skyline, 1:1 |
 | 84 | `84-share-skyline-story.png` | whole skyline, 9:16 |
 | 85 | `85-share-sky-and-colour-variants.png` | night, clear day, dusk, rain; tower uses the habit colour |
-| 86 | `86-share-sheet.png` | choose This tower or My whole skyline, format Square / Story / Clip, Show @username switch, preview, Share, Save to photos |
+| 86 | `86-share-sheet.png` | choose This tower or My whole skyline, format Square / Story / Clip, Show @username switch, preview, Share, Save to photos | **SUPERSEDED 2026-12-04: file moved to `superseded/`, see the table at the end.**
 
 ## Share entry points (PROPOSAL 2026-11-24)
 Board 03 (tower sheet): a 44 round share icon at the right of the sheet header opens the share sheet (86) for that tower. Apply the same header icon to the other tower sheets (24, 56, 74 to 77). Board 15 (Profile): a "Share my skyline" row, first in the list under the skyline card, opens the share sheet (86) with "My whole skyline" selected.
@@ -133,7 +133,7 @@ Board 03 (tower sheet): a 44 round share icon at the right of the sheet header o
 Free caps: 5 daily, 1 weekly, 1 monthly, 2 Shield Days. Ask Habituate is not part of any of this and is never named in upgrade copy. Price shown as `$XX.XX`, to be read from RevenueCat at run time (placeholder, not decided).
 | Board | File | Notes |
 |---|---|---|
-| 87 | `87-paywall-cap-hit.png` | Sheet over the filled-in create form when Save hits a cap. Headline "Room for more towers", a line naming the cap, three benefits, Unlock for $XX.XX (54), Not now (48) which returns to the form with everything still filled in, and Restore purchase (store requirement). |
+| 87 | `87-paywall-cap-hit.png` | Sheet over the filled-in create form when Save hits a cap. Headline "Room for more towers", a line naming the cap, three benefits, Unlock for $XX.XX (54), Not now (48) which returns to the form with everything still filled in, and Restore purchase (store requirement). | **SUPERSEDED 2026-12-04: file moved to `superseded/`, see the table at the end.**
 | 88 | `88-paywall-copy-by-cap.png` | Exact lines for daily, weekly, monthly and Shield Day. Nothing says "can't", "limit reached" or "locked". |
 | 89 | `89-profile-plan-and-unlock.png` | Quiet usage line inside the skyline card ("Free plan · 4 of 5 daily · 1 of 1 weekly · 0 of 1 monthly · 1 of 2 Shield Days", meta 12) and an amber "Unlock everything" row above "Share my skyline". Paid users see neither. |
 | 90 | `90-skyline-add-lot-near-and-at-cap.png` | Skyline tab: near the cap the label under the empty lot reads "1 left" in grey; at the cap the lot outline and label turn amber and read "Unlock". No banner. |
@@ -141,7 +141,7 @@ Free caps: 5 daily, 1 weekly, 1 monthly, 2 Shield Days. Ask Habituate is not par
 
 **Update 2026-11-24 (owner decision):** board 87 now offers two plans, Lifetime (selected by default, "Best value" tag, $XX.XX one time) and Monthly ($X.XX / month, cancel any time). The button follows the selection ("Unlock lifetime for $XX.XX" or "Start monthly for $X.XX"). Body copy now ends "Choose a plan to keep growing your skyline." and the third benefit reads "Cancel monthly any time". Prices are placeholders from RevenueCat. Awaiting the owner's confirmation of the drawing.
 
-**Paywall opened from Profile (PROPOSAL 2026-11-24):** board 91 `91-paywall-from-profile.png`. Same sheet as 87, opened from the "Unlock everything" row without a cap hit. Eyebrow "FREE PLAN"; body "The free plan holds 5 daily, 1 weekly and 1 monthly habit, plus 2 Shield Days. Choose a plan to keep growing your skyline." The footer drops "Your form is saved" (there is no form) and reads "Your towers stay exactly as they are." Not now returns to Profile. Board 88 has the new copy card.
+**Paywall opened from Profile (PROPOSAL 2026-11-24):** board 91 `91-paywall-from-profile.png`. Same sheet as 87, opened from the "Unlock everything" row without a cap hit. Eyebrow "FREE PLAN"; body "The free plan holds 5 daily, 1 weekly and 1 monthly habit, plus 2 Shield Days. Choose a plan to keep growing your skyline." The footer drops "Your form is saved" (there is no form) and reads "Your towers stay exactly as they are." Not now returns to Profile. Board 88 has the new copy card. **SUPERSEDED 2026-12-04: file moved to `superseded/`, see the table at the end.**
 
 ## Login and Create account (PROPOSAL 2026-11-25, direction chosen by the owner: skyline hero)
 | Board | File | Notes |
@@ -181,7 +181,7 @@ Owner decisions (2026-11-26): floating bar is the DEFAULT; plain translucent fil
 |---|---|---|
 | 97 | `97-floating-tab-bar-dark.png` | Skyline tab in rain with the floating bar over the list sheet; list rows scroll under the bar |
 | 98 | `98-floating-tab-bar-light.png` | Same in light mode over the clear day sky |
-| 99 / 100 | `99-skyline-settings-floating-toggle-dark.png`, `100-...-light.png` | Profile > Skyline settings with the new switch above "Show finished towers". Copy: "Floating tab bar" / "The tab bar floats above your skyline with space around it. Turn off for a bar fixed to the bottom of the screen." Supersedes board 57. |
+| 99 / 100 | `99-skyline-settings-floating-toggle-dark.png`, `100-...-light.png` | Profile > Skyline settings with the new switch above "Show finished towers". Copy: "Floating tab bar" / "The tab bar floats above your skyline with space around it. Turn off for a bar fixed to the bottom of the screen." Supersedes board 57. | **SUPERSEDED 2026-12-04: file moved to `superseded/`, see the table at the end.**
 | 101 | `101-tab-bar-docked-vs-floating-spec.png` | Docked vs floating side by side with the measurements |
 Spec: 16 side margin, 12 above the safe-area inset, 64 high, radius 32. Dark fill rgba(22,27,33,.82), 1px rgba(255,255,255,.08) border, soft shadow; light fill rgba(255,255,255,.84), border rgba(15,23,42,.1). Active tab: 48 high amber pill (rgba(242,193,78,.16) dark, rgba(180,83,9,.12) light) with amber icon and 12/800 label; inactive icon and 12/600 label in muted. Each tab 48 high and at least 48 wide. Every screen adds 64 + 12 + the safe-area inset of bottom padding so the last row scrolls clear; on the Skyline tab the sheet peek height grows by the same amount, so the sheet never rests under the bar. The docked bar (today's) stays for users who switch the setting off.
 
@@ -201,3 +201,15 @@ Spec: 16 side margin, 12 above the safe-area inset, 64 high, radius 32. Dark fil
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 106 | `106-paywall-three-plans-yearly.png` (+ `-light`, `-lifetime-selected`, `-from-profile`) | Plan cards stacked, cheapest to dearest: Monthly $4.99 / month, Yearly $29.99 / year (selected, "Best value", "About $2.50 a month"), Lifetime $69.99 (tag "Pay once"). Button follows the selection: "Subscribe yearly for $29.99", "Subscribe monthly for $4.99", "Unlock lifetime for $69.99". Third benefit reads "Cancel Monthly or Yearly any time"; footer adds "Monthly and Yearly renew until you cancel in your store settings." | Owner chose Yearly as default + Best value and the cheapest-to-dearest order (2026-12-04). Supersedes the two-plan boards 87/91 for the plan cards only. Prices are the reviewer's relayed figures; the owner should confirm them. |
+
+## Superseded boards moved to `superseded/` (2026-12-04)
+
+Replaced by newer approved boards; kept only as history. Do not build from them.
+
+| Old board | Replaced by |
+|---|---|
+| 24 sheet-tall-tower-A-side | 03 (tower details sheet) |
+| 57 skyline-settings | 103 (Skyline settings with floating bar and tab bar style) |
+| 86 share-sheet | 104 (full-screen Share) |
+| 87 paywall-cap-hit, 91 paywall-from-profile (two plans) | 106 (three plans) |
+| 99, 100 floating-toggle | 103 (same switch, plus the Tab bar style card) |

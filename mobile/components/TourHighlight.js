@@ -111,6 +111,23 @@ export default function TourHighlight({ scope }) {
     }
   }
 
+  // Owner-reported: the tab-bar steps (spotlighting a button close to the
+  // bottom of the screen) sometimes showed the spotlight ring with no
+  // callout card at all — the branch math above trusts `cardHeight` (an
+  // estimate until the card's own onLayout reports its real size) and a
+  // measured `rect` it never double-checks, so either one being off by
+  // enough pushes the card's actual position past the top or bottom edge of
+  // the screen, same as if it weren't rendered. Reject either branch if the
+  // resulting position would clip the viewport (converting `bottom` to an
+  // effective `top` first) and fall back to the always-on-screen centered
+  // position, rather than trusting the branch arithmetic blindly.
+  if (calloutPos) {
+    const top = calloutPos.top != null ? calloutPos.top : winH - calloutPos.bottom - cardHeight;
+    if (top < insets.top || top + cardHeight > winH - insets.bottom) {
+      calloutPos = null;
+    }
+  }
+
   const isLast = displayStepIndex === totalSteps - 1;
 
   // A plain absolutely-positioned View here was invisible on Android: bare

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -58,6 +58,7 @@ import LotSheet from '../components/LotSheet';
 import TourHighlight from '../components/TourHighlight';
 import { useTourTarget } from '../hooks/useTourTarget';
 import { TOUR_SCOPES, TOUR_TARGETS } from '../constants/onboardingTour';
+import { useOnboardingTour } from '../hooks/useOnboardingTour';
 
 function hexToRgba(hex, alpha) {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -417,27 +418,54 @@ export default function SkylineScreen({ navigation }) {
   const lotSheetRow = lotSheetKey ? lots.rows.find((r) => r.habitId === lotSheetKey.habitId) : null;
   const lotSheetPeriod = lotSheetRow ? lotSheetRow.periods.find((p) => p.key === lotSheetKey.periodKey) : null;
 
+  // Every overlay this screen can have open, closed together — used both by
+  // the tab-re-tap reset below and by the tour-restart effect further down.
+  // Kept as one list so the two call sites can't drift (a sheet added to
+  // one and not the other silently reopens the same "stale sheet behind a
+  // fresh screen" class of bug each was written to prevent).
+  const closeAllSheets = useCallback(() => {
+    closeTowerSheet();
+    closeInsideView();
+    closeTowerForm();
+    closeChat();
+    closeLotSheet();
+    setArchivedTowersVisible(false);
+    setAddHabitVisible(false);
+    setMyStatsVisible(false);
+    setPaywallCap(null);
+    setPendingTemplate(null);
+  }, [closeTowerSheet, closeInsideView, closeTowerForm, closeChat, closeLotSheet]);
+
   // Re-tapping the already-focused Skyline tab should land back on the main
   // scene wherever the user currently is, same as React Navigation's default
   // tab bar popping a stack to its root — FloatingTabBar.js re-implements
   // the event wiring but not this reset, since it has no notion of what
-  // "root" means for any given tab. Closes every overlay this screen can
-  // have open; it does not reset the Daily/Weekly & Monthly toggle, since
-  // that's a view choice, not a navigation stack.
+  // "root" means for any given tab. It does not reset the Daily/Weekly &
+  // Monthly toggle, since that's a view choice, not a navigation stack.
   useEffect(() => {
     const unsubscribe = navigation.addListener('tabPress', () => {
       if (!navigation.isFocused()) return;
-      closeTowerSheet();
-      closeInsideView();
-      closeTowerForm();
-      closeChat();
-      closeLotSheet();
-      setArchivedTowersVisible(false);
-      setAddHabitVisible(false);
-      setMyStatsVisible(false);
+      closeAllSheets();
     });
     return unsubscribe;
-  }, [navigation, closeTowerSheet, closeInsideView, closeTowerForm, closeChat, closeLotSheet]);
+  }, [navigation, closeAllSheets]);
+
+  // Starting (or replaying, from Account Settings) the onboarding tour
+  // always begins on this screen's plain scene (step 1's target is
+  // SKYLINE_SCENE) — but a sheet left open from before replaying survives a
+  // tab switch (it's local state here, not navigation state), so the tour
+  // card ended up jumbled together with whatever was still open underneath
+  // it (owner report, with a screenshot of Tower Details overlapping the
+  // tour's first card). Same reset the tab-re-tap listener above already
+  // does, run once whenever the tour transitions from inactive to active.
+  const { active: tourActive } = useOnboardingTour();
+  const wasTourActive = useRef(false);
+  useEffect(() => {
+    if (tourActive && !wasTourActive.current) {
+      closeAllSheets();
+    }
+    wasTourActive.current = tourActive;
+  }, [tourActive, closeAllSheets]);
 
   // Same sensible-defaults template flow as TodayScreen's own empty state —
   // the Skyline's empty-lot tap doesn't need the full "Lay a foundation"

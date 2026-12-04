@@ -146,7 +146,7 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
         <View style={styles.benefits}>
           {BENEFITS.map((b) => (
             <View key={b} style={styles.benefitRow}>
-              <MaterialCommunityIcons name="check" size={18} color={colors.accent} />
+              <MaterialCommunityIcons name="check" size={18} color={styles.benefitCheck.color} />
               <Text style={styles.benefitText}>{b}</Text>
             </View>
           ))}
@@ -249,15 +249,18 @@ function makeStyles(colors, effectiveMode) {
   // amber "Best value" one Yearly carries — its own light/dark pair since
   // neither color exists in the shared theme tokens.
   const payOnce = effectiveMode === 'light' ? { bg: '#D5DEE8', text: '#15202B' } : { bg: '#2F3944', text: '#E4E7EB' };
-  // On-device, Yearly's selected border + filled radio + "Best value" tag
-  // all rendered in the app's actual accent color (blue, not the amber this
-  // tag's #1A1300 text was written against) — three blue elements stacked
-  // on the one default-selected card read as a single undifferentiated blue
-  // block, worse with no price text to break it up (owner report,
-  // 2026-12-04). Giving the tag its own warm amber, distinct from the blue
-  // selection state, so "this is selected" and "this is recommended" are
-  // two different signals instead of one.
-  const bestValueAmber = '#F2C14E';
+  // Board 106, owner-confirmed via the design-review session 2026-12-04:
+  // this whole sheet's selection state (card border/fill, radio, primary
+  // button) and the "Best value" tag use the skyline amber tokens
+  // (skylineUI.dark/light.amber in theme.js), never the app-wide blue
+  // colors.accent — on-device the blue read as undifferentiated noise
+  // against the amber the boards were actually drawn in. Fill/button-text
+  // pairs are paywall-specific (not in theme.js) so they're hardcoded here
+  // exactly as relayed.
+  const amber =
+    effectiveMode === 'light'
+      ? { accent: '#B45309', fill: '#FBEBD3', buttonText: '#FFFFFF', tagText: '#FFFFFF' }
+      : { accent: '#F2C14E', fill: '#2B2717', buttonText: '#1b1608', tagText: '#1b1608' };
   return StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: 'rgba(8,10,16,0.6)' },
     sheet: {
@@ -277,11 +280,12 @@ function makeStyles(colors, effectiveMode) {
       backgroundColor: colors.border,
       marginBottom: spacing.sm,
     },
-    eyebrow: { fontFamily: fonts.extraBold, fontSize: 12, letterSpacing: 1, color: colors.accent },
+    eyebrow: { fontFamily: fonts.extraBold, fontSize: 12, letterSpacing: 1, color: amber.accent },
     headline: { fontFamily: fonts.extraBold, fontSize: 26, color: colors.textPrimary, marginTop: 4 },
     body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.textMuted, marginTop: spacing.sm },
     benefits: { marginTop: spacing.lg, gap: spacing.sm },
     benefitRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    benefitCheck: { color: amber.accent },
     benefitText: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, flex: 1 },
     planCard: {
       flexDirection: 'row',
@@ -296,9 +300,9 @@ function makeStyles(colors, effectiveMode) {
       marginTop: spacing.md,
       position: 'relative',
     },
-    planCardSelected: { borderWidth: 2, borderColor: colors.accent, backgroundColor: 'rgba(242, 193, 78, 0.08)' },
+    planCardSelected: { borderWidth: 2, borderColor: amber.accent, backgroundColor: amber.fill },
     planRadio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border },
-    planRadioSelected: { borderWidth: 6, borderColor: colors.accent },
+    planRadioSelected: { borderWidth: 6, borderColor: amber.accent },
     planText: { flex: 1 },
     planTitle: { fontFamily: fonts.extraBold, fontSize: 16, color: colors.textPrimary },
     planSubtitle: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted, marginTop: 1 },
@@ -315,17 +319,17 @@ function makeStyles(colors, effectiveMode) {
       paddingHorizontal: spacing.sm,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: bestValueAmber,
+      backgroundColor: amber.accent,
       zIndex: 1,
     },
     payOnceTag: { backgroundColor: payOnce.bg },
-    bestValueTagText: { fontFamily: fonts.extraBold, fontSize: 10, color: '#1A1300' },
+    bestValueTagText: { fontFamily: fonts.extraBold, fontSize: 10, color: amber.tagText },
     payOnceTagText: { fontFamily: fonts.extraBold, fontSize: 10, color: payOnce.text },
     planPrice: { fontFamily: fonts.extraBold, fontSize: 17, color: colors.textPrimary },
     planPriceRow: { flexDirection: 'row', alignItems: 'baseline' },
     planPriceSuffix: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted },
     unlockBtn: {
-      backgroundColor: colors.accent,
+      backgroundColor: amber.accent,
       borderRadius: radii.pill,
       paddingVertical: spacing.md,
       alignItems: 'center',
@@ -334,7 +338,7 @@ function makeStyles(colors, effectiveMode) {
       justifyContent: 'center',
     },
     unlockBtnBusy: { opacity: 0.6 },
-    unlockBtnText: { fontFamily: fonts.extraBold, fontSize: 16, color: '#1A1300' },
+    unlockBtnText: { fontFamily: fonts.extraBold, fontSize: 16, color: amber.buttonText },
     notNow: { alignItems: 'center', paddingVertical: spacing.md },
     notNowText: { fontFamily: fonts.extraBold, fontSize: 16, color: colors.textPrimary },
     footerNote: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted, textAlign: 'center' },

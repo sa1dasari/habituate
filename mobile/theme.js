@@ -299,8 +299,9 @@ export const skyGradients = {
     // is a lighter navy, not near-black — on the owner's phone, dark-theme
     // night read as too dark and light-theme night as too pale, so each
     // theme now takes what the other one used to have (see light.night
-    // below, which carries the darker value this used to hold).
-    night: ['#101A40', '#26356E'],
+    // below, which carries the darker value this used to hold). Lightened
+    // again same day (owner: "a little more lighter") from #101A40/#26356E.
+    night: ['#1C2A5C', '#34468C'],
   },
   light: {
     dawn: ['#FBD9C4', '#F3A6B4'],

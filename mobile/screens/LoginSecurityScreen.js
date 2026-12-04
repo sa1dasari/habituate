@@ -9,19 +9,25 @@ import { useAppTheme } from '../hooks/useAppTheme';
 import { useAuth } from '../hooks/useAuth';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { labelForProviderId } from '../utils/providerLabels';
 import { fonts, radii, shadow, spacing } from '../theme';
 
+// Same gap as AccountSettingsScreen.js's row list had: every row rendered
+// with the same single `colors.accent` tint. Here each row is a distinct
+// sign-in provider, so a fixed brand-adjacent color per row (rather than
+// the theme accent) also reads as "which provider is this" at a glance.
 const PROVIDERS = [
-  { providerId: 'password', providerType: null, icon: 'email-outline' },
-  { providerId: 'google.com', providerType: 'google', icon: 'google' },
-  { providerId: 'facebook.com', providerType: 'facebook', icon: 'facebook' },
-  { providerId: 'apple.com', providerType: 'apple', icon: 'apple' },
+  { providerId: 'password', providerType: null, icon: 'email-outline', chipColor: '#64748B' },
+  { providerId: 'google.com', providerType: 'google', icon: 'google', chipColor: '#EA4335' },
+  { providerId: 'facebook.com', providerType: 'facebook', icon: 'facebook', chipColor: '#1877F2' },
+  { providerId: 'apple.com', providerType: 'apple', icon: 'apple', chipColor: '#8E8E93' },
 ];
 
 export default function LoginSecurityScreen({ navigation }) {
   const { colors, typography } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
+  const overlayInset = useTabBarOverlayInset();
   const {
     user,
     error,
@@ -94,7 +100,7 @@ export default function LoginSecurityScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Login & Security" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <Text style={styles.sectionTitle}>Sign-in methods</Text>
         <Text style={styles.sectionNote}>
           Link multiple sign-in methods so you always land on the same account, no matter how you sign in.
@@ -109,8 +115,8 @@ export default function LoginSecurityScreen({ navigation }) {
               const isLast = index === arr.length - 1;
               return (
                 <View key={provider.providerId} style={[styles.row, isLast && styles.rowLast]}>
-                  <View style={styles.rowIcon}>
-                    <MaterialCommunityIcons name={provider.icon} size={18} color={colors.accent} />
+                  <View style={[styles.rowIcon, { backgroundColor: provider.chipColor }]}>
+                    <MaterialCommunityIcons name={provider.icon} size={18} color="#FFFFFF" />
                   </View>
                   <View style={styles.rowInfo}>
                     <Text style={styles.rowLabel}>{labelForProviderId(provider.providerId)}</Text>

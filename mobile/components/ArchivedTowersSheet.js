@@ -181,7 +181,11 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
                   accessibilityLabel={`${item.name}, retired tower. Open details`}
                 >
                   <View style={[styles.iconTile, { backgroundColor: theme.surfaceHigh }]}>
-                    <MaterialCommunityIcons name={categoryIcon(item.category)} size={22} color={theme.muted} />
+                    <MaterialCommunityIcons
+                      name={categoryIcon(item.category)}
+                      size={22}
+                      color={resolveHabitColor(item, effectiveMode, categoryColors) || theme.muted}
+                    />
                   </View>
                   <Text style={[styles.rowName, { color: theme.text }]} numberOfLines={1}>
                     {item.name}

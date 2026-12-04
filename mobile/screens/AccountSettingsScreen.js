@@ -6,7 +6,23 @@ import StackHeader from '../components/StackHeader';
 import EditProfileModal from '../components/EditProfileModal';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useReplayTour } from '../hooks/useOnboardingTour';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { fonts, radii, shadow, spacing } from '../theme';
+
+// Board 95's per-row chip colors (ProfileScreen.js's own SETTINGS_CHIP_COLORS)
+// reused verbatim for the three rows both screens share, so the same
+// feature reads as the same color everywhere it appears; the rest are new
+// but picked from the same family (single solid hue, white icon on top).
+const ROW_CHIP_COLORS = {
+  personalInfo: '#64748B',
+  LoginSecurity: '#EF4444',
+  Privacy: '#22C55E',
+  NotificationSettings: '#F472B6',
+  Accessibility: '#9B6BD9',
+  replayTour: '#F2C14E',
+  GetHelp: '#06B6D4',
+  ReportBug: '#F2784E',
+};
 
 const ROWS = [
   { key: 'personalInfo', icon: 'account-outline', label: 'Personal Info' },
@@ -26,6 +42,7 @@ export default function AccountSettingsScreen({ navigation }) {
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [editVisible, setEditVisible] = useState(false);
   const replayTour = useReplayTour();
+  const overlayInset = useTabBarOverlayInset();
 
   const handlePress = (key) => {
     if (key === 'personalInfo') {
@@ -45,7 +62,7 @@ export default function AccountSettingsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Account Settings" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <View style={styles.card}>
           {ROWS.map((row, index) => (
             <Pressable
@@ -55,8 +72,8 @@ export default function AccountSettingsScreen({ navigation }) {
               accessibilityRole="button"
               accessibilityLabel={row.label}
             >
-              <View style={styles.rowIcon}>
-                <MaterialCommunityIcons name={row.icon} size={18} color={colors.accent} />
+              <View style={[styles.rowIcon, { backgroundColor: ROW_CHIP_COLORS[row.key] }]}>
+                <MaterialCommunityIcons name={row.icon} size={18} color="#FFFFFF" />
               </View>
               <Text style={styles.rowLabel}>{row.label}</Text>
               <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />

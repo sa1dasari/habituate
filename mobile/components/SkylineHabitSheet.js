@@ -95,6 +95,27 @@ export default function SkylineHabitSheet({ habits, getCanBuild, onBuild, onOpen
   }));
 
   return (
+    <>
+      {/* Pulled up, the sheet only covers the bottom ~40% of the stage,
+          leaving towers exposed above it — without this, a tap there fell
+          straight through to whichever tower sat behind the sheet's own
+          now-exposed gap and opened that tower's own details instead of
+          just closing the list first (same convention every other
+          popup/sheet in the app already follows). Rendered as this
+          component's own earlier sibling, not nested inside the sheet's
+          box, so it only ever covers the area the sheet itself doesn't —
+          the sheet (painted after it, same stacking order TowerSheet.js's
+          own backdrop+sheet pair relies on) still receives its own taps
+          normally. */}
+      {expanded && (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => snapTo(collapsedY, false)}
+          testID="skyline-sheet-backdrop"
+          accessibilityRole="button"
+          accessibilityLabel="Collapse habit list"
+        />
+      )}
     <Animated.View
       style={[
         measured ? styles.sheet : styles.unmeasuredFallback,
@@ -155,6 +176,7 @@ export default function SkylineHabitSheet({ habits, getCanBuild, onBuild, onOpen
         })}
       </ScrollView>
     </Animated.View>
+    </>
   );
 }
 

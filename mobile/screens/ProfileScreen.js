@@ -11,6 +11,7 @@ import ShareSheet from '../components/ShareSheet';
 import AddFriendModal from '../components/AddFriendModal';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
+import { COMMUNITY_ENABLED } from '../constants/featureFlags';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 import { resolveHabitColor } from '../constants/towerColors';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -289,16 +290,18 @@ export default function ProfileScreen() {
           chipColor={SETTINGS_CHIP_COLORS.share}
           testID="profile-share-skyline-row"
         />
-        <SettingsRow
-          icon="account-group-outline"
-          label="Friends"
-          sublabel={`${friends.length} ${friends.length === 1 ? 'friend' : 'friends'}${pendingRequests.length > 0 ? ` · ${pendingRequests.length} requests` : ''}`}
-          onPress={() => setFriendsVisible(true)}
-          styles={styles}
-          colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.friends}
-          testID="profile-friends-row"
-        />
+        {COMMUNITY_ENABLED ? (
+          <SettingsRow
+            icon="account-group-outline"
+            label="Friends"
+            sublabel={`${friends.length} ${friends.length === 1 ? 'friend' : 'friends'}${pendingRequests.length > 0 ? ` · ${pendingRequests.length} requests` : ''}`}
+            onPress={() => setFriendsVisible(true)}
+            styles={styles}
+            colors={colors}
+            chipColor={SETTINGS_CHIP_COLORS.friends}
+            testID="profile-friends-row"
+          />
+        ) : null}
         <SettingsRow
           icon="weather-partly-cloudy"
           label="Sky and weather"

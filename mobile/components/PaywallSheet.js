@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Purchases from 'react-native-purchases';
 import Toast from './Toast';
@@ -9,6 +11,12 @@ import { useToast } from '../hooks/useToast';
 import { PRO_ENTITLEMENT_ID } from '../hooks/useEntitlement';
 import { paywallCopy } from '../utils/entitlements';
 import { fonts, radii, shadowLg, spacing } from '../theme';
+
+// Matches FinishedTowerSheet.js's/MonumentSheet.js's own drag-to-dismiss —
+// this sheet had only a decorative handle bar and tap-outside, the same gap
+// found and fixed on MonumentSheet.js (owner report, 2026-12-04: "any such
+// popup window across the app should behave the same").
+const DISMISS_DISTANCE = 100;
 
 const BENEFITS = [
   'Unlimited daily, weekly and monthly habits',
@@ -54,6 +62,27 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
   const [monthlyPkg, setMonthlyPkg] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState('yearly');
   const [busy, setBusy] = useState(false);
+  const translateY = useSharedValue(0);
+  useEffect(() => {
+    if (visible) translateY.value = 0;
+  }, [visible, translateY]);
+  const dragGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .onUpdate((event) => {
+          translateY.value = Math.max(0, event.translationY);
+        })
+        .onEnd((event) => {
+          if (event.translationY > DISMISS_DISTANCE || event.velocityY > 800) {
+            translateY.value = 0;
+            runOnJS(onClose)();
+          } else {
+            translateY.value = withSpring(0, { damping: 50, stiffness: 400 });
+          }
+        }),
+    [onClose],
+  );
+  const dragAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -136,9 +165,18 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      {/* The handle's GestureDetector needs its own root — the one wrapping
+          App.js can't reach into a Modal's separate native surface (same
+          reason FinishedTowerSheet.js/MonumentSheet.js nest one). */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <Pressable style={styles.backdrop} onPress={onClose} testID="paywall-backdrop" />
+      <Animated.View style={dragAnimatedStyle}>
       <SafeAreaView style={styles.sheet} edges={['bottom']} testID="paywall-sheet">
-        <View style={styles.handle} />
+        <GestureDetector gesture={dragGesture}>
+          <View style={styles.handleZone} testID="paywall-sheet-handle">
+            <View style={styles.handle} />
+          </View>
+        </GestureDetector>
         <Text style={styles.eyebrow}>{copy.eyebrow}</Text>
         <Text style={styles.headline}>Room for more towers</Text>
         <Text style={styles.body}>{copy.body}</Text>
@@ -239,6 +277,8 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
           <Text style={styles.restoreText}>Restore purchase</Text>
         </Pressable>
       </SafeAreaView>
+      </Animated.View>
+      </GestureHandlerRootView>
       <Toast toast={toast} onHide={hideToast} />
     </Modal>
   );
@@ -272,6 +312,7 @@ function makeStyles(colors, effectiveMode) {
       paddingBottom: spacing.lg,
       ...shadowLg,
     },
+    handleZone: { alignItems: 'center', paddingVertical: spacing.xs },
     handle: {
       alignSelf: 'center',
       width: 40,

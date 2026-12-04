@@ -712,6 +712,7 @@ export default function SkylineScreen({ navigation }) {
                 tapToBuild={tapToBuild}
                 theme={ui}
                 towerTheme={towerTheme}
+                skyKind={currentSkyKind}
               />
               <LotSheet
                 // Keyed by the period being shown — see LotSheet.js's doc
@@ -752,6 +753,7 @@ export default function SkylineScreen({ navigation }) {
                     scene={scene}
                     containerWidth={windowWidth}
                     showTouchables={false}
+                    skyKind={currentSkyKind}
                     onAddHabit={() => setAddHabitVisible(true)}
                     interactiveOverlay={
                       <>

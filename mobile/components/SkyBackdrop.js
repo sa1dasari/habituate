@@ -46,7 +46,15 @@ const CLOUD_LAYER_COLORS = {
   overcast: '#E4E7EB',
   rain: '#2F3742',
   snow: '#F4F6F8',
-  night: '#2B3257',
+  night: '#171C3C',
+};
+
+// Night only (owner request via design-review, 2026-12-04, boards 107/108):
+// the front translucent cloud gets its own, slightly lighter color instead
+// of sharing the back layers' — every other kind still uses one color for
+// both, so this only needs an override for the one kind that differs.
+const CLOUD_FRONT_COLOR_OVERRIDES = {
+  night: '#1F2650',
 };
 
 function SunGlyph({ cx, cy, color, glow, rays }) {
@@ -83,7 +91,7 @@ function CloudGlyph({ cx, cy, color, scale = 1, opacity = 1 }) {
 // first two relative to the real measured header card, not a guessed
 // fraction of the page — a raw height fraction landed clouds on top of the
 // header on some devices in an earlier pass of this same fix.
-function CloudLayers({ width, headerTop, headerHeight, color, nightDim }) {
+function CloudLayers({ width, headerTop, headerHeight, color, frontColor, nightDim }) {
   const backOpacity = nightDim ? 0.7 : 1;
   const aboveTowersY = headerTop + headerHeight + 55;
   const overTowersY = aboveTowersY + 110;
@@ -92,7 +100,7 @@ function CloudLayers({ width, headerTop, headerHeight, color, nightDim }) {
       <CloudGlyph cx={width * 0.25} cy={headerTop + headerHeight * 0.3} color={color} scale={1} opacity={backOpacity} />
       <CloudGlyph cx={width * 0.72} cy={headerTop + headerHeight * 0.8} color={color} scale={0.85} opacity={backOpacity} />
       <CloudGlyph cx={width * 0.45} cy={aboveTowersY} color={color} scale={0.95} opacity={backOpacity} />
-      <CloudGlyph cx={width * 0.6} cy={overTowersY} color={color} scale={1.3} opacity={0.55} />
+      <CloudGlyph cx={width * 0.6} cy={overTowersY} color={frontColor} scale={1.3} opacity={0.55} />
     </>
   );
 }
@@ -176,6 +184,7 @@ export default function SkyBackdrop({
   );
 
   const cloudColor = CLOUD_LAYER_COLORS[kind] || CLOUD_LAYER_COLORS.day;
+  const cloudFrontColor = CLOUD_FRONT_COLOR_OVERRIDES[kind] || cloudColor;
   // "Below the text boxes" clouds need a measured header position same as
   // the sun/moon; fall back the same way iconCy does if it isn't ready yet.
   const effectiveHeaderTop = headerHeight > 0 ? headerTop : 0;
@@ -214,6 +223,7 @@ export default function SkyBackdrop({
           headerTop={effectiveHeaderTop}
           headerHeight={effectiveHeaderHeight}
           color={cloudColor}
+          frontColor={cloudFrontColor}
           nightDim={kind === 'night'}
         />
       )}

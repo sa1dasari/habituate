@@ -66,3 +66,25 @@ export function skyKind({ now, sunrise, sunset, weatherCode } = {}) {
   if (base === 'night') return 'night';
   return override;
 }
+
+// Kinds whose backdrop is dark enough to need light text — dusk has no kind
+// of its own (folds into night, see FALLBACK_NIGHT_START's comment above).
+const LIGHT_TEXT_KINDS = new Set(['dawn', 'rain', 'night']);
+
+/**
+ * Colors for anything painted directly on the sky backdrop — tower labels,
+ * the Weekly & Monthly tab's habit name/meta/tile captions/"Add for
+ * another day" link — none of which have a card of their own behind them.
+ * These follow the sky's own brightness, not the app's light/dark theme
+ * setting (owner decision 2026-12-04, boards 107/108 — supersedes an
+ * earlier always-light-text attempt that broke legibility on a bright day
+ * sky: text painted straight onto a light sky needs dark text, same as a
+ * dark sky needs light text). Text that sits on its own card/tile/sheet
+ * background (LotTile's own square, the bottom habit list, tab pills, the
+ * header card) stays theme-aware instead — it's never directly on the sky.
+ */
+export function skyTextColors(kind) {
+  return LIGHT_TEXT_KINDS.has(kind)
+    ? { main: '#F2F4F6', meta: '#E4E7EB', link: '#FF8A5C' }
+    : { main: '#15202B', meta: '#2E3C4A', link: '#B45309' };
+}

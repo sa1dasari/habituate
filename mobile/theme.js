@@ -295,7 +295,11 @@ export const skyGradients = {
     overcast: ['#232A33', '#3E4750'],
     rain: ['#1A2027', '#323B46'],
     snow: ['#232B36', '#4A5A6B'],
-    night: ['#0B0F17', '#1B2330'],
+    // Darkened 2026-12-04 (owner request via design-review, boards 107/108)
+    // — was ['#0B0F17', '#1B2330']; this value doesn't match what the
+    // design-review session's own reference assumed the prior colors were
+    // (#0B1030/#232A5A), flagged back to them rather than guessed past.
+    night: ['#03050D', '#0C102B'],
   },
   light: {
     dawn: ['#FBD9C4', '#F3A6B4'],

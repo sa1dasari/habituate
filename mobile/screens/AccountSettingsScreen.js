@@ -10,26 +10,29 @@ import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { fonts, radii, shadow, spacing } from '../theme';
 
 // Board 95's per-row chip colors (ProfileScreen.js's own SETTINGS_CHIP_COLORS)
-// reused verbatim for the three rows both screens share, so the same
-// feature reads as the same color everywhere it appears; the rest are new
-// but picked from the same family (single solid hue, white icon on top).
+// reused verbatim for 'personalInfo' so the same identity reads the same
+// color everywhere; the rest are new but picked from the same family
+// (single solid hue, white icon on top).
 const ROW_CHIP_COLORS = {
   personalInfo: '#64748B',
   LoginSecurity: '#EF4444',
-  Privacy: '#22C55E',
-  NotificationSettings: '#F472B6',
-  Accessibility: '#9B6BD9',
   replayTour: '#F2C14E',
   GetHelp: '#06B6D4',
   ReportBug: '#F2784E',
 };
 
+// Privacy/Notifications/Accessibility used to be here too, duplicating the
+// exact same rows (navigating to the exact same screens) that board 15's
+// redesign already made direct top-level rows on ProfileScreen.js itself —
+// left in at the time "so nothing that deep-links into it elsewhere
+// breaks" (see that redesign's own comment), never actually cleaned up.
+// Removed 2026-12-04 (owner report) — the screens themselves
+// (Privacy/NotificationSettings/Accessibility) are untouched and still
+// reachable directly from Profile; only this redundant second entry point
+// into each is gone.
 const ROWS = [
   { key: 'personalInfo', icon: 'account-outline', label: 'Personal Info' },
   { key: 'LoginSecurity', icon: 'shield-lock-outline', label: 'Login & Security' },
-  { key: 'Privacy', icon: 'lock-outline', label: 'Privacy' },
-  { key: 'NotificationSettings', icon: 'bell-outline', label: 'Notifications' },
-  { key: 'Accessibility', icon: 'theme-light-dark', label: 'Accessibility' },
   // Replays the first-time-user onboarding tour from the start — re-usable
   // any time, not just on a fresh account (see useOnboardingTour.js).
   { key: 'replayTour', icon: 'compass-outline', label: 'Replay tour' },

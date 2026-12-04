@@ -154,7 +154,12 @@ export default function MonumentSheet({ visible, habit, onClose, onRestore, them
               <Text style={[styles.title, { color: theme.text }]} testID="monument-sheet-title">
                 {habit.name}
               </Text>
-              <Text style={[styles.meta, { color: theme.muted }]}>Daily · retired · a grey monument on your skyline</Text>
+              {/* Was "a grey monument on your skyline" — a retired habit
+                  isn't actually drawn on the live Skyline scene (nothing
+                  feeds skylineScene.js's monument-render path a habit to
+                  draw); this sheet, reached via Finished & Retired Towers,
+                  is the only place its monument is visible. */}
+              <Text style={[styles.meta, { color: theme.muted }]}>Daily · retired</Text>
             </View>
           </View>
 

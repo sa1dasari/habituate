@@ -366,7 +366,16 @@ export default function TowerSheet({
   const handleRetire = async () => {
     const ok = await confirm({
       title: 'Retire this habit?',
-      message: 'It moves out of your active skyline as a grey monument. Your check-ins and run history stay saved.',
+      // Was "It moves out of your active skyline as a grey monument" — a
+      // retired habit isn't actually drawn anywhere on the live Skyline
+      // scene (utils/skylineAdapter.js always renders state:'active';
+      // skylineScene.js's monument-render path exists but nothing ever
+      // feeds it a habit to draw) — it only shows up in Finished & Retired
+      // Towers (the archive icon). Owner-reported 2026-12-04: don't claim
+      // visibility the app doesn't have; showing retired towers on the
+      // live scene is bundled into the deferred v2 3D rebuild (SKYLINE.md
+      // section 14 item 22), not v1.
+      message: "It moves off your Skyline into Finished & Retired Towers. Your check-ins and run history stay saved — restore it any time to build on it again.",
       confirmLabel: 'Retire',
       cancelLabel: 'Keep it',
     });

@@ -295,10 +295,15 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
               </View>
             )
           }
+          // Was "Retired towers stay on your skyline as grey monuments" —
+          // not actually true (see utils/skylineAdapter.js's own comment:
+          // every habit is always rendered state:'active'; nothing ever
+          // feeds a retired habit to skylineScene.js's monument-render
+          // path), owner-reported 2026-12-04.
           ListFooterComponent={
             archivedHabits.length > 0 ? (
               <Text style={[styles.footnote, { color: theme.muted }]}>
-                Retired towers stay on your skyline as grey monuments. Restore one to build on it again.
+                Restore a retired tower to build on it again.
               </Text>
             ) : null
           }

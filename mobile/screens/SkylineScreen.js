@@ -12,6 +12,7 @@ import { useTapToBuild } from '../hooks/useTapToBuild';
 import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
 import { useWindowCount } from '../hooks/useWindowCount';
 import { useWeatherSky } from '../hooks/useWeatherSky';
+import { useSkyOverride } from '../hooks/useSkyOverride';
 import { useToast } from '../hooks/useToast';
 import { useCelebration } from '../hooks/useCelebration';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
@@ -113,6 +114,7 @@ export default function SkylineScreen({ navigation }) {
   const maybePromptForReview = useReviewPrompt();
   const { needsLocationPrompt, weatherCode, sunrise, sunset, requestLocation, skipLocationPrompt } =
     useWeatherSky();
+  const { skyOverride } = useSkyOverride();
   const [today, setToday] = useState(() => new Date());
   const [chatVisible, setChatVisible] = useState(false);
   // The header's profile avatar used to navigate to the Profile tab — now
@@ -186,7 +188,7 @@ export default function SkylineScreen({ navigation }) {
   const ui = skylineUI[effectiveMode];
   const towerTheme = skylineTowerTheme[effectiveMode];
   const categoryColors = towerColorsByMode[effectiveMode];
-  const currentSkyKind = skyKind({ now: today, sunrise, sunset, weatherCode });
+  const currentSkyKind = skyOverride || skyKind({ now: today, sunrise, sunset, weatherCode });
   const skyStops = skyGradients[effectiveMode][currentSkyKind];
 
   // A habit lives in exactly one view: Daily (towers) if it has a daily

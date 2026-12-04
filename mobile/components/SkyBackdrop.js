@@ -41,7 +41,10 @@ const STARS = [
 // only to the back layer; the front translucent cloud keeps its own ~55%
 // regardless of kind. Night is handled separately below (NIGHT_CLOUD_COLORS)
 // since, unlike every other kind, it depends on the app's theme too.
-const CLOUD_LAYER_COLORS = {
+// Exported for SkyOptionSwatch.js (board 110's sky-choice preview tiles) —
+// "use the same sky palette as the live backdrop" means these need to be
+// the one source of truth, not a second hand-copied set.
+export const CLOUD_LAYER_COLORS = {
   dawn: '#E9A8BD',
   day: '#FFFFFF',
   overcast: '#E4E7EB',
@@ -55,7 +58,7 @@ const CLOUD_LAYER_COLORS = {
 // so each theme now takes the opposite of what it had. Front cloud is its
 // own, slightly lighter color than the back layers, same as before — just
 // per-theme now instead of one fixed pair.
-const NIGHT_CLOUD_COLORS = {
+export const NIGHT_CLOUD_COLORS = {
   dark: { back: '#2F3C78', front: '#3A4A8C' },
   light: { back: '#171C3C', front: '#1F2650' },
 };

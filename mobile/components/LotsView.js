@@ -3,11 +3,19 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import LotTile, { LotLegend, SIZE as DEFAULT_TILE_SIZE, TILE_GAP } from './LotTile';
 import HoldPillButton from './HoldPillButton';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
-import { fonts } from '../theme';
+import { fonts, skylineUI } from '../theme';
 
 // Must match `styles.list`'s paddingHorizontal below — kept as one constant
 // so the tile-fill math and the actual padding can't drift apart.
 const LIST_PADDING = 20;
+// This row's own name/meta/"This week" text paints directly over the sky
+// backdrop (LotTile's calendar cards carry their own background and stay
+// correctly theme-aware — only text with no card of its own needs this).
+// The sky's brightness follows the real time of day, not the app's
+// light/dark setting, so these stay fixed and always-legible, matching the
+// header card's own established rule (boards 94/96).
+const SKY_LABEL_COLOR = skylineUI.dark.text;
+const SKY_LABEL_MUTED_COLOR = skylineUI.dark.muted;
 
 /**
  * The Weekly/monthly ("lots") view (SKYLINE.md section 4a) — one row per
@@ -60,7 +68,7 @@ export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpe
         />
       ))}
       {rows.length === 0 && (
-        <Text style={[styles.empty, { color: theme.muted }]}>
+        <Text style={[styles.empty, { color: SKY_LABEL_MUTED_COLOR }]}>
           No weekly or monthly habits yet. Lay a foundation with a weekly or monthly target to see it here.
         </Text>
       )}
@@ -94,8 +102,8 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
       <View style={styles.header}>
         <View style={[styles.dot, { backgroundColor: row.color }]} />
         <View style={styles.headerText}>
-          <Text style={[styles.name, { color: theme.text }]}>{row.name}</Text>
-          <Text style={[styles.meta, { color: theme.muted }]}>
+          <Text style={[styles.name, { color: SKY_LABEL_COLOR }]}>{row.name}</Text>
+          <Text style={[styles.meta, { color: SKY_LABEL_MUTED_COLOR }]}>
             {row.cadenceLabel}
             {row.runLabel ? ` · ${row.runLabel}` : ''}
           </Text>
@@ -126,7 +134,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
       </ScrollView>
 
       <View style={styles.pillRow}>
-        <Text style={[styles.pillLabel, { color: theme.muted }]}>
+        <Text style={[styles.pillLabel, { color: SKY_LABEL_MUTED_COLOR }]}>
           {row.periodKind === 'monthly' ? 'This month' : 'This week'}
         </Text>
         <HoldPillButton

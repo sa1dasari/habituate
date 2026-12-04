@@ -4,10 +4,18 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg from 'react-native-svg';
 import { BASE_Y, STEP, TOWER_W, VIEW_H, X0 } from '../utils/skylineScene';
 import SkylineTower from './SkylineTower';
-import { fonts } from '../theme';
+import { fonts, skylineUI } from '../theme';
 
 const LABEL_Y = BASE_Y + 12;
 const EMPTY_LOT_SIZE = 40;
+// Labels paint directly over the sky backdrop, not a card of their own —
+// the sky's actual brightness follows the real time of day, not the app's
+// light/dark theme setting, so these stay the same fixed, always-legible
+// colors regardless of `theme` (matching the header card's own established
+// rule, boards 94/96). `theme` here is for the empty-lot marker's dashed
+// outline etc., which do need to track the real theme.
+const SKY_LABEL_COLOR = skylineUI.dark.text;
+const SKY_LABEL_MUTED_COLOR = skylineUI.dark.muted;
 
 /**
  * The horizontally scrolling row of towers. Renders no sky of its own —
@@ -37,7 +45,6 @@ export default function SkylineView({
   onAddHabit,
   showTouchables = true,
   interactiveOverlay = null,
-  theme,
 }) {
   const shapesByTower = useMemo(() => {
     const grouped = {};
@@ -69,7 +76,7 @@ export default function SkylineView({
             ellipsizeMode="tail"
             style={[
               styles.label,
-              { color: theme.text, left: X0 + i * STEP - 4, top: LABEL_Y, width: STEP - 8 },
+              { color: SKY_LABEL_COLOR, left: X0 + i * STEP - 4, top: LABEL_Y, width: STEP - 8 },
             ]}
           >
             {habit.name}
@@ -106,15 +113,15 @@ export default function SkylineView({
             onPress={onAddHabit}
             style={[
               styles.emptyLot,
-              { borderColor: theme.muted, left: emptyLotX, top: BASE_Y - EMPTY_LOT_SIZE },
+              { borderColor: SKY_LABEL_MUTED_COLOR, left: emptyLotX, top: BASE_Y - EMPTY_LOT_SIZE },
             ]}
           >
-            <MaterialCommunityIcons name="plus" size={20} color={theme.muted} />
+            <MaterialCommunityIcons name="plus" size={20} color={SKY_LABEL_MUTED_COLOR} />
           </Pressable>
         )}
         {onAddHabit && (
           <Text
-            style={[styles.label, { color: theme.muted, left: emptyLotX - 4, top: LABEL_Y, width: STEP - 8 }]}
+            style={[styles.label, { color: SKY_LABEL_MUTED_COLOR, left: emptyLotX - 4, top: LABEL_Y, width: STEP - 8 }]}
           >
             New
           </Text>

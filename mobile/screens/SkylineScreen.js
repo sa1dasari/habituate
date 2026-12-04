@@ -661,7 +661,7 @@ export default function SkylineScreen({ navigation }) {
           // gating the whole tree on that alone unmounted/remounted the
           // entire skyline on every single floor build, flashing blank each
           // time.
-          <Text style={[styles.loading, { color: ui.muted }]}>Loading your skyline…</Text>
+          <Text style={[styles.loading, { color: HEADER_TEXT_COLOR }]}>Loading your skyline…</Text>
         ) : isEmpty ? (
           <FirstRunEmptyState onLayFoundation={() => setAddHabitVisible(true)} theme={ui} />
         ) : (
@@ -724,7 +724,6 @@ export default function SkylineScreen({ navigation }) {
                     scene={scene}
                     containerWidth={windowWidth}
                     showTouchables={false}
-                    theme={ui}
                     onAddHabit={() => setAddHabitVisible(true)}
                     interactiveOverlay={
                       <>

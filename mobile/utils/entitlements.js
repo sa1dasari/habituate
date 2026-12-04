@@ -5,7 +5,7 @@ import { hasDailyTarget, effectiveWeeklyTarget, effectiveMonthlyTarget } from '.
  * sync if these ever change. The Shield Day cap isn't here: it's enforced
  * entirely server-side by capping the existing banked-shields count
  * (ShieldAwardService), not a client-visible counter. */
-export const FREE_TIER_LIMITS = { daily: 5, weekly: 1, monthly: 1 };
+export const FREE_TIER_LIMITS = { daily: 4, weekly: 1, monthly: 1 };
 
 /** Display-only — the actual cap is enforced server-side (ShieldAwardService
  * caps the existing banked-shields count at this same number for a

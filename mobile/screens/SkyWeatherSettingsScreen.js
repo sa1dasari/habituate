@@ -6,6 +6,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import StackHeader from '../components/StackHeader';
 import { useAppTheme } from '../hooks/useAppTheme';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { fonts, radii, shadow, spacing } from '../theme';
 
 /**
@@ -21,6 +22,7 @@ import { fonts, radii, shadow, spacing } from '../theme';
 export default function SkyWeatherSettingsScreen({ navigation }) {
   const { colors, typography } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
+  const overlayInset = useTabBarOverlayInset();
   const [status, setStatus] = useState(null); // Location.PermissionStatus | null while checking
 
   const checkStatus = useCallback(() => {
@@ -54,7 +56,7 @@ export default function SkyWeatherSettingsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Sky and weather" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <View style={styles.card}>
           <View style={styles.statusRow}>
             <View style={[styles.iconTile, { backgroundColor: 'rgba(124,196,245,0.18)' }]}>

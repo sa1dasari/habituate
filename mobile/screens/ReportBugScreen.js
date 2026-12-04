@@ -19,6 +19,7 @@ import Toast from '../components/Toast';
 import api from '../api/client';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useToast } from '../hooks/useToast';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { uploadFeedbackAttachment } from '../utils/uploadAttachment';
 import { fonts, radii, shadow, spacing } from '../theme';
 
@@ -41,6 +42,7 @@ function nextAttachmentKey() {
 
 export default function ReportBugScreen({ navigation }) {
   const { colors, typography } = useAppTheme();
+  const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [type, setType] = useState('BUG');
   const [page, setPage] = useState(null);
@@ -156,7 +158,7 @@ export default function ReportBugScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Report a Bug / Suggestion" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <View style={styles.typeRow}>
           {TYPES.map((option) => {
             const active = type === option.value;

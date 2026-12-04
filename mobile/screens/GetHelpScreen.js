@@ -6,6 +6,7 @@ import StackHeader from '../components/StackHeader';
 import Toast from '../components/Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useToast } from '../hooks/useToast';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { fonts, radii, shadow, spacing } from '../theme';
 
 const FAQS = [
@@ -32,6 +33,7 @@ const SUPPORT_EMAIL = 'sawandasari2@gmail.com';
 
 export default function GetHelpScreen({ navigation }) {
   const { colors, typography } = useAppTheme();
+  const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { toast, showToast, hideToast } = useToast();
 
@@ -44,7 +46,7 @@ export default function GetHelpScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Get Help" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <View style={styles.card}>
           {FAQS.map((faq, index) => (
             <View key={faq.question} style={[styles.faqRow, index === FAQS.length - 1 && styles.faqRowLast]}>

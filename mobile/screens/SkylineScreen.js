@@ -26,6 +26,9 @@ import Toast from '../components/Toast';
 import LocationPermissionModal from '../components/LocationPermissionModal';
 import AskHabituateModal from '../components/AskHabituateModal';
 import FoundationTemplates from '../components/FoundationTemplates';
+import PaywallSheet from '../components/PaywallSheet';
+import { useEntitlement } from '../hooks/useEntitlement';
+import { countByCap, isAtCap } from '../utils/entitlements';
 import FirstRunEmptyState from '../components/FirstRunEmptyState';
 import FirstHoldHint from '../components/FirstHoldHint';
 import TopOutNoticeSheet from '../components/TopOutNoticeSheet';
@@ -100,6 +103,7 @@ export default function SkylineScreen({ navigation }) {
   const { habits, loading, error: habitsError, refresh: refreshHabits, toggleCheckIn, addCheckIn, removeCheckIn, createHabit, topOutHabit, shieldsAvailable } =
     useHabits();
   const { user } = useAuth();
+  const { isPro } = useEntitlement();
   const { effectiveMode } = useAppTheme();
   const { tapToBuild } = useTapToBuild();
   const { windowCount } = useWindowCount();
@@ -129,6 +133,11 @@ export default function SkylineScreen({ navigation }) {
   const [towerFormVisible, setTowerFormVisible] = useState(false);
   const [towerFormHabitId, setTowerFormHabitId] = useState(null);
   const [archivedTowersVisible, setArchivedTowersVisible] = useState(false);
+  // Free-tier cap (SKYLINE.md section 14 #21, boards 87/88/90) hit from the
+  // template quick-add flow — same gate TowerForm.js's own create path uses,
+  // mirrored here since a template skips that form entirely.
+  const [paywallCap, setPaywallCap] = useState(null);
+  const [pendingTemplate, setPendingTemplate] = useState(null);
   const [addHabitVisible, setAddHabitVisible] = useState(false);
   const [stageHeight, setStageHeight] = useState(0);
   const sheetPeekHeight = useSheetPeekHeight();
@@ -433,7 +442,7 @@ export default function SkylineScreen({ navigation }) {
   // Same sensible-defaults template flow as TodayScreen's own empty state —
   // the Skyline's empty-lot tap doesn't need the full "Lay a foundation"
   // form to offer a fast first habit (that form is Phase 4 scope).
-  const handleAddTemplateHabit = useCallback(
+  const performAddTemplateHabit = useCallback(
     async (template) => {
       try {
         await createHabit({
@@ -454,6 +463,23 @@ export default function SkylineScreen({ navigation }) {
       }
     },
     [createHabit, showToast],
+  );
+
+  // Templates always create a DAILY habit (SKYLINE.md section 4a), so the
+  // cap check only ever needs the 'daily' bucket — same backstop
+  // TowerForm.js's own create path has, needed here because a template
+  // skips that form entirely and otherwise this quick-add silently no-ops
+  // against the server's own cap enforcement.
+  const handleAddTemplateHabit = useCallback(
+    async (template) => {
+      if (isAtCap('daily', countByCap(habits), isPro)) {
+        setPendingTemplate(template);
+        setPaywallCap('daily');
+        return;
+      }
+      await performAddTemplateHabit(template);
+    },
+    [habits, isPro, performAddTemplateHabit],
   );
 
   // First run (board 34): no habits at all. Not while the very first load is
@@ -862,6 +888,21 @@ export default function SkylineScreen({ navigation }) {
           handleOpenTowerForm(null);
         }}
         theme={ui}
+      />
+      <PaywallSheet
+        visible={!!paywallCap}
+        cap={paywallCap}
+        counts={countByCap(habits)}
+        onClose={() => {
+          setPaywallCap(null);
+          setPendingTemplate(null);
+        }}
+        onUnlocked={() => {
+          setPaywallCap(null);
+          const template = pendingTemplate;
+          setPendingTemplate(null);
+          if (template) performAddTemplateHabit(template);
+        }}
       />
       </SafeAreaView>
       <TourHighlight scope={TOUR_SCOPES.SKYLINE} />

@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();for(const [q,o] of [['rd-sk','sk'],['rd-sk&p=rain','sk-rain'],['rd-sk&m=light&p=night','sk-light']]){const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});p.on('pageerror',e=>console.log(o,e.message));await p.goto('file://'+__dirname+'/screens.html?s='+q,{waitUntil:'networkidle'}).catch(()=>{});await p.waitForTimeout(700);await p.screenshot({path:__dirname+'/'+o+'.png'});}await b.close()})();

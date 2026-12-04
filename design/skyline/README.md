@@ -225,3 +225,9 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 **Decision 2026-12-04 (owner): Option A for boards 107 and 108.** Text drawn straight on the sky follows the sky: dark #15202B (main) and #2E3C4A (meta) on clear day, overcast and snow; light #F2F4F6 and #E4E7EB on rain, dawn/dusk and night. "Add for another day" link: #B45309 on light skies, coral #FF8A5C on dark skies. **Night sky made darker (owner):** top #03050D, bottom #0C102B (was #0B1030 to #232A5A); night clouds #171C3C back and #1F2650 front. Boards 96, 107 and 108 redrawn with it; boards that draw their own night art (share cards, first-run) were not changed.
 
 | 109 | `109-night-sky-by-theme.png` | Night sky per theme. Dark theme: #101A40 to #26356E, clouds #2F3C78 / #3A4A8C. Light theme: #03050D to #0C102B, clouds #171C3C / #1F2650. | PROPOSAL 2026-12-04 after owner screenshots: on device dark-theme night was nearly black and light-theme night was a pale slate. Supersedes the single night gradient of the Option A note. Awaiting owner approval. |
+
+## Choose your sky (PROPOSAL 2026-12-04, relayed from the reviewer session)
+
+| # | File | What it shows | Notes |
+|---|---|---|---|
+| 110 | `110-sky-choice-automatic.png`, `-manual-rain.png`, `-light-night.png` | Profile > Sky and weather: new "Your sky" card with an Automatic row (radio, "Follows the time of day and the weather") and six preview tiles in a 3x2 grid (Dawn, Day, Overcast, Rain, Snow, Night), each a small painted sky with three towers and a 13/600 label. Selected = amber border and tint. Note under the card changes with the choice. | Awaiting owner approval. Night tile follows the theme's night palette (board 109). The location card below is how it is built today and is not redrawn. **Assumption to confirm:** a chosen sky also applies to share cards (the note says so). |

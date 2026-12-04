@@ -49,6 +49,17 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
   const { toast, showToast, hideToast } = useToast();
   const { request, confirm, respond } = useConfirm();
   const { isVisibleForHabit, setHabitOverride } = useShowFinishedTowers();
+  // Collapsed by default — a group shows just "habit name · count" +
+  // Show/Hide; tapping the habit name reveals the individual finished-
+  // tower rows underneath (owner direction).
+  const [expandedHabitIds, setExpandedHabitIds] = useState(() => new Set());
+  const toggleExpanded = (habitId) =>
+    setExpandedHabitIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(habitId)) next.delete(habitId);
+      else next.add(habitId);
+      return next;
+    });
 
   // Grouped by habit — a habit topped out twice shows as two rows under
   // one "Tomato Plant · 2 finished" header instead of two unrelated-looking
@@ -70,7 +81,10 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
       type: 'finished',
       habitId: segments[0].habitId,
       habitName: segments[0].habitName,
-      data: segments,
+      // The full list, for the header's count — kept separate from `data`
+      // (below, in the actual SectionList sections prop) since `data` gets
+      // emptied out while the group is collapsed.
+      segments,
     }));
   }, [finishedTowers]);
 
@@ -138,7 +152,7 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
 
         <SectionList
           sections={[
-            ...finishedGroups,
+            ...finishedGroups.map((g) => ({ ...g, data: expandedHabitIds.has(g.habitId) ? g.segments : [] })),
             { key: 'retired', type: 'retired', title: 'Retired towers', data: archivedHabits },
           ]}
           keyExtractor={(item, index) =>
@@ -151,13 +165,24 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
             }
             const isFirst = finishedGroups[0]?.key === section.key;
             const shown = isVisibleForHabit(section.habitId);
+            const expanded = expandedHabitIds.has(section.habitId);
             return (
               <View>
                 {isFirst && <Text style={[styles.sectionTitle, { color: theme.muted }]}>Finished towers</Text>}
                 <View style={styles.groupHeader}>
-                  <Text style={[styles.groupTitle, { color: theme.text }]} numberOfLines={1}>
-                    {section.habitName} · {section.data.length} finished
-                  </Text>
+                  <Pressable
+                    style={styles.groupTitleBtn}
+                    onPress={() => toggleExpanded(section.habitId)}
+                    testID={`archived-finished-expand-${section.habitId}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    accessibilityLabel={`${section.habitName}, ${section.segments.length} finished, ${expanded ? 'collapse' : 'expand'}`}
+                  >
+                    <MaterialCommunityIcons name={expanded ? 'chevron-down' : 'chevron-right'} size={20} color={theme.muted} />
+                    <Text style={[styles.groupTitle, { color: theme.text }]} numberOfLines={1}>
+                      {section.habitName} · {section.segments.length} finished
+                    </Text>
+                  </Pressable>
                   <Pressable
                     onPress={() => setHabitOverride(section.habitId, !shown)}
                     style={[styles.groupToggle, { borderColor: theme.muted }]}
@@ -306,6 +331,7 @@ const styles = StyleSheet.create({
   listContent: { paddingHorizontal: 20, paddingBottom: 24, flexGrow: 1 },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', marginTop: 20, marginBottom: 8 },
   groupHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 14, marginBottom: 2 },
+  groupTitleBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   groupTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 15 },
   groupToggle: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   groupToggleText: { fontFamily: fonts.semiBold, fontSize: 13 },

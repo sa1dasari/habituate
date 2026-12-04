@@ -514,6 +514,10 @@ const styles = StyleSheet.create({
   },
   entryText: { fontFamily: fonts.regular, fontSize: 14 },
   removeText: { fontFamily: fonts.semiBold, fontSize: 14 },
-  buildRow: { alignItems: 'center', marginTop: 24 },
+  // marginTop separates it from the day-grid/chart cards above (its
+  // original position's own spacing); marginBottom is new — it used to be
+  // the last thing on the page, now the CHECK-INS section title follows
+  // right after it and needs its own breathing room.
+  buildRow: { alignItems: 'center', marginTop: 24, marginBottom: 24 },
   buildForLabel: { fontFamily: fonts.semiBold, fontSize: 13, marginBottom: 10 },
 });

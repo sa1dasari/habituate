@@ -249,6 +249,15 @@ function makeStyles(colors, effectiveMode) {
   // amber "Best value" one Yearly carries — its own light/dark pair since
   // neither color exists in the shared theme tokens.
   const payOnce = effectiveMode === 'light' ? { bg: '#D5DEE8', text: '#15202B' } : { bg: '#2F3944', text: '#E4E7EB' };
+  // On-device, Yearly's selected border + filled radio + "Best value" tag
+  // all rendered in the app's actual accent color (blue, not the amber this
+  // tag's #1A1300 text was written against) — three blue elements stacked
+  // on the one default-selected card read as a single undifferentiated blue
+  // block, worse with no price text to break it up (owner report,
+  // 2026-12-04). Giving the tag its own warm amber, distinct from the blue
+  // selection state, so "this is selected" and "this is recommended" are
+  // two different signals instead of one.
+  const bestValueAmber = '#F2C14E';
   return StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: 'rgba(8,10,16,0.6)' },
     sheet: {
@@ -306,7 +315,7 @@ function makeStyles(colors, effectiveMode) {
       paddingHorizontal: spacing.sm,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.accent,
+      backgroundColor: bestValueAmber,
       zIndex: 1,
     },
     payOnceTag: { backgroundColor: payOnce.bg },

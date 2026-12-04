@@ -219,3 +219,5 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 107 | `107-sky-text-option-a-vs-b.png` | Tower labels and Weekly and monthly text on six skies, two options. A: text colour follows the sky (dark on clear day, overcast, snow; light on rain, dawn/dusk, night). B: translucent dark pill behind each label, always light text. | Cause: light-theme text was drawn straight on a night sky (fixed in 04e5450 with always-light text, which would fail on a clear day). The sky follows time and weather, not the theme setting. Weak spot of A: meta text on the dawn gradient is the lowest contrast; not measured. |
+
+| 108 | `108-weekly-monthly-sky-text-a-vs-b.png` | The Weekly and monthly tab over a clear-day and a night sky, option A and option B of board 107 side by side. | PROPOSAL 2026-12-04, awaiting owner choice. Lot tiles and calendar cards keep their own dark backing; only the habit name, meta, captions under tiles and the "Add for another day" link are bare-sky text. In A the link is #B45309 on light skies (coral on bright sky is too faint). |

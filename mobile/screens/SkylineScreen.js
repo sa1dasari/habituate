@@ -864,6 +864,7 @@ export default function SkylineScreen({ navigation }) {
           secondaryLabel="Change cap"
           onPrimary={() => notices.markAnnounced(notices.announcement.segment)}
           onSecondary={handleAnnouncementChangeCap}
+          onDismiss={() => notices.markAnnounced(notices.announcement.segment)}
         />
       ) : notices.warning ? (
         <TopOutNoticeSheet

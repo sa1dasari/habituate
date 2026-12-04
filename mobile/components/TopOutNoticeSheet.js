@@ -7,8 +7,12 @@ import { fonts } from '../theme';
  * Bottom sheet for the two cap notices (design-review boards 52 and 55): a
  * crown tile, a title, a few lines of copy, an amber primary button and a
  * plain text secondary. The skyline stays visible (dimmed) above it.
- * Dismissing by tapping outside is the secondary action, so a swipe-away
- * never leaves a notice half-handled.
+ * Dismissing by tapping outside/back-button defaults to the secondary
+ * action, so a swipe-away never leaves a notice half-handled — but when the
+ * secondary button does more than dismiss (e.g. the top-out announcement's
+ * "Change cap" also opens the Edit Tower form), pass `onDismiss` to give
+ * tap-outside its own plain-dismiss behavior instead of also opening that
+ * form, same as every other sheet in the app does for tap-outside.
  */
 export default function TopOutNoticeSheet({
   visible,
@@ -18,13 +22,15 @@ export default function TopOutNoticeSheet({
   secondaryLabel,
   onPrimary,
   onSecondary,
+  onDismiss,
   busy,
   theme,
   testID,
 }) {
+  const dismiss = onDismiss || onSecondary;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onSecondary}>
-      <Pressable style={styles.backdrop} onPress={onSecondary} testID={`${testID}-backdrop`}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={dismiss}>
+      <Pressable style={styles.backdrop} onPress={dismiss} testID={`${testID}-backdrop`}>
         <Pressable style={[styles.sheet, { backgroundColor: theme.surfaceHigh }]} onPress={() => {}} testID={testID}>
           <View style={[styles.handle, { backgroundColor: theme.muted }]} />
           <View style={[styles.iconTile, { backgroundColor: `${theme.amber}26` }]}>

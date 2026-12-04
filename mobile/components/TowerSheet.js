@@ -677,7 +677,12 @@ export default function TowerSheet({
                   accessibilityLabel="Remove one"
                   accessibilityState={{ disabled: !displayHabit.todayCount }}
                 >
-                  <MaterialCommunityIcons name="minus" size={20} color={theme.text} />
+                  {/* Hand-drawn for the same reason as the "plus" button
+                      below — this glyph was the other half of the
+                      two-flat-dashes screenshot; only "plus" was fixed at
+                      the time, leaving this one still exposed to the same
+                      font-rendering issue. */}
+                  <View style={[styles.minusBar, { backgroundColor: theme.text }]} />
                 </Pressable>
                 <Text style={[styles.runHeadline, { color: theme.text, fontSize: 20 }]}>{displayHabit.todayCount || 0}</Text>
                 <Pressable
@@ -1014,6 +1019,7 @@ const styles = StyleSheet.create({
   plusCrossBar: { position: 'absolute', borderRadius: 1 },
   plusCrossBarV: { left: 7, top: 0, width: 2, height: 16 },
   plusCrossBarH: { left: 0, top: 7, width: 16, height: 2 },
+  minusBar: { width: 16, height: 2, borderRadius: 1 },
   topOutButtonText: { fontFamily: fonts.bold, fontSize: 14, color: '#1A1300' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 4 },
   pillButton: {

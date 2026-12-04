@@ -516,7 +516,7 @@ function makeStyles(colors, typography, effectiveMode) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    settingsRowLabel: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
+    settingsRowLabel: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.textPrimary },
     settingsRowLabelAmber: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.warning },
     settingsRowSublabel: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
     signOutBtn: {
@@ -527,6 +527,6 @@ function makeStyles(colors, typography, effectiveMode) {
       paddingVertical: spacing.md,
       marginTop: spacing.sm,
     },
-    signOutText: { fontSize: 14, fontWeight: '700', color: colors.atRisk },
+    signOutText: { fontFamily: fonts.bold, fontSize: 14, color: colors.atRisk },
   });
 }

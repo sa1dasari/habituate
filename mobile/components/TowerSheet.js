@@ -5,6 +5,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg from 'react-native-svg';
 import ConfirmModal from './ConfirmModal';
+import ProtectionInfoModal from './ProtectionInfoModal';
 import ShareSheet from './ShareSheet';
 import Toast from './Toast';
 import HoldPillButton from './HoldPillButton';
@@ -98,6 +99,12 @@ export default function TowerSheet({
   // device: "Rendered more hooks than during the previous render").
   const [amountInput, setAmountInput] = useState('');
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
+  // Lost its only entry point in the TodayScreen->SkylineScreen swap
+  // (2026-11-25) — TodayScreen.js used to open this straight from the
+  // shield badge; nothing in the new tower sheet called it, leaving
+  // ProtectionInfoModal reachable only from the Community tab, which v1
+  // hides behind COMMUNITY_ENABLED.
+  const [shieldInfoVisible, setShieldInfoVisible] = useState(false);
   const repairPreview = useMemo(() => {
     if (!habit || (habit.streak || 0) !== 0 || !(habit.checkIns || []).length) return null;
     const zoneDays = new Set((habit.checkIns || []).map((ci) => toDateKey(ci.occurredAt)));
@@ -717,6 +724,7 @@ export default function TowerSheet({
 
           const actions = [
             { key: 'shield', label: shieldLabel, a11yLabel: shieldA11yLabel, onPress: handleShieldToggle, disabled: shieldDisabled, testID: 'tower-sheet-shield' },
+            { key: 'shieldInfo', label: 'About Shield Days', onPress: () => setShieldInfoVisible(true), testID: 'tower-sheet-shield-info' },
             { key: 'backdate', label: 'Add another day', onPress: () => setShowBackdate((v) => !v), testID: 'tower-sheet-backdate-toggle' },
             { key: 'inside', label: 'See inside', onPress: handleOpenInsideView, testID: 'tower-sheet-inside' },
             // Only a real pill when the caller actually passed a handler —
@@ -872,6 +880,7 @@ export default function TowerSheet({
       <Toast toast={toast} onHide={hideToast} />
       <ConfirmModal request={request} onRespond={respond} />
       <ShareSheet visible={shareSheetVisible} onClose={() => setShareSheetVisible(false)} habit={displayHabit} />
+      <ProtectionInfoModal visible={shieldInfoVisible} onClose={() => setShieldInfoVisible(false)} initialTab="shield" />
     </Animated.View>
     </>
   );

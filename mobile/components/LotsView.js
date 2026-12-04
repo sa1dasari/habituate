@@ -102,6 +102,21 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
         </View>
       </View>
 
+      <View style={styles.pillRow}>
+        <Text style={[styles.pillLabel, { color: theme.muted }]}>
+          {row.periodKind === 'monthly' ? 'This month' : 'This week'}
+        </Text>
+        <HoldPillButton
+          built={!canBuild}
+          canBuild={canBuild}
+          tapToBuild={tapToBuild}
+          onBuild={() => onBuild(row.habitId)}
+          color={row.color}
+          label={row.name}
+          theme={theme}
+        />
+      </View>
+
       <ScrollView
         ref={stripRef}
         horizontal
@@ -125,20 +140,6 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
         ))}
       </ScrollView>
 
-      <View style={styles.pillRow}>
-        <Text style={[styles.pillLabel, { color: theme.muted }]}>
-          {row.periodKind === 'monthly' ? 'This month' : 'This week'}
-        </Text>
-        <HoldPillButton
-          built={!canBuild}
-          canBuild={canBuild}
-          tapToBuild={tapToBuild}
-          onBuild={() => onBuild(row.habitId)}
-          color={row.color}
-          label={row.name}
-          theme={theme}
-        />
-      </View>
       <Pressable
         onPress={() => onOpenSheet?.(row, currentPeriod)}
         hitSlop={8}

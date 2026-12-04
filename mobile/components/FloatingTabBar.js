@@ -162,6 +162,11 @@ const styles = StyleSheet.create({
   dockedLabel: { fontFamily: fonts.semiBold, fontSize: 11, lineHeight: 14 },
   floatingContainer: {
     position: 'absolute',
+    // A custom `tabBar` render prop (unlike React Navigation's own default
+    // bar) gets no special compositing help staying above a nested
+    // native-stack screen (ProfileStack) — elevation alone (Android) isn't
+    // read on iOS, which uses zIndex for sibling stacking instead.
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     // Buttons size to their own content (floatingTabButton/Inner below), not

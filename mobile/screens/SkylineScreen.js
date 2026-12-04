@@ -283,12 +283,21 @@ export default function SkylineScreen({ navigation }) {
       const habit = habitsById[habitId];
       if (!habit) return;
       try {
+        // `celebrate` only reads this pre-mutation `habit` snapshot plus the
+        // fixed `delta` below — it never needed the mutation's own result.
+        // It used to fire only after `await`ing the full round trip (the
+        // check-in write, then useHabits.js's own post-mutation refresh), so
+        // the celebration popup lagged behind the hold gesture by two
+        // sequential network calls. Firing it first, same instant the
+        // optimistic UI patch lands, matches how fast the build itself
+        // already looks; the mutation (and its error toast on failure)
+        // still happens right after.
         if (isCountMode(habit)) {
+          celebrate(habit, 1);
           await addCheckIn(habitId, 1);
-          celebrate(habit, 1);
         } else if (!habit.checkedInToday) {
-          await toggleCheckIn(habitId);
           celebrate(habit, 1);
+          await toggleCheckIn(habitId);
         }
         setHasBuiltOnce(true);
       } catch (err) {

@@ -39,8 +39,9 @@ export default function SkylineView({
   showTouchables = true,
   interactiveOverlay = null,
   skyKind,
+  mode,
 }) {
-  const skyColors = useMemo(() => skyTextColors(skyKind), [skyKind]);
+  const skyColors = useMemo(() => skyTextColors(skyKind, mode), [skyKind, mode]);
   const shapesByTower = useMemo(() => {
     const grouped = {};
     scene.shapes.forEach((s) => {

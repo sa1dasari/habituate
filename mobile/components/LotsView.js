@@ -22,8 +22,8 @@ const LIST_PADDING = 20;
  * section 4a), so a BOOLEAN weekly/monthly habit is correctly blocked from
  * a second same-day hold and a COUNT one isn't, with no extra plumbing.
  */
-export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme, skyKind }) {
-  const skyColors = useMemo(() => skyTextColors(skyKind), [skyKind]);
+export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme, skyKind, mode }) {
+  const skyColors = useMemo(() => skyTextColors(skyKind, mode), [skyKind, mode]);
   // Each tile's square size (LotTile.js's SIZE) is a fixed 76dp regardless of
   // device width, so the strip almost never divides evenly into whole tiles
   // — scrolled to the newest period, the leftmost tile was sliced by

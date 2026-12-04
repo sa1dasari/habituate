@@ -253,4 +253,18 @@ if(S==='rd-shf'){const lt=Q.get('m')==='light';const tower1=Q.get('v')!=='sky';
  R.innerHTML=lt?toL(h):h;}
 if(S==='rd-cb'){const lt=Q.get('m')==='light';R.innerHTML=lt?toL(cbH(1)):cbH(0);}
 if(S==='rd-pw'&&Q.get('m')==='light'){R.innerHTML=toL(R.innerHTML.replace(/<iframe[^>]*><\/iframe>/,'<div style="position:absolute;inset:0;background:#0F1216"></div>')).replace('rgba(10,12,15,.66)','rgba(21,32,43,.35)');}
+if(S==='rd-tl'){document.body.style.width='880px';document.body.style.height='600px';
+ const kinds=[['day','Clear day'],['overcast','Overcast'],['snow','Snow'],['rain','Rain'],['dawn','Dawn / dusk'],['night','Night']];
+ const cell=(k,opt)=>{const P=SKY[k];const dk=P[4]==='dark';
+  const main=opt==='A'?(dk?'#F2F4F6':'#15202B'):'#F2F4F6',mu=opt==='A'?(dk?'#E4E7EB':'#2E3C4A'):'#E4E7EB';
+  const pill=t=>opt==='B'?`<span style="background:rgba(15,18,22,.55);border-radius:10px;padding:1px 8px;display:inline-block">${t}</span>`:t;
+  const lab=(x,n)=>`<div style="position:absolute;left:${x-26}px;top:98px;width:60px;text-align:center;font-size:12px;font-weight:700;line-height:18px;color:${main}">${pill(n)}</div>`;
+  return `<div style="position:relative;width:136px;height:180px;border-radius:14px;overflow:hidden"><svg width="136" height="180" style="position:absolute;inset:0"><defs><linearGradient id="t${k}${opt}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset="1" stop-color="${P[1]}"/></linearGradient></defs><rect width="136" height="180" fill="url(#t${k}${opt})"/>${cloud(-10,6,.8,P[2])}${cloud(60,40,.7,P[2])}<rect y="82" width="136" height="12" fill="${dk?'#1D242C':'#3C4A5A'}" opacity=".9"/>${tw('#14B8A6',{x:18,base:90,w:26,fh:4,dx:8,dy:5,floors:fl(12,8),windows:2,today:false})}${tw('#FF8A5C',{x:70,base:90,w:26,fh:4,dx:8,dy:5,floors:fl(9,5),windows:2,today:false})}</svg>
+  ${lab(31,'Read')}${lab(83,'Run')}
+  <div style="position:absolute;left:10px;right:8px;top:126px"><div style="font-size:14px;font-weight:700;line-height:20px;color:${main}">${pill('Stretch')}</div><div style="font-size:12px;font-weight:600;line-height:18px;color:${mu};margin-top:2px">${pill('2 of 3 this week')}</div></div></div>`};
+ const row=(opt,title,sub)=>`<div style="margin-top:12px"><div style="font-size:13px;font-weight:800;color:#F2C14E">${title}</div><div style="font-size:12px;color:#A3ADB8;margin-bottom:6px">${sub}</div><div style="display:flex;gap:8px">${kinds.map(([k])=>cell(k,opt)).join('')}</div></div>`;
+ R.innerHTML=`<div style="position:absolute;inset:0;background:#0F1216;color:#F2F4F6;padding:16px"><div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#F2C14E">TEXT OVER THE BARE SKY · OPTION A VS OPTION B · SAME ON LIGHT AND DARK THEME</div><div style="display:flex;gap:8px;margin-top:8px">${kinds.map(([k,n])=>`<div style="width:136px;font-size:12px;font-weight:700;color:#C9CED4">${n}</div>`).join('')}</div>
+ ${row('A','OPTION A · TEXT COLOUR FOLLOWS THE SKY','Dark text #15202B / #2E3C4A on clear day, overcast and snow. Light text #F2F4F6 / #E4E7EB on dawn, dusk, rain and night.')}
+ ${row('B','OPTION B · SMALL BACKING PILL, ALWAYS LIGHT TEXT','Translucent dark pill rgba(15,18,22,.55) behind each label and meta line, radius 10, 8 side padding. Same look on every sky.')}
+ <div style="margin-top:14px;font-size:13px;color:#C9CED4;line-height:1.5;max-width:840px">Applies to text drawn straight on the sky: tower labels on the Skyline tab and the habit name, meta, "This week" and "This month" text on the Weekly and monthly tab. It does not apply to text on cards, the habit list sheet, tab pills or the header card, which have their own backing. The sky follows the clock and weather, so the choice does not depend on the Light or Dark theme setting.</div></div>`;}
 })();

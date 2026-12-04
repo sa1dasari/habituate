@@ -213,3 +213,9 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 | 86 share-sheet | 104 (full-screen Share) |
 | 87 paywall-cap-hit, 91 paywall-from-profile (two plans) | 106 (three plans) |
 | 99, 100 floating-toggle | 103 (same switch, plus the Tab bar style card) |
+
+## Text drawn straight on the sky (PROPOSAL 2026-12-04, awaiting owner choice)
+
+| # | File | What it shows | Notes |
+|---|---|---|---|
+| 107 | `107-sky-text-option-a-vs-b.png` | Tower labels and Weekly and monthly text on six skies, two options. A: text colour follows the sky (dark on clear day, overcast, snow; light on rain, dawn/dusk, night). B: translucent dark pill behind each label, always light text. | Cause: light-theme text was drawn straight on a night sky (fixed in 04e5450 with always-light text, which would fail on a clear day). The sky follows time and weather, not the theme setting. Weak spot of A: meta text on the dawn gradient is the lowest contrast; not measured. |

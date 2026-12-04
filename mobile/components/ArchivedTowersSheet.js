@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, SectionList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import FinishedTowerSheet from './FinishedTowerSheet';
 import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
 import { useHabits } from '../hooks/useHabits';
+import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
 import MonumentSheet from './MonumentSheet';
 import { restorePayload } from '../utils/monument';
 import { categoryIcon } from '../constants/habitCategories';
@@ -47,6 +48,31 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
   const [finishedRow, setFinishedRow] = useState(null);
   const { toast, showToast, hideToast } = useToast();
   const { request, confirm, respond } = useConfirm();
+  const { isVisibleForHabit, setHabitOverride } = useShowFinishedTowers();
+
+  // Grouped by habit — a habit topped out twice shows as two rows under
+  // one "Tomato Plant · 2 finished" header instead of two unrelated-looking
+  // flat rows with no visible connection between them (the owner's own
+  // report: "retiring the same habit twice shows up as 2 different
+  // finished towers"). Show/Hide stays one toggle per habit, same scope
+  // FinishedTowerSheet.js's own toggle already uses (owner confirmed
+  // keeping that part as-is) — surfaced here too so it doesn't require
+  // opening a row just to hide the whole group.
+  const finishedGroups = useMemo(() => {
+    if (!finishedTowers) return [];
+    const byHabit = new Map();
+    for (const segment of finishedTowers) {
+      if (!byHabit.has(segment.habitId)) byHabit.set(segment.habitId, []);
+      byHabit.get(segment.habitId).push(segment);
+    }
+    return Array.from(byHabit.values()).map((segments) => ({
+      key: `finished-${segments[0].habitId}`,
+      type: 'finished',
+      habitId: segments[0].habitId,
+      habitName: segments[0].habitName,
+      data: segments,
+    }));
+  }, [finishedTowers]);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -112,34 +138,40 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
 
         <SectionList
           sections={[
-            { key: 'finished', title: 'Finished towers', data: finishedTowers === null ? [] : finishedTowers },
-            { key: 'retired', title: 'Retired towers', data: archivedHabits },
+            ...finishedGroups,
+            { key: 'retired', type: 'retired', title: 'Retired towers', data: archivedHabits },
           ]}
           keyExtractor={(item, index) =>
             item.segmentId !== undefined ? `finished-${item.segmentId}` : `retired-${item.id ?? index}`
           }
           contentContainerStyle={styles.listContent}
-          renderSectionHeader={({ section }) => (
-            <Text style={[styles.sectionTitle, { color: theme.muted }]}>{section.title}</Text>
-          )}
+          renderSectionHeader={({ section }) => {
+            if (section.type !== 'finished') {
+              return <Text style={[styles.sectionTitle, { color: theme.muted }]}>{section.title}</Text>;
+            }
+            const isFirst = finishedGroups[0]?.key === section.key;
+            const shown = isVisibleForHabit(section.habitId);
+            return (
+              <View>
+                {isFirst && <Text style={[styles.sectionTitle, { color: theme.muted }]}>Finished towers</Text>}
+                <View style={styles.groupHeader}>
+                  <Text style={[styles.groupTitle, { color: theme.text }]} numberOfLines={1}>
+                    {section.habitName} · {section.data.length} finished
+                  </Text>
+                  <Pressable
+                    onPress={() => setHabitOverride(section.habitId, !shown)}
+                    style={[styles.groupToggle, { borderColor: theme.muted }]}
+                    testID={`archived-finished-toggle-${section.habitId}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${shown ? 'Hide' : 'Show'} finished towers for ${section.habitName}`}
+                  >
+                    <Text style={[styles.groupToggleText, { color: theme.text }]}>{shown ? 'Hide' : 'Show'}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          }}
           renderSectionFooter={({ section }) => {
-            if (section.key === 'finished' && finishedTowers === null) {
-              return <ActivityIndicator color={theme.muted} style={styles.sectionLoading} />;
-            }
-            if (section.key === 'finished' && finishedTowers && finishedTowers.length === 0) {
-              return (
-                <Text style={[styles.empty, { color: theme.muted }]}>
-                  No finished towers yet. Topping out a tower leaves one behind, faded, on your skyline.
-                </Text>
-              );
-            }
-            if (section.key === 'finished' && finishedTowers && finishedTowers.length > 0) {
-              return (
-                <Text style={[styles.footnote, { color: theme.muted }]}>
-                  Finished towers can be hidden from your skyline in Profile, Skyline. They stay here either way.
-                </Text>
-              );
-            }
             if (section.key === 'retired' && archivedHabits.length === 0) {
               return (
                 <Text style={[styles.empty, { color: theme.muted }]}>
@@ -149,8 +181,25 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
             }
             return null;
           }}
+          ListHeaderComponent={
+            finishedGroups.length === 0 ? (
+              finishedTowers === null ? (
+                <>
+                  <Text style={[styles.sectionTitle, { color: theme.muted }]}>Finished towers</Text>
+                  <ActivityIndicator color={theme.muted} style={styles.sectionLoading} />
+                </>
+              ) : (
+                <>
+                  <Text style={[styles.sectionTitle, { color: theme.muted }]}>Finished towers</Text>
+                  <Text style={[styles.empty, { color: theme.muted }]}>
+                    No finished towers yet. Topping out a tower leaves one behind, faded, on your skyline.
+                  </Text>
+                </>
+              )
+            ) : null
+          }
           renderItem={({ item, section }) =>
-            section.key === 'finished' ? (
+            section.type === 'finished' ? (
               <Pressable
                 onPress={() => setFinishedRow(item)}
                 style={[styles.row, { borderBottomColor: theme.border || 'rgba(128,128,128,0.2)' }]}
@@ -256,6 +305,10 @@ const styles = StyleSheet.create({
   closeBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   listContent: { paddingHorizontal: 20, paddingBottom: 24, flexGrow: 1 },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', marginTop: 20, marginBottom: 8 },
+  groupHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 14, marginBottom: 2 },
+  groupTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 15 },
+  groupToggle: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  groupToggleText: { fontFamily: fonts.semiBold, fontSize: 13 },
   sectionLoading: { marginVertical: 16 },
   empty: { fontFamily: fonts.regular, fontSize: 14, textAlign: 'center', paddingVertical: 16 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },

@@ -51,7 +51,17 @@ function patchHabitCheckIns(setHabits, habitId, updater) {
       const checkIns = updater(h.checkIns);
       const today = toDateKey(new Date());
       const checkedInToday = checkIns.some((ci) => toDateKey(ci.occurredAt) === today);
-      return { ...h, checkIns, checkedInToday };
+      const patched = { ...h, checkIns, checkedInToday };
+      // Only checkIns/checkedInToday were ever patched here — a COUNT-mode
+      // habit's displayed "N of M today" (TowerSheet.js's stepper) comes
+      // from `todayCount`/cadenceProgress's other derived fields instead,
+      // which stayed frozen at their last-refresh value until the
+      // reconciling network round trip finished, reading as a stepper tap
+      // that "did nothing" for a beat. cadenceProgress is pure — it only
+      // needs the checkIns already sitting right here — so recomputing it
+      // on every patch, same as hydrate() does for a full refresh, closes
+      // that gap without an extra request.
+      return { ...patched, ...cadenceProgress(patched) };
     }),
   );
 }

@@ -690,7 +690,16 @@ export default function TowerSheet({
                   accessibilityRole="button"
                   accessibilityLabel="Add one"
                 >
-                  <MaterialCommunityIcons name="plus" size={20} color="#1A1300" />
+                  {/* '#1A1300' (used for amber-background text/icons
+                      throughout the app) only contrasts against dark
+                      mode's bright amber (#F2C14E in theme.js) — light
+                      mode's amber (#B45309) is itself a dark, muted tone,
+                      so a near-black icon on it was nearly invisible.
+                      Light mode's own palette was never reviewed for
+                      contrast (SKYLINE.md's open decision #7); scoping
+                      this fix to just this one reported button rather
+                      than the other dozen places using the same color. */}
+                  <MaterialCommunityIcons name="plus" size={20} color={effectiveMode === 'light' ? '#FFFFFF' : '#1A1300'} />
                 </Pressable>
                 <Text style={[styles.topOutBody, { color: theme.muted, flex: 1 }]}>
                   Holding the tower adds 1{displayHabit.unit ? ` ${displayHabit.unit}` : ''}.

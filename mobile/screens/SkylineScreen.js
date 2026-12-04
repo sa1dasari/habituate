@@ -728,6 +728,7 @@ export default function SkylineScreen({ navigation }) {
               </View>
               <SkylineHabitSheet
                 habits={sceneHabits}
+                habitsById={habitsById}
                 getCanBuild={getCanBuild}
                 onBuild={handleBuild}
                 onOpenSheet={handleOpenTowerSheet}

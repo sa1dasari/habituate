@@ -666,10 +666,8 @@ export default function TowerSheet({
                   hitSlop={10}
                   style={[
                     styles.topOutButton,
+                    styles.stepperCircle,
                     {
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
                       backgroundColor: theme.surfaceHigh,
                       opacity: displayHabit.todayCount ? 1 : 0.4,
                     },
@@ -685,21 +683,26 @@ export default function TowerSheet({
                 <Pressable
                   onPress={handleStepperAdd}
                   hitSlop={10}
-                  style={[styles.topOutButton, { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.amber }]}
+                  style={[styles.topOutButton, styles.stepperCircle, { backgroundColor: theme.amber }]}
                   testID="tower-sheet-amount-plus"
                   accessibilityRole="button"
                   accessibilityLabel="Add one"
                 >
-                  {/* '#1A1300' (used for amber-background text/icons
-                      throughout the app) only contrasts against dark
-                      mode's bright amber (#F2C14E in theme.js) — light
-                      mode's amber (#B45309) is itself a dark, muted tone,
-                      so a near-black icon on it was nearly invisible.
-                      Light mode's own palette was never reviewed for
-                      contrast (SKYLINE.md's open decision #7); scoping
-                      this fix to just this one reported button rather
-                      than the other dozen places using the same color. */}
-                  <MaterialCommunityIcons name="plus" size={20} color={effectiveMode === 'light' ? '#FFFFFF' : '#1A1300'} />
+                  {/* Hand-drawn instead of MaterialCommunityIcons "plus" —
+                      on-device (reported with a screenshot) that glyph was
+                      rendering as a flat dash, identical to "minus" right
+                      next to it, on this build/device. Two plain bars can't
+                      be affected by whatever that was (an icon-font
+                      substitution or glyph-clipping issue, never fully
+                      diagnosed), so this guarantees a real cross regardless.
+                      Also dropped the '#1A1300' contrast-only fix this
+                      replaced — moot now, but kept using the same
+                      light/dark-aware color so it still reads correctly in
+                      both. */}
+                  <View style={styles.plusCross}>
+                    <View style={[styles.plusCrossBar, styles.plusCrossBarV, { backgroundColor: effectiveMode === 'light' ? '#FFFFFF' : '#1A1300' }]} />
+                    <View style={[styles.plusCrossBar, styles.plusCrossBarH, { backgroundColor: effectiveMode === 'light' ? '#FFFFFF' : '#1A1300' }]} />
+                  </View>
                 </Pressable>
                 <Text style={[styles.topOutBody, { color: theme.muted, flex: 1 }]}>
                   Holding the tower adds 1{displayHabit.unit ? ` ${displayHabit.unit}` : ''}.
@@ -1002,6 +1005,15 @@ const styles = StyleSheet.create({
   topOutLabel: { fontFamily: fonts.bold, fontSize: 16 },
   topOutBody: { fontFamily: fonts.regular, fontSize: 13, marginTop: 4 },
   topOutButton: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  // The stepper's two 44x44 circles reuse topOutButton for its pill shape,
+  // but topOutButton's own paddingHorizontal/Vertical (sized for a wide
+  // text pill) eats into a fixed 44x44 box meant to be a plain centered
+  // icon — overriding padding to 0 and centering explicitly instead.
+  stepperCircle: { width: 44, height: 44, borderRadius: 22, paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center', justifyContent: 'center' },
+  plusCross: { width: 16, height: 16 },
+  plusCrossBar: { position: 'absolute', borderRadius: 1 },
+  plusCrossBarV: { left: 7, top: 0, width: 2, height: 16 },
+  plusCrossBarH: { left: 0, top: 7, width: 16, height: 2 },
   topOutButtonText: { fontFamily: fonts.bold, fontSize: 14, color: '#1A1300' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 4 },
   pillButton: {

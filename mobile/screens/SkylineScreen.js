@@ -33,6 +33,7 @@ import { useTopOutNotices } from '../hooks/useTopOutNotices';
 import { towerCapDays } from '../utils/towerAge';
 import { usePushPromptDone } from '../hooks/PushPromptContext';
 import AvatarImage from '../components/AvatarImage';
+import MyStatsModal from '../components/MyStatsModal';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 import { buildCategoryTowerColors, fonts, skyGradients, skylineTowerTheme, skylineUI } from '../theme';
 import { buildScene } from '../utils/skylineScene';
@@ -109,6 +110,10 @@ export default function SkylineScreen({ navigation }) {
     useWeatherSky();
   const [today, setToday] = useState(() => new Date());
   const [chatVisible, setChatVisible] = useState(false);
+  // The header's profile avatar used to navigate to the Profile tab — now
+  // opens My Stats directly instead (owner direction), same self-contained
+  // modal ProfileScreen.js's own hero card already opens.
+  const [myStatsVisible, setMyStatsVisible] = useState(false);
   // Pre-fills Ask Habituate's prompt when opened from a tower sheet's "Ask
   // about this tower" (SKYLINE.md section 14 #5) — full `habits` context
   // still goes to the coach either way, this just seeds the question.
@@ -420,6 +425,7 @@ export default function SkylineScreen({ navigation }) {
       closeLotSheet();
       setArchivedTowersVisible(false);
       setAddHabitVisible(false);
+      setMyStatsVisible(false);
     });
     return unsubscribe;
   }, [navigation, closeTowerSheet, closeInsideView, closeTowerForm, closeChat, closeLotSheet]);
@@ -573,8 +579,8 @@ export default function SkylineScreen({ navigation }) {
           <Pressable
             style={styles.iconBtn}
             accessibilityRole="button"
-            accessibilityLabel="Open profile"
-            onPress={() => navigation.navigate('Profile')}
+            accessibilityLabel="My stats"
+            onPress={() => setMyStatsVisible(true)}
           >
             <AvatarImage uri={user?.photoURL} name={user?.displayName} size={36} />
           </Pressable>
@@ -776,29 +782,37 @@ export default function SkylineScreen({ navigation }) {
                 onAskAboutTower={COACH_ENABLED ? handleAskAboutTower : undefined}
                 onAskAboutDay={COACH_ENABLED ? handleAskAboutDay : undefined}
               />
-              <ArchivedTowersSheet
-                visible={archivedTowersVisible}
-                onClose={() => setArchivedTowersVisible(false)}
-                theme={ui}
-                towerTheme={towerTheme}
-                effectiveMode={effectiveMode}
-                categoryColors={categoryColors}
-                onAskAboutTower={COACH_ENABLED ? handleAskAboutTower : undefined}
-                onAskAboutDay={COACH_ENABLED ? handleAskAboutDay : undefined}
-              />
-              <TowerForm
-                key={towerFormHabitId ?? 'new'}
-                visible={towerFormVisible}
-                onClose={closeTowerForm}
-                habit={towerFormHabit}
-                theme={ui}
-                towerTheme={towerTheme}
-                categoryColors={categoryColors}
-              />
             </View>
           </>
         )}
 
+      {/* ArchivedTowersSheet and TowerForm used to be nested inside the
+          view==='daily'-only stage wrapper right above (styles.hidden
+          applies display:'none' to it on the Weekly & Monthly tab) — both
+          are universal, reachable from either tab's own header icon/CTA,
+          so they belong down here with the other always-mounted modals,
+          not trapped behind a tab-specific display:none ancestor. */}
+      <ArchivedTowersSheet
+        visible={archivedTowersVisible}
+        onClose={() => setArchivedTowersVisible(false)}
+        theme={ui}
+        towerTheme={towerTheme}
+        effectiveMode={effectiveMode}
+        categoryColors={categoryColors}
+        onAskAboutTower={COACH_ENABLED ? handleAskAboutTower : undefined}
+        onAskAboutDay={COACH_ENABLED ? handleAskAboutDay : undefined}
+      />
+      <TowerForm
+        key={towerFormHabitId ?? 'new'}
+        visible={towerFormVisible}
+        onClose={closeTowerForm}
+        habit={towerFormHabit}
+        theme={ui}
+        towerTheme={towerTheme}
+        categoryColors={categoryColors}
+      />
+
+      <MyStatsModal visible={myStatsVisible} onClose={() => setMyStatsVisible(false)} />
       <Toast toast={toast} onHide={hideToast} />
       <LocationPermissionModal
         visible={hasBuiltOnce && needsLocationPrompt && pushPromptDone}

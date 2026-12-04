@@ -436,6 +436,19 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
               </View>
             </GestureDetector>
 
+            <View style={styles.buildRow}>
+              <Text style={[styles.buildForLabel, { color: theme.muted }]}>Building for {selectedDayLabel}</Text>
+              <HoldPillButton
+                built={!canBuildSelected}
+                canBuild={canBuildSelected}
+                tapToBuild={tapToBuild}
+                onBuild={handleBuild}
+                color={row.color}
+                label={`${row.name}, ${selectedDayLabel}`}
+                theme={theme}
+              />
+            </View>
+
             <Text style={[styles.sectionTitle, { color: theme.muted }]}>
               CHECK-INS — {viewedPeriod.label.toUpperCase()}
             </Text>
@@ -461,19 +474,6 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
                 </View>
               ))
             )}
-
-            <View style={styles.buildRow}>
-              <Text style={[styles.buildForLabel, { color: theme.muted }]}>Building for {selectedDayLabel}</Text>
-              <HoldPillButton
-                built={!canBuildSelected}
-                canBuild={canBuildSelected}
-                tapToBuild={tapToBuild}
-                onBuild={handleBuild}
-                color={row.color}
-                label={`${row.name}, ${selectedDayLabel}`}
-                theme={theme}
-              />
-            </View>
           </ScrollView>
 
           <Toast toast={toast} onHide={hideToast} />

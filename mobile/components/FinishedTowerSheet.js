@@ -186,7 +186,7 @@ export default function FinishedTowerSheet({ visible, row, onClose, theme, tower
 
           <Pressable
             onPress={() => setHabitOverride(displayRow.habitId, !shown)}
-            style={styles.linkRow}
+            style={[styles.toggleButton, { borderColor: theme.muted }]}
             testID="finished-tower-toggle-habit"
             accessibilityRole="button"
             accessibilityLabel={toggleLabel}
@@ -242,6 +242,11 @@ const styles = StyleSheet.create({
   note: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, marginBottom: 20 },
   seeInside: { minHeight: 56, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   seeInsideText: { fontFamily: fonts.bold, fontSize: 18, color: '#1A1300' },
+  // A plain centered Text with no border/fill read as inert next to
+  // "See inside"'s filled amber pill right above it — bordered, same
+  // shape family, so the two read as a primary/secondary button pair
+  // instead of "a button, then some loose text."
+  toggleButton: { minHeight: 48, marginTop: 10, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   linkRow: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   link: { fontFamily: fonts.semiBold, fontSize: 15 },
 });

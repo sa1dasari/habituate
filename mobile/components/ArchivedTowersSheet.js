@@ -232,8 +232,17 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
                 accessibilityRole="button"
                 accessibilityLabel={`${item.habitName}, finished tower. Open details`}
               >
-                <View style={[styles.towerSwatch, { backgroundColor: towerTheme.closedSegmentFill }]}>
-                  <View style={[styles.towerSwatchStripe, { backgroundColor: resolveHabitColor(item, effectiveMode, categoryColors) }]} />
+                {/* Was a flat closed-segment-fill swatch with a thin color
+                    stripe on top — read as a plain brown square on-device,
+                    with no real icon. Matches the Retired section's own
+                    iconTile pattern below instead, so both lists use the
+                    same real category icon + resolved color. */}
+                <View style={[styles.iconTile, { backgroundColor: theme.surfaceHigh }]}>
+                  <MaterialCommunityIcons
+                    name={categoryIcon(item.category)}
+                    size={22}
+                    color={resolveHabitColor(item, effectiveMode, categoryColors) || theme.muted}
+                  />
                 </View>
                 <View style={styles.finishedRowText}>
                   <Text style={[styles.rowName, { color: theme.text }]} numberOfLines={1}>
@@ -339,8 +348,6 @@ const styles = StyleSheet.create({
   empty: { fontFamily: fonts.regular, fontSize: 14, textAlign: 'center', paddingVertical: 16 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
   iconTile: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  towerSwatch: { width: 44, height: 44, borderRadius: 8, overflow: 'hidden' },
-  towerSwatchStripe: { height: 6, width: '100%' },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   finishedRowText: { flex: 1, justifyContent: 'center', minHeight: 44 },
   rowName: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18 },

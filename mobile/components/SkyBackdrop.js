@@ -39,22 +39,25 @@ const STARS = [
 // Board 96: one cloud colour per sky kind (not just the overcast/rain/snow
 // three) — night's gets its own 70% opacity per the approved spec, applied
 // only to the back layer; the front translucent cloud keeps its own ~55%
-// regardless of kind.
+// regardless of kind. Night is handled separately below (NIGHT_CLOUD_COLORS)
+// since, unlike every other kind, it depends on the app's theme too.
 const CLOUD_LAYER_COLORS = {
   dawn: '#E9A8BD',
   day: '#FFFFFF',
   overcast: '#E4E7EB',
   rain: '#2F3742',
   snow: '#F4F6F8',
-  night: '#171C3C',
 };
 
-// Night only (owner request via design-review, 2026-12-04, boards 107/108):
-// the front translucent cloud gets its own, slightly lighter color instead
-// of sharing the back layers' — every other kind still uses one color for
-// both, so this only needs an override for the one kind that differs.
-const CLOUD_FRONT_COLOR_OVERRIDES = {
-  night: '#1F2650',
+// Night sky/clouds depend on theme too (owner-approved 2026-12-04,
+// supersedes boards 107/108's single night palette): the owner's phone
+// showed dark-theme night nearly black and light-theme night a pale slate,
+// so each theme now takes the opposite of what it had. Front cloud is its
+// own, slightly lighter color than the back layers, same as before — just
+// per-theme now instead of one fixed pair.
+const NIGHT_CLOUD_COLORS = {
+  dark: { back: '#2F3C78', front: '#3A4A8C' },
+  light: { back: '#171C3C', front: '#1F2650' },
 };
 
 function SunGlyph({ cx, cy, color, glow, rays }) {
@@ -167,6 +170,10 @@ export default function SkyBackdrop({
   // that spec, so the new 4-cloud layer is opt-in. SkylineScreen.js is the
   // only caller that passes `clouds`.
   clouds = false,
+  // Only night's own colors depend on this (NIGHT_CLOUD_COLORS) — every
+  // other kind looks identical regardless of theme, so callers that never
+  // render a night sky don't need to pass it.
+  mode = 'dark',
 }) {
   const date = now instanceof Date ? now : new Date();
   const iconCx = width * 0.78;
@@ -183,8 +190,9 @@ export default function SkyBackdrop({
     [kind, width, height],
   );
 
-  const cloudColor = CLOUD_LAYER_COLORS[kind] || CLOUD_LAYER_COLORS.day;
-  const cloudFrontColor = CLOUD_FRONT_COLOR_OVERRIDES[kind] || cloudColor;
+  const nightClouds = NIGHT_CLOUD_COLORS[mode] || NIGHT_CLOUD_COLORS.dark;
+  const cloudColor = kind === 'night' ? nightClouds.back : CLOUD_LAYER_COLORS[kind] || CLOUD_LAYER_COLORS.day;
+  const cloudFrontColor = kind === 'night' ? nightClouds.front : cloudColor;
   // "Below the text boxes" clouds need a measured header position same as
   // the sun/moon; fall back the same way iconCy does if it isn't ready yet.
   const effectiveHeaderTop = headerHeight > 0 ? headerTop : 0;

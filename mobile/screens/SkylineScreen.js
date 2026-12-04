@@ -573,6 +573,7 @@ export default function SkylineScreen({ navigation }) {
           headerTop={insets.top}
           headerHeight={headerAreaHeight}
           clouds={view === 'daily'}
+          mode={effectiveMode}
         />
       </View>
       <SafeAreaView style={styles.root} edges={['top']}>

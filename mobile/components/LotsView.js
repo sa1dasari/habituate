@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import LotTile, { LotLegend, SIZE as DEFAULT_TILE_SIZE, TILE_GAP } from './LotTile';
 import HoldPillButton from './HoldPillButton';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
+import { skyTextColors } from '../utils/sky';
 import { fonts } from '../theme';
 
 // Must match `styles.list`'s paddingHorizontal below — kept as one constant
@@ -21,7 +22,8 @@ const LIST_PADDING = 20;
  * section 4a), so a BOOLEAN weekly/monthly habit is correctly blocked from
  * a second same-day hold and a COUNT one isn't, with no extra plumbing.
  */
-export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme }) {
+export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme, skyKind, mode }) {
+  const skyColors = useMemo(() => skyTextColors(skyKind, mode), [skyKind, mode]);
   // Each tile's square size (LotTile.js's SIZE) is a fixed 76dp regardless of
   // device width, so the strip almost never divides evenly into whole tiles
   // — scrolled to the newest period, the leftmost tile was sliced by
@@ -57,10 +59,11 @@ export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpe
           theme={theme}
           towerTheme={towerTheme}
           tileSize={tileSize}
+          skyColors={skyColors}
         />
       ))}
       {rows.length === 0 && (
-        <Text style={[styles.empty, { color: theme.muted }]}>
+        <Text style={[styles.empty, { color: skyColors.meta }]}>
           No weekly or monthly habits yet. Lay a foundation with a weekly or monthly target to see it here.
         </Text>
       )}
@@ -69,7 +72,7 @@ export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpe
   );
 }
 
-const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme, tileSize }) {
+const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme, tileSize, skyColors }) {
   const stripRef = useRef(null);
   const canBuild = habit ? getCanBuild(habit.id) : false;
   // `row.periods` can reach back years (the lot sheet's own backdating
@@ -94,8 +97,8 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
       <View style={styles.header}>
         <View style={[styles.dot, { backgroundColor: row.color }]} />
         <View style={styles.headerText}>
-          <Text style={[styles.name, { color: theme.text }]}>{row.name}</Text>
-          <Text style={[styles.meta, { color: theme.muted }]}>
+          <Text style={[styles.name, { color: skyColors.main }]}>{row.name}</Text>
+          <Text style={[styles.meta, { color: skyColors.meta }]}>
             {row.cadenceLabel}
             {row.runLabel ? ` · ${row.runLabel}` : ''}
           </Text>
@@ -118,6 +121,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
             color={row.color}
             theme={theme}
             towerTheme={towerTheme}
+            skyColors={skyColors}
             onPress={pressHandlers[i]}
             size={tileSize}
             last={i === stripPeriods.length - 1}
@@ -126,7 +130,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
       </ScrollView>
 
       <View style={styles.pillRow}>
-        <Text style={[styles.pillLabel, { color: theme.muted }]}>
+        <Text style={[styles.pillLabel, { color: skyColors.meta }]}>
           {row.periodKind === 'monthly' ? 'This month' : 'This week'}
         </Text>
         <HoldPillButton
@@ -139,6 +143,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
           theme={theme}
         />
       </View>
+
       <Pressable
         onPress={() => onOpenSheet?.(row, currentPeriod)}
         hitSlop={8}
@@ -146,7 +151,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
         accessibilityRole="button"
         accessibilityLabel={`Add a ${row.name} check-in for another day`}
       >
-        <Text style={[styles.addAnotherDay, { color: row.color }]}>Add for another day ›</Text>
+        <Text style={[styles.addAnotherDay, { color: skyColors.link }]}>Add for another day ›</Text>
       </Pressable>
       <View style={[styles.divider, { backgroundColor: 'rgba(128,128,128,0.2)' }]} accessibilityElementsHidden importantForAccessibility="no" />
     </View>

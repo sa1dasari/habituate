@@ -46,7 +46,7 @@ public class EntitlementService {
     /** Free-tier caps (owner-confirmed, SKYLINE.md section 14 #21). HabitService enforces the
      * habit-count ones at creation time; ShieldAwardService enforces the shield one by capping
      * the existing bank (owner decision 2026-11-24) instead of a separate lifetime counter. */
-    public static final int FREE_DAILY_HABIT_LIMIT = 5;
+    public static final int FREE_DAILY_HABIT_LIMIT = 4;
     public static final int FREE_WEEKLY_HABIT_LIMIT = 1;
     public static final int FREE_MONTHLY_HABIT_LIMIT = 1;
     public static final int FREE_SHIELD_BANK_LIMIT = 2;

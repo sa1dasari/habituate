@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import StackHeader from '../components/StackHeader';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useNotificationSwipePrefs } from '../hooks/useNotificationSwipePrefs';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { fonts, radii, shadow, spacing } from '../theme';
 
 const STATUS_LABELS = {
@@ -34,6 +35,7 @@ const SWIPE_OPTIONS = [
 
 export default function NotificationSettingsScreen({ navigation }) {
   const { colors, typography } = useAppTheme();
+  const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [status, setStatus] = useState(null);
   const { deleteOnLeft, setDeleteOnLeft, loaded: swipePrefsLoaded } = useNotificationSwipePrefs();
@@ -57,7 +59,7 @@ export default function NotificationSettingsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Notifications" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <View style={styles.row}>
           <View style={styles.rowIcon}>
             <MaterialCommunityIcons name="bell-outline" size={18} color={colors.accent} />

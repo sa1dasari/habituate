@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ViewShot from 'react-native-view-shot';
@@ -11,14 +11,24 @@ import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
 import { hasDailyTarget } from '../utils/cadence';
 import api from '../api/client';
-import { fonts, radii, shadowLg, spacing } from '../theme';
+import { fonts, radii, spacing } from '../theme';
 
 /**
- * Board 86: "This tower" vs "My whole skyline", format Square/Story/Clip, a
+ * Board 104 (owner-approved 2026-12-04, revised from board 86): a full
+ * page, not a bottom sheet — owner direction was that sharing "can take
+ * the full page instead of showing a bar that popped up." Still opened
+ * the same way everywhere (`visible`/`onClose` props, no navigation
+ * change at any of the three call sites) — only the internal layout
+ * changed, from a bottom-anchored sheet with a backdrop/handle to a
+ * plain full-screen Modal with a back arrow + title, matching how every
+ * other full-page Modal in this app already reads as "took over the
+ * screen" (LotSheet.js, ArchivedTowersSheet.js).
+ *
+ * "This tower" vs "My whole skyline", format Square/Story/Clip, a
  * Show-@username switch, preview, Share, Save to photos. Pass `habit` when
  * opened from a specific tower (TowerSheet) — it's preselected but the
- * skyline option is still offered, matching the board's persistent 2-row
- * choice; pass `habit={null}` when opened from Profile's "Share my skyline"
+ * skyline option is still offered, matching the board's persistent 2-way
+ * switch; pass `habit={null}` when opened from Profile's "Share my skyline"
  * row, which preselects the skyline option instead (board 15). The full
  * active-tower list for the skyline option is fetched here via useHabits()
  * rather than requiring every call site to pass it. Clip is shown per the
@@ -28,8 +38,8 @@ import { fonts, radii, shadowLg, spacing } from '../theme';
  * Pass `row` (a FinishedTowerResponse, from FinishedTowerSheet.js) to share a
  * single topped-out segment instead — there's no "This tower"/"My whole
  * skyline" choice to offer here (a finished segment isn't part of either),
- * so the sheet locks to subject='finished' and hides the radio rows
- * entirely when `row` is given.
+ * so the page locks to subject='finished' and hides the switch entirely
+ * when `row` is given.
  */
 export default function ShareSheet({ visible, onClose, habit, row }) {
   const { colors } = useAppTheme();
@@ -93,11 +103,17 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
   if (!row && !habit && !towerHabits.length) return null;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <SafeAreaView style={styles.sheet} edges={['bottom']}>
-        <View style={styles.handle} />
-        <Text style={styles.title}>Share</Text>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={styles.page} edges={['top', 'bottom']}>
+        <View style={styles.header}>
+          <Pressable onPress={onClose} hitSlop={12} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Back">
+            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.textPrimary} />
+          </Pressable>
+          <Text style={styles.pageTitle}>Share</Text>
+          <View style={styles.backBtn} />
+        </View>
+
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Text style={styles.subtitle}>Choose what to share and how.</Text>
 
         {row ? (
@@ -217,22 +233,21 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
             />
           </ViewShot>
         </View>
+        </ScrollView>
 
-        <Pressable onPress={handleShare} style={styles.shareBtn} accessibilityRole="button" accessibilityLabel="Share">
-          <Text style={styles.shareBtnText}>Share</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => showToast('Saving to photos is coming soon.')}
-          style={styles.saveLink}
-          accessibilityRole="button"
-          accessibilityLabel="Save to photos"
-        >
-          <Text style={styles.saveLinkText}>Save to photos</Text>
-        </Pressable>
-
-        <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Close">
-          <MaterialCommunityIcons name="close" size={20} color={colors.textMuted} />
-        </Pressable>
+        <View style={styles.bottomBar}>
+          <Pressable onPress={handleShare} style={styles.shareBtn} accessibilityRole="button" accessibilityLabel="Share">
+            <Text style={styles.shareBtnText}>Share</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => showToast('Saving to photos is coming soon.')}
+            style={styles.saveLink}
+            accessibilityRole="button"
+            accessibilityLabel="Save to photos"
+          >
+            <Text style={styles.saveLinkText}>Save to photos</Text>
+          </Pressable>
+        </View>
       </SafeAreaView>
       <Toast toast={toast} onHide={hideToast} />
     </Modal>
@@ -241,24 +256,18 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
 
 function makeStyles(colors) {
   return StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: 'rgba(8,10,16,0.6)' },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radii.lg,
-      borderTopRightRadius: radii.lg,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.lg,
-      ...shadowLg,
+    // Board 104: a full page, not a bottom sheet — back arrow (48 tap
+    // area) + "Share" title, no backdrop/handle at all.
+    page: { flex: 1, backgroundColor: colors.surface },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.sm,
     },
-    handle: {
-      alignSelf: 'center',
-      width: 40,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.border,
-      marginBottom: spacing.md,
-    },
+    backBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    pageTitle: { fontFamily: fonts.extraBold, fontSize: 28, lineHeight: 34, color: colors.textPrimary },
+    scrollContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
     title: { fontFamily: fonts.extraBold, fontSize: 24, color: colors.textPrimary },
     subtitle: { fontFamily: fonts.regular, fontSize: 14, color: colors.textMuted, marginTop: 2, marginBottom: spacing.md },
     row: {
@@ -315,15 +324,24 @@ function makeStyles(colors) {
     toggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.background },
     toggleThumbOn: { alignSelf: 'flex-end' },
     previewWrap: { alignItems: 'center', marginVertical: spacing.md },
+    // Board 104: pinned at the bottom of the page (outside the scroll
+    // area), Share 54 high, Save to photos a 48 tap area.
+    bottomBar: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
     shareBtn: {
+      minHeight: 54,
       backgroundColor: colors.accent,
       borderRadius: radii.pill,
-      paddingVertical: spacing.md,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     shareBtnText: { fontFamily: fonts.extraBold, fontSize: 16, color: '#1A1300' },
-    saveLink: { alignItems: 'center', paddingVertical: spacing.sm },
+    saveLink: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
     saveLinkText: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.textMuted },
-    closeBtn: { position: 'absolute', top: spacing.sm, right: spacing.lg },
   });
 }

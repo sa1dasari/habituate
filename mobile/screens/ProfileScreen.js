@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import ShareSheet from '../components/ShareSheet';
 import AddFriendModal from '../components/AddFriendModal';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
+import { COMMUNITY_ENABLED } from '../constants/featureFlags';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 import { resolveHabitColor } from '../constants/towerColors';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -76,7 +77,8 @@ export default function ProfileScreen() {
   const styles = useMemo(() => makeStyles(colors, typography, effectiveMode), [colors, typography, effectiveMode]);
   const scrollRef = useRegisterScrollToTop('Profile');
   const { user, signOut } = useAuth();
-  const { habits, archivedHabits, shieldsAvailable } = useHabits();
+  const { habits, archivedHabits, shieldsAvailable, refresh: refreshHabits } = useHabits();
+  const [refreshing, setRefreshing] = useState(false);
   const { isPro } = useEntitlement();
   const capCounts = useMemo(() => countByCap(habits), [habits]);
 
@@ -102,38 +104,54 @@ export default function ProfileScreen() {
   // tower retired/topped-out or a visibility change made in the Privacy
   // screen until the app restarted. showFinishedTowers/tapToBuild don't need
   // this (context-backed, already live); these three plain fetches do.
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      api
-        .getUserProfile()
-        .then((profile) => {
-          if (cancelled) return;
-          setUsername(profile?.username || null);
-          if (profile?.profileVisibility) setProfileVisibility(profile.profileVisibility);
-        })
-        .catch(() => {});
-      api
-        .listFinishedTowers()
-        .then((list) => {
-          if (!cancelled) setFinishedCount((list || []).length);
-        })
-        .catch(() => {
-          if (!cancelled) setFinishedCount(0);
-        });
-      api
-        .getMyStats()
-        .then((stats) => {
-          if (!cancelled) setBestRun(stats?.bestLongestStreak ?? 0);
-        })
-        .catch(() => {
-          if (!cancelled) setBestRun(0);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, []),
-  );
+  const loadProfileExtras = useCallback(() => {
+    let cancelled = false;
+    api
+      .getUserProfile()
+      .then((profile) => {
+        if (cancelled) return;
+        setUsername(profile?.username || null);
+        if (profile?.profileVisibility) setProfileVisibility(profile.profileVisibility);
+      })
+      .catch(() => {});
+    api
+      .listFinishedTowers()
+      .then((list) => {
+        if (!cancelled) setFinishedCount((list || []).length);
+      })
+      .catch(() => {
+        if (!cancelled) setFinishedCount(0);
+      });
+    api
+      .getMyStats()
+      .then((stats) => {
+        if (!cancelled) setBestRun(stats?.bestLongestStreak ?? 0);
+      })
+      .catch(() => {
+        if (!cancelled) setBestRun(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Re-fetch on every focus, not just mount — this is a tab screen React
+  // Navigation keeps mounted, so a mount-only effect would never notice a
+  // tower retired/topped-out or a visibility change made in the Privacy
+  // screen until the app restarted. showFinishedTowers/tapToBuild don't need
+  // this (context-backed, already live); these three plain fetches do.
+  useFocusEffect(loadProfileExtras);
+
+  // Previously: no retry path at all for a failed initial habits fetch — a
+  // returning user who opened the app offline saw "0 building / 0 finished"
+  // forever, with nothing to pull or tap. RefreshControl re-runs both this
+  // screen's own three fetches and useHabits()'s habit list.
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    loadProfileExtras(); // fire-and-forget; it's not promise-returning, just schedules its own three fetches
+    await refreshHabits();
+    setRefreshing(false);
+  }, [refreshHabits, loadProfileExtras]);
 
   const categoryColors = towerColorsByMode[effectiveMode];
   const previewHabits = habits.slice(0, PREVIEW_TOWER_LIMIT);
@@ -169,6 +187,7 @@ export default function ProfileScreen() {
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <View style={styles.header}>
           <Text style={styles.title}>Profile</Text>
@@ -271,16 +290,18 @@ export default function ProfileScreen() {
           chipColor={SETTINGS_CHIP_COLORS.share}
           testID="profile-share-skyline-row"
         />
-        <SettingsRow
-          icon="account-group-outline"
-          label="Friends"
-          sublabel={`${friends.length} ${friends.length === 1 ? 'friend' : 'friends'}${pendingRequests.length > 0 ? ` · ${pendingRequests.length} requests` : ''}`}
-          onPress={() => setFriendsVisible(true)}
-          styles={styles}
-          colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.friends}
-          testID="profile-friends-row"
-        />
+        {COMMUNITY_ENABLED ? (
+          <SettingsRow
+            icon="account-group-outline"
+            label="Friends"
+            sublabel={`${friends.length} ${friends.length === 1 ? 'friend' : 'friends'}${pendingRequests.length > 0 ? ` · ${pendingRequests.length} requests` : ''}`}
+            onPress={() => setFriendsVisible(true)}
+            styles={styles}
+            colors={colors}
+            chipColor={SETTINGS_CHIP_COLORS.friends}
+            testID="profile-friends-row"
+          />
+        ) : null}
         <SettingsRow
           icon="weather-partly-cloudy"
           label="Sky and weather"
@@ -495,7 +516,7 @@ function makeStyles(colors, typography, effectiveMode) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    settingsRowLabel: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
+    settingsRowLabel: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.textPrimary },
     settingsRowLabelAmber: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.warning },
     settingsRowSublabel: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
     signOutBtn: {
@@ -506,6 +527,6 @@ function makeStyles(colors, typography, effectiveMode) {
       paddingVertical: spacing.md,
       marginTop: spacing.sm,
     },
-    signOutText: { fontSize: 14, fontWeight: '700', color: colors.atRisk },
+    signOutText: { fontFamily: fonts.bold, fontSize: 14, color: colors.atRisk },
   });
 }

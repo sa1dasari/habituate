@@ -5,6 +5,7 @@ import Svg from 'react-native-svg';
 import { BASE_Y, STEP, TOWER_W, VIEW_H, X0 } from '../utils/skylineScene';
 import SkylineTower from './SkylineTower';
 import { fonts } from '../theme';
+import { skyTextColors } from '../utils/sky';
 
 const LABEL_Y = BASE_Y + 12;
 const EMPTY_LOT_SIZE = 40;
@@ -37,8 +38,10 @@ export default function SkylineView({
   onAddHabit,
   showTouchables = true,
   interactiveOverlay = null,
-  theme,
+  skyKind,
+  mode,
 }) {
+  const skyColors = useMemo(() => skyTextColors(skyKind, mode), [skyKind, mode]);
   const shapesByTower = useMemo(() => {
     const grouped = {};
     scene.shapes.forEach((s) => {
@@ -69,7 +72,7 @@ export default function SkylineView({
             ellipsizeMode="tail"
             style={[
               styles.label,
-              { color: theme.text, left: X0 + i * STEP - 4, top: LABEL_Y, width: STEP - 8 },
+              { color: skyColors.main, left: X0 + i * STEP - 4, top: LABEL_Y, width: STEP - 8 },
             ]}
           >
             {habit.name}
@@ -106,15 +109,15 @@ export default function SkylineView({
             onPress={onAddHabit}
             style={[
               styles.emptyLot,
-              { borderColor: theme.muted, left: emptyLotX, top: BASE_Y - EMPTY_LOT_SIZE },
+              { borderColor: skyColors.meta, left: emptyLotX, top: BASE_Y - EMPTY_LOT_SIZE },
             ]}
           >
-            <MaterialCommunityIcons name="plus" size={20} color={theme.muted} />
+            <MaterialCommunityIcons name="plus" size={20} color={skyColors.meta} />
           </Pressable>
         )}
         {onAddHabit && (
           <Text
-            style={[styles.label, { color: theme.muted, left: emptyLotX - 4, top: LABEL_Y, width: STEP - 8 }]}
+            style={[styles.label, { color: skyColors.meta, left: emptyLotX - 4, top: LABEL_Y, width: STEP - 8 }]}
           >
             New
           </Text>

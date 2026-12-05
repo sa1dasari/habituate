@@ -28,6 +28,7 @@ import { ThemeProvider, useAppTheme } from './hooks/useAppTheme';
 import { TapToBuildProvider } from './hooks/useTapToBuild';
 import { ShowFinishedTowersProvider } from './hooks/useShowFinishedTowers';
 import { FloatingTabBarProvider } from './hooks/useFloatingTabBar';
+import { SkyOverrideProvider } from './hooks/useSkyOverride';
 import FloatingTabBar from './components/FloatingTabBar';
 import { WindowCountProvider } from './hooks/useWindowCount';
 import { AuthProvider, useAuth } from './hooks/useAuth';
@@ -430,18 +431,20 @@ function AppGate() {
                   <TapToBuildProvider>
                     <ShowFinishedTowersProvider>
                       <FloatingTabBarProvider>
-                        <WindowCountProvider>
-                          <TourProvider>
-                            <WidgetDeepLinkBridge />
-                            <PushNotificationTapBridge />
-                            <PushPromptHost enabled={!!user}>
-                              <NavigationContainer ref={navigationRef} theme={navigationTheme}>
-                                <Tabs />
-                              </NavigationContainer>
-                            </PushPromptHost>
-                            <TourAutoStart />
-                          </TourProvider>
-                        </WindowCountProvider>
+                        <SkyOverrideProvider>
+                          <WindowCountProvider>
+                            <TourProvider>
+                              <WidgetDeepLinkBridge />
+                              <PushNotificationTapBridge />
+                              <PushPromptHost enabled={!!user}>
+                                <NavigationContainer ref={navigationRef} theme={navigationTheme}>
+                                  <Tabs />
+                                </NavigationContainer>
+                              </PushPromptHost>
+                              <TourAutoStart />
+                            </TourProvider>
+                          </WindowCountProvider>
+                        </SkyOverrideProvider>
                       </FloatingTabBarProvider>
                     </ShowFinishedTowersProvider>
                   </TapToBuildProvider>

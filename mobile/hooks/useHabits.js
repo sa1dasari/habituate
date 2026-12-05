@@ -51,7 +51,17 @@ function patchHabitCheckIns(setHabits, habitId, updater) {
       const checkIns = updater(h.checkIns);
       const today = toDateKey(new Date());
       const checkedInToday = checkIns.some((ci) => toDateKey(ci.occurredAt) === today);
-      return { ...h, checkIns, checkedInToday };
+      const patched = { ...h, checkIns, checkedInToday };
+      // Only checkIns/checkedInToday were ever patched here — a COUNT-mode
+      // habit's displayed "N of M today" (TowerSheet.js's stepper) comes
+      // from `todayCount`/cadenceProgress's other derived fields instead,
+      // which stayed frozen at their last-refresh value until the
+      // reconciling network round trip finished, reading as a stepper tap
+      // that "did nothing" for a beat. cadenceProgress is pure — it only
+      // needs the checkIns already sitting right here — so recomputing it
+      // on every patch, same as hydrate() does for a full refresh, closes
+      // that gap without an extra request.
+      return { ...patched, ...cadenceProgress(patched) };
     }),
   );
 }
@@ -331,7 +341,16 @@ export function HabitsProvider({ children }) {
           // state regardless, so just don't surface a scary error for it.
           const alreadyInDesiredState =
             (!existing && err?.status === 409) || (existing && err?.status === 404);
-          if (!alreadyInDesiredState) throw err;
+          if (!alreadyInDesiredState) {
+            // A genuine failure (most commonly offline) means this call
+            // never reached the server — undo the optimistic patch instead
+            // of leaving a floor that looks built. `run()`'s reconciling
+            // refreshHabit() can't be trusted to fix this: the same network
+            // failure that broke this call breaks that fetch too, so it
+            // would just silently no-op and leave the lie standing.
+            patchHabitCheckIns(setHabits, habitId, () => habit.checkIns);
+            throw err;
+          }
         }
       }),
     [habits, runExclusive]
@@ -346,14 +365,27 @@ export function HabitsProvider({ children }) {
   // quick taps for 5 reps) to all land, not get dropped by an exclusive lock.
   const addCheckIn = useCallback(
     (habitId, value = 1, dayKey = toDateKey(new Date())) =>
-      run(() => {
+      run(async () => {
         const isToday = dayKey === toDateKey(new Date());
-        patchHabitCheckIns(setHabits, habitId, (checkIns) => [...checkIns, optimisticCheckIn(dayKey, value)]);
-        return api.createCheckIn(habitId, {
-          value,
-          source: 'manual',
-          ...(isToday ? {} : { occurredAt: instantForDayKey(dayKey) }),
+        let previousCheckIns = [];
+        patchHabitCheckIns(setHabits, habitId, (checkIns) => {
+          previousCheckIns = checkIns;
+          return [...checkIns, optimisticCheckIn(dayKey, value)];
         });
+        try {
+          return await api.createCheckIn(habitId, {
+            value,
+            source: 'manual',
+            ...(isToday ? {} : { occurredAt: instantForDayKey(dayKey) }),
+          });
+        } catch (err) {
+          // Genuine failure (most commonly offline) — undo the optimistic
+          // patch rather than leave a tally that was never saved. Same
+          // reasoning as toggleCheckIn's catch above: the reconciling
+          // refresh right after this throw can't be trusted to fix it.
+          patchHabitCheckIns(setHabits, habitId, () => previousCheckIns);
+          throw err;
+        }
       }, habitId),
     [run]
   );
@@ -382,7 +414,14 @@ export function HabitsProvider({ children }) {
           } catch (err) {
             // Already gone (e.g. a race with another remove) — same
             // desired-state-already-holds case as toggleCheckIn above.
-            if (err?.status !== 404) throw err;
+            if (err?.status !== 404) {
+              // Genuine failure — put the row back rather than leave it
+              // looking removed when the server never actually deleted it.
+              patchHabitCheckIns(setHabits, habitId, (checkIns) =>
+                checkIns.some((ci) => ci.id === todays[0].id) ? checkIns : [...checkIns, todays[0]],
+              );
+              throw err;
+            }
           }
         }
       }),

@@ -4,10 +4,20 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import HoldPillButton from './HoldPillButton';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
+import { useAppTheme } from '../hooks/useAppTheme';
+import { isCountMode } from '../utils/cadence';
 import { fonts } from '../theme';
 
 export const SHEET_PEEK_HEIGHT_BASE = 170;
 const EXPANDED_RATIO = 0.6; // how much of the stage the sheet covers when pulled up
+
+// Board 105 (owner-approved 2026-12-04): same amber family as
+// FloatingTabBar.js's active-tab color/pill, reused here for the
+// COUNT-mode "N today" chip.
+const COUNT_BADGE_COLORS = {
+  dark: { text: '#F2C14E', fill: 'rgba(242,193,78,0.16)' },
+  light: { text: '#B45309', fill: 'rgba(180,83,9,0.12)' },
+};
 
 /**
  * The actual peek height to use — base + however much room the floating tab
@@ -32,9 +42,11 @@ export function useSheetPeekHeight() {
  * 13): every tower's name, run length, and build action are plain rows
  * here, not just shapes.
  */
-export default function SkylineHabitSheet({ habits, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, stageHeight }) {
+export default function SkylineHabitSheet({ habits, habitsById, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, stageHeight }) {
   const peekHeight = useSheetPeekHeight();
   const overlayInset = useTabBarOverlayInset();
+  const { effectiveMode } = useAppTheme();
+  const badgeColors = COUNT_BADGE_COLORS[effectiveMode] || COUNT_BADGE_COLORS.dark;
   const measured = stageHeight > 0;
   const collapsedY = measured ? Math.max(0, stageHeight - peekHeight) : 0;
   // Pulling up `overlayInset` further than the plain 60% ratio when the
@@ -95,6 +107,27 @@ export default function SkylineHabitSheet({ habits, getCanBuild, onBuild, onOpen
   }));
 
   return (
+    <>
+      {/* Pulled up, the sheet only covers the bottom ~40% of the stage,
+          leaving towers exposed above it — without this, a tap there fell
+          straight through to whichever tower sat behind the sheet's own
+          now-exposed gap and opened that tower's own details instead of
+          just closing the list first (same convention every other
+          popup/sheet in the app already follows). Rendered as this
+          component's own earlier sibling, not nested inside the sheet's
+          box, so it only ever covers the area the sheet itself doesn't —
+          the sheet (painted after it, same stacking order TowerSheet.js's
+          own backdrop+sheet pair relies on) still receives its own taps
+          normally. */}
+      {expanded && (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => snapTo(collapsedY, false)}
+          testID="skyline-sheet-backdrop"
+          accessibilityRole="button"
+          accessibilityLabel="Collapse habit list"
+        />
+      )}
     <Animated.View
       style={[
         measured ? styles.sheet : styles.unmeasuredFallback,
@@ -121,18 +154,45 @@ export default function SkylineHabitSheet({ habits, getCanBuild, onBuild, onOpen
       >
         {habits.map((habit) => {
           const canBuild = getCanBuild(habit.id);
+          // Board 105: a count-today chip beside the name, COUNT-mode
+          // habits only — `habits` (sceneHabits) carries enough to know
+          // trackingMode, but not todayCount; that lives on the raw habit
+          // object (habitsById), already kept in step with every optimistic
+          // check-in patch (useHabits.js's patchHabitCheckIns).
+          const fullHabit = habitsById?.[habit.id];
+          const countToday = isCountMode(habit) ? fullHabit?.todayCount || 0 : null;
           return (
             <View key={habit.id} style={styles.row}>
               <Pressable
                 style={styles.rowPress}
                 onPress={() => onOpenSheet?.(habit.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${habit.name}'s tower details`}
+                accessibilityLabel={
+                  countToday !== null
+                    ? `${habit.name}, ${countToday} ${countToday === 1 ? 'time' : 'times'} today`
+                    : `Open ${habit.name}'s tower details`
+                }
                 testID={`skyline-sheet-row-${habit.id}`}
               >
                 <View style={[styles.dot, { backgroundColor: habit.color }]} />
                 <View style={styles.labelWrap}>
-                  <Text style={[styles.name, { color: theme.text }]}>{habit.name}</Text>
+                  <View style={styles.nameRow}>
+                    <Text style={[styles.name, { color: theme.text }]}>{habit.name}</Text>
+                    {countToday !== null && (
+                      <View
+                        style={[
+                          styles.countBadge,
+                          { backgroundColor: countToday > 0 ? badgeColors.fill : 'transparent' },
+                          countToday === 0 && { borderWidth: 1, borderColor: theme.muted },
+                        ]}
+                        testID={`skyline-sheet-count-badge-${habit.id}`}
+                      >
+                        <Text style={[styles.countBadgeText, { color: countToday > 0 ? badgeColors.text : theme.muted }]}>
+                          {countToday}×
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={[styles.meta, { color: theme.muted }]}>
                     {habit.currentRun > 0 ? `${habit.currentRun}-day run` : 'No run yet'}
                   </Text>
@@ -155,6 +215,7 @@ export default function SkylineHabitSheet({ habits, getCanBuild, onBuild, onOpen
         })}
       </ScrollView>
     </Animated.View>
+    </>
   );
 }
 
@@ -188,6 +249,12 @@ const styles = StyleSheet.create({
   rowPress: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   dot: { width: 14, height: 14, borderRadius: 4, marginRight: 14 },
   labelWrap: { flex: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { fontFamily: fonts.bold, fontSize: 17 },
+  // Board 105: 24 high, radius 12, 12/800 — "0x" is the outlined/muted
+  // variant (transparent fill, border instead), everything else is the
+  // filled amber chip.
+  countBadge: { height: 24, minWidth: 24, paddingHorizontal: 7, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  countBadgeText: { fontFamily: fonts.extraBold, fontSize: 12 },
   meta: { fontFamily: fonts.regular, fontSize: 13, marginTop: 2 },
 });

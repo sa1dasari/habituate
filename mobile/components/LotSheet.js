@@ -436,6 +436,19 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
               </View>
             </GestureDetector>
 
+            <View style={styles.buildRow}>
+              <Text style={[styles.buildForLabel, { color: theme.muted }]}>Building for {selectedDayLabel}</Text>
+              <HoldPillButton
+                built={!canBuildSelected}
+                canBuild={canBuildSelected}
+                tapToBuild={tapToBuild}
+                onBuild={handleBuild}
+                color={row.color}
+                label={`${row.name}, ${selectedDayLabel}`}
+                theme={theme}
+              />
+            </View>
+
             <Text style={[styles.sectionTitle, { color: theme.muted }]}>
               CHECK-INS — {viewedPeriod.label.toUpperCase()}
             </Text>
@@ -461,19 +474,6 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
                 </View>
               ))
             )}
-
-            <View style={styles.buildRow}>
-              <Text style={[styles.buildForLabel, { color: theme.muted }]}>Building for {selectedDayLabel}</Text>
-              <HoldPillButton
-                built={!canBuildSelected}
-                canBuild={canBuildSelected}
-                tapToBuild={tapToBuild}
-                onBuild={handleBuild}
-                color={row.color}
-                label={`${row.name}, ${selectedDayLabel}`}
-                theme={theme}
-              />
-            </View>
           </ScrollView>
 
           <Toast toast={toast} onHide={hideToast} />
@@ -514,6 +514,10 @@ const styles = StyleSheet.create({
   },
   entryText: { fontFamily: fonts.regular, fontSize: 14 },
   removeText: { fontFamily: fonts.semiBold, fontSize: 14 },
-  buildRow: { alignItems: 'center', marginTop: 24 },
+  // marginTop separates it from the day-grid/chart cards above (its
+  // original position's own spacing); marginBottom is new — it used to be
+  // the last thing on the page, now the CHECK-INS section title follows
+  // right after it and needs its own breathing room.
+  buildRow: { alignItems: 'center', marginTop: 24, marginBottom: 24 },
   buildForLabel: { fontFamily: fonts.semiBold, fontSize: 13, marginBottom: 10 },
 });

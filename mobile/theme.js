@@ -295,7 +295,13 @@ export const skyGradients = {
     overcast: ['#232A33', '#3E4750'],
     rain: ['#1A2027', '#323B46'],
     snow: ['#232B36', '#4A5A6B'],
-    night: ['#0B0F17', '#1B2330'],
+    // Owner-approved 2026-12-04 (via design-review): dark theme's own night
+    // is a lighter navy, not near-black — on the owner's phone, dark-theme
+    // night read as too dark and light-theme night as too pale, so each
+    // theme now takes what the other one used to have (see light.night
+    // below, which carries the darker value this used to hold). Lightened
+    // again same day (owner: "a little more lighter") from #101A40/#26356E.
+    night: ['#1C2A5C', '#34468C'],
   },
   light: {
     dawn: ['#FBD9C4', '#F3A6B4'],
@@ -303,7 +309,10 @@ export const skyGradients = {
     overcast: ['#C7D1DB', '#E4E9EF'],
     rain: ['#A9B6C2', '#D3DBE2'],
     snow: ['#D7E3EE', '#F3F7FB'],
-    night: ['#1B2330', '#3A4552'],
+    // Owner-approved 2026-12-04: was a pale slate (#1B2330/#3A4552) that
+    // read as too light for a night sky — light theme now takes the darker
+    // value dark theme used to hold (see dark.night above).
+    night: ['#03050D', '#0C102B'],
   },
 };
 

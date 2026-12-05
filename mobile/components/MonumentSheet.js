@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg from 'react-native-svg';
 import SkylineTower from './SkylineTower';
 import Toast from './Toast';
@@ -11,6 +13,11 @@ import { fonts } from '../theme';
 
 const MINI_MAX_W = 100;
 const MINI_MAX_H = 150;
+// Matches FinishedTowerSheet.js's own drag-to-dismiss exactly — this sheet
+// (the "retired tower" detail popup) had only a decorative handle bar and
+// tap-outside, while its finished-tower sibling already had this gesture;
+// an oversight, not an intentional difference (owner report, 2026-12-04).
+const DISMISS_DISTANCE = 100;
 
 function startedLabel(createdAt) {
   if (!createdAt) return '-';
@@ -46,6 +53,28 @@ export default function MonumentSheet({ visible, habit, onClose, onRestore, them
       cancelled = true;
     };
   }, [visible, habit]);
+
+  const translateY = useSharedValue(0);
+  useEffect(() => {
+    if (visible) translateY.value = 0;
+  }, [visible, translateY]);
+  const dragGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .onUpdate((event) => {
+          translateY.value = Math.max(0, event.translationY);
+        })
+        .onEnd((event) => {
+          if (event.translationY > DISMISS_DISTANCE || event.velocityY > 800) {
+            translateY.value = 0;
+            runOnJS(onClose)();
+          } else {
+            translateY.value = withSpring(0, { damping: 50, stiffness: 400 });
+          }
+        }),
+    [onClose],
+  );
+  const dragAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
   const monument = useMemo(
     () => (habit && checkIns && categoryColors ? buildMonument(habit, checkIns, categoryColors) : null),
@@ -91,9 +120,18 @@ export default function MonumentSheet({ visible, habit, onClose, onRestore, them
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      {/* The handle's GestureDetector needs its own root — the one wrapping
+          App.js can't reach into a Modal's separate native surface (same
+          reason FinishedTowerSheet.js/LotSheet.js nest one). */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <Pressable style={styles.backdrop} onPress={onClose} testID="monument-sheet-backdrop">
-        <Pressable style={[styles.sheet, { backgroundColor: theme.surfaceHigh }]} onPress={() => {}} testID="monument-sheet">
-          <View style={[styles.handle, { backgroundColor: theme.muted }]} />
+        <Animated.View style={[styles.sheet, { backgroundColor: theme.surfaceHigh }, dragAnimatedStyle]}>
+        <Pressable onPress={() => {}} testID="monument-sheet">
+          <GestureDetector gesture={dragGesture}>
+            <View style={styles.handleZone} testID="monument-sheet-handle">
+              <View style={[styles.handle, { backgroundColor: theme.muted }]} />
+            </View>
+          </GestureDetector>
           <Text style={[styles.eyebrow, { color: theme.muted }]}>RETIRED TOWER</Text>
 
           <View style={styles.hero}>
@@ -116,7 +154,12 @@ export default function MonumentSheet({ visible, habit, onClose, onRestore, them
               <Text style={[styles.title, { color: theme.text }]} testID="monument-sheet-title">
                 {habit.name}
               </Text>
-              <Text style={[styles.meta, { color: theme.muted }]}>Daily · retired · a grey monument on your skyline</Text>
+              {/* Was "a grey monument on your skyline" — a retired habit
+                  isn't actually drawn on the live Skyline scene (nothing
+                  feeds skylineScene.js's monument-render path a habit to
+                  draw); this sheet, reached via Finished & Retired Towers,
+                  is the only place its monument is visible. */}
+              <Text style={[styles.meta, { color: theme.muted }]}>Daily · retired</Text>
             </View>
           </View>
 
@@ -149,7 +192,9 @@ export default function MonumentSheet({ visible, habit, onClose, onRestore, them
           </Pressable>
           <Text style={[styles.note, { color: theme.muted }]}>Restoring lets you build on this tower again.</Text>
         </Pressable>
+        </Animated.View>
       </Pressable>
+      </GestureHandlerRootView>
       <Toast toast={toast} onHide={hideToast} />
     </Modal>
   );
@@ -158,6 +203,7 @@ export default function MonumentSheet({ visible, habit, onClose, onRestore, them
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(4, 7, 18, 0.55)', justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
+  handleZone: { alignItems: 'center', paddingVertical: 10 },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 18 },
   eyebrow: { fontFamily: fonts.bold, fontSize: 13, letterSpacing: 1.4 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 14, marginBottom: 18 },

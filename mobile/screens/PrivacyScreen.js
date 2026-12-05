@@ -7,6 +7,7 @@ import Toast from '../components/Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { buildExportData, shareExport, toCsv, toJson } from '../utils/dataExport';
 import api from '../api/client';
 import { fonts, radii, shadow, spacing } from '../theme';
@@ -19,6 +20,7 @@ export default function PrivacyScreen({ navigation }) {
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { habits } = useHabits();
   const { toast, showToast, hideToast } = useToast();
+  const overlayInset = useTabBarOverlayInset();
   const [exporting, setExporting] = useState(null); // 'json' | 'csv' | null
 
   // Defaults to PRIVATE (same as every account, new or existing — see User.java) until the
@@ -85,7 +87,7 @@ export default function PrivacyScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Privacy" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <Text style={styles.note}>
           Habituate only uses your data to power your own habits, streaks, and the AI coach — never sold or
           shared with advertisers.

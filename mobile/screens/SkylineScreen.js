@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -12,6 +12,7 @@ import { useTapToBuild } from '../hooks/useTapToBuild';
 import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
 import { useWindowCount } from '../hooks/useWindowCount';
 import { useWeatherSky } from '../hooks/useWeatherSky';
+import { useSkyOverride } from '../hooks/useSkyOverride';
 import { useToast } from '../hooks/useToast';
 import { useCelebration } from '../hooks/useCelebration';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
@@ -26,6 +27,9 @@ import Toast from '../components/Toast';
 import LocationPermissionModal from '../components/LocationPermissionModal';
 import AskHabituateModal from '../components/AskHabituateModal';
 import FoundationTemplates from '../components/FoundationTemplates';
+import PaywallSheet from '../components/PaywallSheet';
+import { useEntitlement } from '../hooks/useEntitlement';
+import { countByCap, isAtCap } from '../utils/entitlements';
 import FirstRunEmptyState from '../components/FirstRunEmptyState';
 import FirstHoldHint from '../components/FirstHoldHint';
 import TopOutNoticeSheet from '../components/TopOutNoticeSheet';
@@ -33,6 +37,7 @@ import { useTopOutNotices } from '../hooks/useTopOutNotices';
 import { towerCapDays } from '../utils/towerAge';
 import { usePushPromptDone } from '../hooks/PushPromptContext';
 import AvatarImage from '../components/AvatarImage';
+import MyStatsModal from '../components/MyStatsModal';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 import { buildCategoryTowerColors, fonts, skyGradients, skylineTowerTheme, skylineUI } from '../theme';
 import { buildScene } from '../utils/skylineScene';
@@ -54,6 +59,7 @@ import LotSheet from '../components/LotSheet';
 import TourHighlight from '../components/TourHighlight';
 import { useTourTarget } from '../hooks/useTourTarget';
 import { TOUR_SCOPES, TOUR_TARGETS } from '../constants/onboardingTour';
+import { useOnboardingTour } from '../hooks/useOnboardingTour';
 
 function hexToRgba(hex, alpha) {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -96,9 +102,10 @@ export default function SkylineScreen({ navigation }) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const route = useRoute();
-  const { habits, loading, toggleCheckIn, addCheckIn, removeCheckIn, createHabit, topOutHabit, shieldsAvailable } =
+  const { habits, loading, error: habitsError, refresh: refreshHabits, toggleCheckIn, addCheckIn, removeCheckIn, createHabit, topOutHabit, shieldsAvailable } =
     useHabits();
   const { user } = useAuth();
+  const { isPro } = useEntitlement();
   const { effectiveMode } = useAppTheme();
   const { tapToBuild } = useTapToBuild();
   const { windowCount } = useWindowCount();
@@ -107,8 +114,13 @@ export default function SkylineScreen({ navigation }) {
   const maybePromptForReview = useReviewPrompt();
   const { needsLocationPrompt, weatherCode, sunrise, sunset, requestLocation, skipLocationPrompt } =
     useWeatherSky();
+  const { skyOverride } = useSkyOverride();
   const [today, setToday] = useState(() => new Date());
   const [chatVisible, setChatVisible] = useState(false);
+  // The header's profile avatar used to navigate to the Profile tab — now
+  // opens My Stats directly instead (owner direction), same self-contained
+  // modal ProfileScreen.js's own hero card already opens.
+  const [myStatsVisible, setMyStatsVisible] = useState(false);
   // Pre-fills Ask Habituate's prompt when opened from a tower sheet's "Ask
   // about this tower" (SKYLINE.md section 14 #5) — full `habits` context
   // still goes to the coach either way, this just seeds the question.
@@ -124,6 +136,11 @@ export default function SkylineScreen({ navigation }) {
   const [towerFormVisible, setTowerFormVisible] = useState(false);
   const [towerFormHabitId, setTowerFormHabitId] = useState(null);
   const [archivedTowersVisible, setArchivedTowersVisible] = useState(false);
+  // Free-tier cap (SKYLINE.md section 14 #21, boards 87/88/90) hit from the
+  // template quick-add flow — same gate TowerForm.js's own create path uses,
+  // mirrored here since a template skips that form entirely.
+  const [paywallCap, setPaywallCap] = useState(null);
+  const [pendingTemplate, setPendingTemplate] = useState(null);
   const [addHabitVisible, setAddHabitVisible] = useState(false);
   const [stageHeight, setStageHeight] = useState(0);
   const sheetPeekHeight = useSheetPeekHeight();
@@ -151,10 +168,17 @@ export default function SkylineScreen({ navigation }) {
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') recomputeToday();
+      if (state !== 'active') return;
+      recomputeToday();
+      // A failed load most commonly means "was offline" — retry on the next
+      // foreground rather than leaving the user stuck until they force-quit
+      // or happen to trigger some other refresh (there's no pull-to-refresh
+      // on this screen's fixed-stage layout to do it manually).
+      if (habitsError) refreshHabits();
     });
     return () => sub.remove();
-  }, [recomputeToday]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recomputeToday, habitsError, refreshHabits]);
 
   useEffect(() => {
     const id = setInterval(recomputeToday, SKY_REFRESH_MS);
@@ -164,7 +188,7 @@ export default function SkylineScreen({ navigation }) {
   const ui = skylineUI[effectiveMode];
   const towerTheme = skylineTowerTheme[effectiveMode];
   const categoryColors = towerColorsByMode[effectiveMode];
-  const currentSkyKind = skyKind({ now: today, sunrise, sunset, weatherCode });
+  const currentSkyKind = skyOverride || skyKind({ now: today, sunrise, sunset, weatherCode });
   const skyStops = skyGradients[effectiveMode][currentSkyKind];
 
   // A habit lives in exactly one view: Daily (towers) if it has a daily
@@ -276,12 +300,21 @@ export default function SkylineScreen({ navigation }) {
       const habit = habitsById[habitId];
       if (!habit) return;
       try {
+        // `celebrate` only reads this pre-mutation `habit` snapshot plus the
+        // fixed `delta` below — it never needed the mutation's own result.
+        // It used to fire only after `await`ing the full round trip (the
+        // check-in write, then useHabits.js's own post-mutation refresh), so
+        // the celebration popup lagged behind the hold gesture by two
+        // sequential network calls. Firing it first, same instant the
+        // optimistic UI patch lands, matches how fast the build itself
+        // already looks; the mutation (and its error toast on failure)
+        // still happens right after.
         if (isCountMode(habit)) {
+          celebrate(habit, 1);
           await addCheckIn(habitId, 1);
-          celebrate(habit, 1);
         } else if (!habit.checkedInToday) {
-          await toggleCheckIn(habitId);
           celebrate(habit, 1);
+          await toggleCheckIn(habitId);
         }
         setHasBuiltOnce(true);
       } catch (err) {
@@ -387,31 +420,59 @@ export default function SkylineScreen({ navigation }) {
   const lotSheetRow = lotSheetKey ? lots.rows.find((r) => r.habitId === lotSheetKey.habitId) : null;
   const lotSheetPeriod = lotSheetRow ? lotSheetRow.periods.find((p) => p.key === lotSheetKey.periodKey) : null;
 
+  // Every overlay this screen can have open, closed together — used both by
+  // the tab-re-tap reset below and by the tour-restart effect further down.
+  // Kept as one list so the two call sites can't drift (a sheet added to
+  // one and not the other silently reopens the same "stale sheet behind a
+  // fresh screen" class of bug each was written to prevent).
+  const closeAllSheets = useCallback(() => {
+    closeTowerSheet();
+    closeInsideView();
+    closeTowerForm();
+    closeChat();
+    closeLotSheet();
+    setArchivedTowersVisible(false);
+    setAddHabitVisible(false);
+    setMyStatsVisible(false);
+    setPaywallCap(null);
+    setPendingTemplate(null);
+  }, [closeTowerSheet, closeInsideView, closeTowerForm, closeChat, closeLotSheet]);
+
   // Re-tapping the already-focused Skyline tab should land back on the main
   // scene wherever the user currently is, same as React Navigation's default
   // tab bar popping a stack to its root — FloatingTabBar.js re-implements
   // the event wiring but not this reset, since it has no notion of what
-  // "root" means for any given tab. Closes every overlay this screen can
-  // have open; it does not reset the Daily/Weekly & Monthly toggle, since
-  // that's a view choice, not a navigation stack.
+  // "root" means for any given tab. It does not reset the Daily/Weekly &
+  // Monthly toggle, since that's a view choice, not a navigation stack.
   useEffect(() => {
     const unsubscribe = navigation.addListener('tabPress', () => {
       if (!navigation.isFocused()) return;
-      closeTowerSheet();
-      closeInsideView();
-      closeTowerForm();
-      closeChat();
-      closeLotSheet();
-      setArchivedTowersVisible(false);
-      setAddHabitVisible(false);
+      closeAllSheets();
     });
     return unsubscribe;
-  }, [navigation, closeTowerSheet, closeInsideView, closeTowerForm, closeChat, closeLotSheet]);
+  }, [navigation, closeAllSheets]);
+
+  // Starting (or replaying, from Account Settings) the onboarding tour
+  // always begins on this screen's plain scene (step 1's target is
+  // SKYLINE_SCENE) — but a sheet left open from before replaying survives a
+  // tab switch (it's local state here, not navigation state), so the tour
+  // card ended up jumbled together with whatever was still open underneath
+  // it (owner report, with a screenshot of Tower Details overlapping the
+  // tour's first card). Same reset the tab-re-tap listener above already
+  // does, run once whenever the tour transitions from inactive to active.
+  const { active: tourActive } = useOnboardingTour();
+  const wasTourActive = useRef(false);
+  useEffect(() => {
+    if (tourActive && !wasTourActive.current) {
+      closeAllSheets();
+    }
+    wasTourActive.current = tourActive;
+  }, [tourActive, closeAllSheets]);
 
   // Same sensible-defaults template flow as TodayScreen's own empty state —
   // the Skyline's empty-lot tap doesn't need the full "Lay a foundation"
   // form to offer a fast first habit (that form is Phase 4 scope).
-  const handleAddTemplateHabit = useCallback(
+  const performAddTemplateHabit = useCallback(
     async (template) => {
       try {
         await createHabit({
@@ -434,9 +495,42 @@ export default function SkylineScreen({ navigation }) {
     [createHabit, showToast],
   );
 
+  // Templates always create a DAILY habit (SKYLINE.md section 4a), so the
+  // cap check only ever needs the 'daily' bucket — same backstop
+  // TowerForm.js's own create path has, needed here because a template
+  // skips that form entirely and otherwise this quick-add silently no-ops
+  // against the server's own cap enforcement.
+  const handleAddTemplateHabit = useCallback(
+    async (template) => {
+      if (isAtCap('daily', countByCap(habits), isPro)) {
+        setPendingTemplate(template);
+        setPaywallCap('daily');
+        return;
+      }
+      await performAddTemplateHabit(template);
+    },
+    [habits, isPro, performAddTemplateHabit],
+  );
+
   // First run (board 34): no habits at all. Not while the very first load is
-  // still in flight, or a returning user would flash the empty state.
-  const isEmpty = !loading && habits.length === 0;
+  // still in flight, or a returning user would flash the empty state — and
+  // not when the load itself failed (habitsError), or a returning user with
+  // a full skyline who opened the app offline would see "lay your first
+  // foundation" and read it as their data having vanished.
+  const isEmpty = !loading && !habitsError && habits.length === 0;
+
+  // A failed load has no visual state of its own (falling through to the
+  // normal, just-empty-of-towers skyline above rather than the misleading
+  // first-run card) — the toast is the only signal a returning user gets
+  // that something didn't load, so they don't read a bare sky as "I guess I
+  // have no habits." Keyed on the message so a second distinct failure
+  // re-toasts, but a repeat of the same one (e.g. useHabits.js's periodic
+  // retry-less refresh) doesn't spam it every render.
+  useEffect(() => {
+    if (habitsError) showToast(habitsError, 'error');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [habitsError]);
+
   // Tower-cap notices (boards 52/55): an announcement for an automatic
   // top-out, or a pop-up in the last three days before a tower's cap. Held
   // back while another form/sheet is open so two layers never stack.
@@ -481,6 +575,7 @@ export default function SkylineScreen({ navigation }) {
           headerTop={insets.top}
           headerHeight={headerAreaHeight}
           clouds={view === 'daily'}
+          mode={effectiveMode}
         />
       </View>
       <SafeAreaView style={styles.root} edges={['top']}>
@@ -541,8 +636,8 @@ export default function SkylineScreen({ navigation }) {
           <Pressable
             style={styles.iconBtn}
             accessibilityRole="button"
-            accessibilityLabel="Open profile"
-            onPress={() => navigation.navigate('Profile')}
+            accessibilityLabel="My stats"
+            onPress={() => setMyStatsVisible(true)}
           >
             <AvatarImage uri={user?.photoURL} name={user?.displayName} size={36} />
           </Pressable>
@@ -597,7 +692,7 @@ export default function SkylineScreen({ navigation }) {
           // gating the whole tree on that alone unmounted/remounted the
           // entire skyline on every single floor build, flashing blank each
           // time.
-          <Text style={[styles.loading, { color: ui.muted }]}>Loading your skyline…</Text>
+          <Text style={[styles.loading, { color: HEADER_TEXT_COLOR }]}>Loading your skyline…</Text>
         ) : isEmpty ? (
           <FirstRunEmptyState onLayFoundation={() => setAddHabitVisible(true)} theme={ui} />
         ) : (
@@ -620,6 +715,8 @@ export default function SkylineScreen({ navigation }) {
                 tapToBuild={tapToBuild}
                 theme={ui}
                 towerTheme={towerTheme}
+                skyKind={currentSkyKind}
+                mode={effectiveMode}
               />
               <LotSheet
                 // Keyed by the period being shown — see LotSheet.js's doc
@@ -660,7 +757,8 @@ export default function SkylineScreen({ navigation }) {
                     scene={scene}
                     containerWidth={windowWidth}
                     showTouchables={false}
-                    theme={ui}
+                    skyKind={currentSkyKind}
+                    mode={effectiveMode}
                     onAddHabit={() => setAddHabitVisible(true)}
                     interactiveOverlay={
                       <>
@@ -696,6 +794,7 @@ export default function SkylineScreen({ navigation }) {
               </View>
               <SkylineHabitSheet
                 habits={sceneHabits}
+                habitsById={habitsById}
                 getCanBuild={getCanBuild}
                 onBuild={handleBuild}
                 onOpenSheet={handleOpenTowerSheet}
@@ -743,29 +842,37 @@ export default function SkylineScreen({ navigation }) {
                 onAskAboutTower={COACH_ENABLED ? handleAskAboutTower : undefined}
                 onAskAboutDay={COACH_ENABLED ? handleAskAboutDay : undefined}
               />
-              <ArchivedTowersSheet
-                visible={archivedTowersVisible}
-                onClose={() => setArchivedTowersVisible(false)}
-                theme={ui}
-                towerTheme={towerTheme}
-                effectiveMode={effectiveMode}
-                categoryColors={categoryColors}
-                onAskAboutTower={COACH_ENABLED ? handleAskAboutTower : undefined}
-                onAskAboutDay={COACH_ENABLED ? handleAskAboutDay : undefined}
-              />
-              <TowerForm
-                key={towerFormHabitId ?? 'new'}
-                visible={towerFormVisible}
-                onClose={closeTowerForm}
-                habit={towerFormHabit}
-                theme={ui}
-                towerTheme={towerTheme}
-                categoryColors={categoryColors}
-              />
             </View>
           </>
         )}
 
+      {/* ArchivedTowersSheet and TowerForm used to be nested inside the
+          view==='daily'-only stage wrapper right above (styles.hidden
+          applies display:'none' to it on the Weekly & Monthly tab) — both
+          are universal, reachable from either tab's own header icon/CTA,
+          so they belong down here with the other always-mounted modals,
+          not trapped behind a tab-specific display:none ancestor. */}
+      <ArchivedTowersSheet
+        visible={archivedTowersVisible}
+        onClose={() => setArchivedTowersVisible(false)}
+        theme={ui}
+        towerTheme={towerTheme}
+        effectiveMode={effectiveMode}
+        categoryColors={categoryColors}
+        onAskAboutTower={COACH_ENABLED ? handleAskAboutTower : undefined}
+        onAskAboutDay={COACH_ENABLED ? handleAskAboutDay : undefined}
+      />
+      <TowerForm
+        key={towerFormHabitId ?? 'new'}
+        visible={towerFormVisible}
+        onClose={closeTowerForm}
+        habit={towerFormHabit}
+        theme={ui}
+        towerTheme={towerTheme}
+        categoryColors={categoryColors}
+      />
+
+      <MyStatsModal visible={myStatsVisible} onClose={() => setMyStatsVisible(false)} />
       <Toast toast={toast} onHide={hideToast} />
       <LocationPermissionModal
         visible={hasBuiltOnce && needsLocationPrompt && pushPromptDone}
@@ -791,6 +898,7 @@ export default function SkylineScreen({ navigation }) {
           secondaryLabel="Change cap"
           onPrimary={() => notices.markAnnounced(notices.announcement.segment)}
           onSecondary={handleAnnouncementChangeCap}
+          onDismiss={() => notices.markAnnounced(notices.announcement.segment)}
         />
       ) : notices.warning ? (
         <TopOutNoticeSheet
@@ -815,6 +923,21 @@ export default function SkylineScreen({ navigation }) {
           handleOpenTowerForm(null);
         }}
         theme={ui}
+      />
+      <PaywallSheet
+        visible={!!paywallCap}
+        cap={paywallCap}
+        counts={countByCap(habits)}
+        onClose={() => {
+          setPaywallCap(null);
+          setPendingTemplate(null);
+        }}
+        onUnlocked={() => {
+          setPaywallCap(null);
+          const template = pendingTemplate;
+          setPendingTemplate(null);
+          if (template) performAddTemplateHabit(template);
+        }}
       />
       </SafeAreaView>
       <TourHighlight scope={TOUR_SCOPES.SKYLINE} />

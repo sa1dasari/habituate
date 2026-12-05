@@ -196,7 +196,7 @@ export function DayGrid({
 // DayGrid is untouched either way) but LotsView.js now passes a computed
 // size so a whole number of tiles exactly fills the screen width — see
 // LotsView.js's TILE_GAP/tileSize comment for why.
-const LotTile = React.memo(function LotTile({ period, color, theme, towerTheme, onPress, size = SIZE, last = false }) {
+const LotTile = React.memo(function LotTile({ period, color, theme, towerTheme, skyColors, onPress, size = SIZE, last = false }) {
   const bg = theme.surfaceHigh;
   return (
     <Pressable
@@ -240,10 +240,15 @@ const LotTile = React.memo(function LotTile({ period, color, theme, towerTheme, 
           <DayGrid days={period.days} color={color} size={size} />
         )}
       </Svg>
-      <Text numberOfLines={1} style={[styles.periodLabel, { color: theme.text }]}>
+      {/* These two labels sit below the Svg card's own drawn square, not on
+          top of it — they paint directly on the sky, so they follow the
+          sky's own brightness (skyColors), not the theme — unlike the Svg
+          above, which has its own fill background and correctly stays
+          theme-aware. */}
+      <Text numberOfLines={1} style={[styles.periodLabel, { color: skyColors.main }]}>
         {period.shortLabel}
       </Text>
-      <Text numberOfLines={1} style={[styles.caption, { color: theme.muted }]}>
+      <Text numberOfLines={1} style={[styles.caption, { color: skyColors.meta }]}>
         {period.caption}
       </Text>
     </Pressable>

@@ -13,19 +13,24 @@ import { fonts } from '../theme';
 
 const DOCKED_HEIGHT = 58;
 
-// Board 101: plain translucent fill, no blur, no new dependency — exact
-// rgba values from the owner-approved spec, not theme tokens, since these
-// are specific to this one surface and don't belong in the shared palette.
+// Board 101/102: plain fill, no blur, no new dependency — exact rgba/hex
+// values from the owner-approved spec, not theme tokens, since these are
+// specific to this one surface and don't belong in the shared palette.
+// Board 102 (owner-approved 2026-12-04): only `fill` changes between glass
+// and solid — border, activePill, activeColor and inactiveColor are
+// identical either way.
 const FLOATING_COLORS = {
   dark: {
-    fill: 'rgba(22,27,33,0.82)',
+    glassFill: 'rgba(22,27,33,0.82)',
+    solidFill: '#161B21',
     border: 'rgba(255,255,255,0.08)',
     activePill: 'rgba(242,193,78,0.16)',
     activeColor: '#F2C14E',
     inactiveColor: '#A3ADB8',
   },
   light: {
-    fill: 'rgba(255,255,255,0.84)',
+    glassFill: 'rgba(255,255,255,0.84)',
+    solidFill: '#FFFFFF',
     border: 'rgba(15,23,42,0.1)',
     activePill: 'rgba(180,83,9,0.12)',
     activeColor: '#B45309',
@@ -49,23 +54,9 @@ const FLOATING_COLORS = {
 export default function FloatingTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
   const { colors, effectiveMode } = useAppTheme();
-  const { floatingTabBar: floatingSetting } = useFloatingTabBar();
+  const { floatingTabBar, tabBarStyle } = useFloatingTabBar();
   const floatingColors = FLOATING_COLORS[effectiveMode] || FLOATING_COLORS.dark;
-
-  // Only the 4 tab roots (SkylineScreen, InsightsScreen, CommunityScreen/
-  // CommunityComingSoonScreen, ProfileScreen) add the extra bottom padding
-  // the floating bar needs (useTabBarOverlayInset) — a screen PUSHED on top
-  // of one of those (Accessibility, Notifications, Privacy, Account, Sky
-  // and weather, Skyline settings, and everything else reachable a level
-  // deeper) never got that treatment, so the floating, no-layout-space bar
-  // could sit directly over its content with no way to scroll clear. Rather
-  // than hunting down and patching every such screen (and re-missing one
-  // later), the bar falls back to normal docked behavior — reserving its
-  // own space, like before this feature existed — the moment the focused
-  // tab's own stack is anything but its root screen.
-  const focusedRoute = state.routes[state.index];
-  const isNestedScreen = focusedRoute.state ? focusedRoute.state.index > 0 : false;
-  const floatingTabBar = floatingSetting && !isNestedScreen;
+  const fill = tabBarStyle === 'solid' ? floatingColors.solidFill : floatingColors.glassFill;
 
   const containerStyle = useMemo(
     () =>
@@ -78,11 +69,13 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
               bottom: FLOATING_BAR_BOTTOM_MARGIN + insets.bottom,
               height: FLOATING_BAR_HEIGHT,
               borderRadius: FLOATING_BAR_RADIUS,
-              backgroundColor: floatingColors.fill,
+              backgroundColor: fill,
               borderColor: floatingColors.border,
             },
           ]
         : [
+            // Docked is always solid regardless of tabBarStyle — there's no
+            // "glass" docked variant in the spec (board 102's point 2).
             styles.dockedContainer,
             {
               height: DOCKED_HEIGHT + insets.bottom,
@@ -91,7 +84,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
               borderTopColor: colors.border,
             },
           ],
-    [floatingTabBar, insets.bottom, floatingColors, colors],
+    [floatingTabBar, insets.bottom, floatingColors, fill, colors],
   );
 
   return (
@@ -169,6 +162,11 @@ const styles = StyleSheet.create({
   dockedLabel: { fontFamily: fonts.semiBold, fontSize: 11, lineHeight: 14 },
   floatingContainer: {
     position: 'absolute',
+    // A custom `tabBar` render prop (unlike React Navigation's own default
+    // bar) gets no special compositing help staying above a nested
+    // native-stack screen (ProfileStack) — elevation alone (Android) isn't
+    // read on iOS, which uses zIndex for sibling stacking instead.
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     // Buttons size to their own content (floatingTabButton/Inner below), not

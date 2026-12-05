@@ -4,20 +4,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import api from '../api/client';
 import { useAppTheme } from '../hooks/useAppTheme';
+import { useEntitlement } from '../hooks/useEntitlement';
+import { FREE_SHIELD_BANK_LIMIT } from '../utils/entitlements';
 import { radii, shadow, spacing } from '../theme';
 
-const SHIELD_RULES = [
-  {
-    icon: 'calendar-check-outline',
-    title: 'Earning a Shield',
-    body: 'Every time any habit\'s streak crosses a multiple of 7 days, you earn one Shield — banked up to 3 at a time.',
-  },
-  {
-    icon: 'shield-sync-outline',
-    title: 'Automatic protection',
-    body: "If you miss a day and have a Shield banked, it's spent automatically overnight to protect that habit's streak — no action needed.",
-  },
-];
+// `bankLimit` was a hardcoded "3" regardless of plan — stale since the
+// Phase 8a paywall work capped the free tier at FREE_SHIELD_BANK_LIMIT (2)
+// and removed any cap at all for a lifetime-unlock user.
+function shieldRules(bankLimit) {
+  return [
+    {
+      icon: 'calendar-check-outline',
+      title: 'Earning a Shield',
+      body: `Every time any habit's streak crosses a multiple of 7 days, you earn one Shield — banked up to ${bankLimit} at a time.`,
+    },
+    {
+      icon: 'shield-sync-outline',
+      title: 'Automatic protection',
+      body: "If you miss a day and have a Shield banked, it's spent automatically overnight to protect that habit's streak — no action needed.",
+    },
+  ];
+}
 
 const FREEZE_RULES = [
   {
@@ -38,9 +45,14 @@ const FREEZE_RULES = [
  * version was more than a new user needed to learn two protection mechanics at once. */
 export default function ProtectionInfoModal({ visible, onClose, initialTab = 'shield' }) {
   const { colors, typography } = useAppTheme();
+  const { isPro } = useEntitlement();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [tab, setTab] = useState(initialTab);
   const [available, setAvailable] = useState(null);
+  const shieldRuleItems = useMemo(
+    () => shieldRules(isPro ? 'unlimited' : FREE_SHIELD_BANK_LIMIT),
+    [isPro],
+  );
 
   useEffect(() => {
     if (visible) setTab(initialTab);
@@ -123,7 +135,7 @@ export default function ProtectionInfoModal({ visible, onClose, initialTab = 'sh
             </View>
           )}
 
-          {(isShield ? SHIELD_RULES : FREEZE_RULES).map((rule) => (
+          {(isShield ? shieldRuleItems : FREEZE_RULES).map((rule) => (
             <View key={rule.title} style={styles.ruleRow}>
               <View style={styles.ruleIcon}>
                 <MaterialCommunityIcons name={rule.icon} size={20} color={colors.accent} />

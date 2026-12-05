@@ -9,6 +9,7 @@ import { resolveHabitColor } from '../constants/towerColors';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { buildPeriodDetails, plural } from '../utils/insightsDetails';
 import { buildCategoryTowerColors, fonts, radii, skylineTowerTheme, skylineUI, spacing } from '../theme';
 
@@ -31,6 +32,7 @@ export default function InsightsDetailScreen({ navigation, route }) {
   const towerTheme = skylineTowerTheme[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography, amber), [colors, typography, amber]);
   const insets = useSafeAreaInsets();
+  const overlayInset = useTabBarOverlayInset();
   const { habits } = useHabits();
   const { toast, showToast, hideToast } = useToast();
 
@@ -82,7 +84,7 @@ export default function InsightsDetailScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + insets.bottom }]}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xl + insets.bottom + overlayInset }]}>
         <View style={styles.headerRow}>
           <Pressable
             onPress={() => navigation.goBack()}

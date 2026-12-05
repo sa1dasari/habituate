@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const STORAGE_KEY = '@habituate/floatingTabBar';
+const STYLE_STORAGE_KEY = '@habituate/tabBarStyle';
 
 // Board 101's measurements — shared with components/FloatingTabBar.js so the
 // bar's own size and every screen's reserved bottom space can't drift apart.
@@ -24,12 +25,23 @@ const FloatingTabBarContext = createContext(null);
  */
 export function FloatingTabBarProvider({ children }) {
   const [floatingTabBar, setFloatingTabBarState] = useState(true);
+  // Board 102/103 (owner-approved 2026-12-04): glass (default, today's
+  // translucent look) or solid (fully opaque — the background screen never
+  // shows through). Only meaningful while floatingTabBar is on; a docked
+  // bar is always solid regardless of this setting (FloatingTabBar.js's own
+  // docked branch never reads it).
+  const [tabBarStyle, setTabBarStyleState] = useState('glass');
 
   useEffect(() => {
     let cancelled = false;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         if (!cancelled && raw != null) setFloatingTabBarState(raw === 'true');
+      })
+      .catch(() => {});
+    AsyncStorage.getItem(STYLE_STORAGE_KEY)
+      .then((raw) => {
+        if (!cancelled && raw === 'solid') setTabBarStyleState('solid');
       })
       .catch(() => {});
     return () => {
@@ -42,7 +54,16 @@ export function FloatingTabBarProvider({ children }) {
     AsyncStorage.setItem(STORAGE_KEY, value ? 'true' : 'false').catch(() => {});
   }, []);
 
-  return createElement(FloatingTabBarContext.Provider, { value: { floatingTabBar, setFloatingTabBar } }, children);
+  const setTabBarStyle = useCallback((value) => {
+    setTabBarStyleState(value);
+    AsyncStorage.setItem(STYLE_STORAGE_KEY, value).catch(() => {});
+  }, []);
+
+  return createElement(
+    FloatingTabBarContext.Provider,
+    { value: { floatingTabBar, setFloatingTabBar, tabBarStyle, setTabBarStyle } },
+    children,
+  );
 }
 
 export function useFloatingTabBar() {

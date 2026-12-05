@@ -74,7 +74,7 @@ export default function InsightsScreen({ navigation, route }) {
     [habitCategoryColors, effectiveMode]
   );
 
-  const { habits, refresh } = useHabits();
+  const { habits, error: habitsError, refresh } = useHabits();
   const { toast, showToast, hideToast } = useToast();
   const [period, setPeriod] = useState('weekly');
   // The date each period's trailing window ends at — "now" shows the live
@@ -351,7 +351,16 @@ export default function InsightsScreen({ navigation, route }) {
             </View>
           ) : null}
 
-          {habits.length === 0 ? (
+          {habitsError ? (
+            // A failed load reads identically to "you have no habits" without
+            // this branch — same mix-up as Skyline's first-run state. This
+            // screen already has pull-to-refresh (the RefreshControl above),
+            // so point at that instead of offering to create a brand new
+            // habit while the real ones just failed to load.
+            <View style={styles.emptyCta} accessible accessibilityLabel={`${habitsError} Pull down to retry.`}>
+              <Text style={styles.floorsFooterText}>Pull down to retry</Text>
+            </View>
+          ) : habits.length === 0 ? (
             <Pressable
               style={styles.emptyCta}
               accessibilityRole="button"

@@ -6,6 +6,7 @@ import SkyBackdrop from './SkyBackdrop';
 import SkylineTower from './SkylineTower';
 import AvatarImage from './AvatarImage';
 import { useWeatherSky } from '../hooks/useWeatherSky';
+import { useSkyOverride } from '../hooks/useSkyOverride';
 import { skyKind } from '../utils/sky';
 import { buildScene, finishedTowerIllustration } from '../utils/skylineScene';
 import { buildShareSceneHabit, buildShareSkylineHabits } from '../utils/shareCard';
@@ -79,6 +80,7 @@ export default function ShareCard({
   mode = 'dark',
 }) {
   const { weatherCode, sunrise, sunset } = useWeatherSky();
+  const { skyOverride } = useSkyOverride();
   const towerTheme = skylineTowerTheme[mode];
   const ui = skylineUI[mode];
   const dims = format === 'story' ? STORY : SQUARE;
@@ -87,7 +89,10 @@ export default function ShareCard({
   const styles = useMemo(() => makeStyles(ui, dims), [ui, dims]);
 
   const today = useMemo(() => new Date(), []);
-  const currentSkyKind = useMemo(() => skyKind({ now: today, sunrise, sunset, weatherCode }), [today, sunrise, sunset, weatherCode]);
+  // skyOverride is checked after the hook call, not short-circuited before
+  // it — useMemo (a Hook) must run unconditionally on every render.
+  const autoSkyKind = useMemo(() => skyKind({ now: today, sunrise, sunset, weatherCode }), [today, sunrise, sunset, weatherCode]);
+  const currentSkyKind = skyOverride || autoSkyKind;
   const skyStops = skyGradients[mode][currentSkyKind];
 
   const empty = { shapes: [], crop: null, cityCenterX: 0, cityGroundY: 0 };
@@ -186,7 +191,7 @@ export default function ShareCard({
     <View style={[styles.card, format === 'story' ? styles.cardStory : styles.cardSquare]}>
       <View style={StyleSheet.absoluteFill}>
         <Svg width={dims.width} height={dims.height} viewBox={`0 0 ${dims.width} ${dims.height}`}>
-          <SkyBackdrop stops={skyStops} kind={currentSkyKind} width={dims.width} height={dims.height} />
+          <SkyBackdrop stops={skyStops} kind={currentSkyKind} width={dims.width} height={dims.height} mode={mode} />
         </Svg>
       </View>
 

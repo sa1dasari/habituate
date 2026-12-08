@@ -251,3 +251,9 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 113 | `113-weekly-monthly-add-entry.png` | A full-width dashed amber button "+ Add a weekly or monthly habit" (56 high, radius 20, own dark backing so it reads on any sky) at the end of the list, above the legend card. Night and clear day. | Opens the same template picker as the Daily tab's dashed "+ New" tile. Awaiting owner approval. Empty-state version (no weekly or monthly habit yet) not drawn. |
+
+## Clear-day sky, orangish blue (PROPOSAL 2026-12-08, owner request)
+
+| # | File | What it shows | Notes |
+|---|---|---|---|
+| 114 | `114-clear-day-sky-orangish-blue.png` | Clear-day sky as a blue-to-orange gradient: #2F7BDC at 0%, #6FA6EA at 20%, #FFD0A6 at 42%, #FF9F66 at 62% and below. Clouds #FFF1DE back / #FFE0C2 front (55%). Dark and light theme phones. | Awaiting owner approval. Bare-sky text on it uses the dark colours (#15202B, #2E3C4A, link #B45309). Watch-out: the coral Run tower (#FF8A5C) is close to the orange horizon; the dark ground strip behind the towers keeps it readable, not measured. Supersedes the single clear-day gradient of boards 94-96. |

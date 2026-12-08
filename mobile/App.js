@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -351,11 +351,18 @@ function AppGate() {
   // Ties RevenueCat's app_user_id to the Firebase uid so EntitlementService's
   // webhook can look the purchaser up by it (SKYLINE.md Phase 8a) — a no-op
   // if Purchases.configure() never ran (no RevenueCat key this build), same
-  // defensive-catch convention as useEntitlement.js.
+  // defensive-catch convention as useEntitlement.js. loggedInRef skips the
+  // logOut call on initial mount / a fresh install where nobody's ever
+  // logged in — RevenueCat is already anonymous then, and calling logOut()
+  // on an anonymous user just logs its own noisy "current user is anonymous"
+  // console warning for no effect.
+  const revenueCatLoggedInRef = useRef(false);
   useEffect(() => {
     if (user?.uid) {
+      revenueCatLoggedInRef.current = true;
       Purchases.logIn(user.uid).catch(() => {});
-    } else {
+    } else if (revenueCatLoggedInRef.current) {
+      revenueCatLoggedInRef.current = false;
       Purchases.logOut().catch(() => {});
     }
   }, [user?.uid]);

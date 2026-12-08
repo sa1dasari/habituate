@@ -40,8 +40,9 @@ public class EntitlementService {
     private static final Logger log = LoggerFactory.getLogger(EntitlementService.class);
 
     /** Must match the entitlement identifier configured in the RevenueCat dashboard —
-     * attached to both the monthly and the lifetime product there. */
-    public static final String PRO_ENTITLEMENT_ID = "pro";
+     * that identifier is "habituate_unlimited" (display name "Habituate Pro"),
+     * attached to the monthly, yearly and lifetime products there. */
+    public static final String PRO_ENTITLEMENT_ID = "habituate_unlimited";
 
     /** Free-tier caps (owner-confirmed, SKYLINE.md section 14 #21). HabitService enforces the
      * habit-count ones at creation time; ShieldAwardService enforces the shield one by capping

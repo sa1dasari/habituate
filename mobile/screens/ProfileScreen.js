@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -37,6 +37,47 @@ const towerColorsByMode = buildCategoryTowerColors(HABIT_CATEGORY_COLORS);
 function hexToRgba(hex, alpha) {
   const n = parseInt(hex.replace('#', ''), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+// Board 111 (design/skyline/): the subscribed-state plan chip + manage row,
+// owner-approved 2026-12-08. Monthly's example renewal reads "Dec 31" (no
+// year, since a monthly renewal is always under a year out); Yearly/Lifetime
+// read with a year, since those dates can be well into next year or beyond.
+const STORE_NAME = Platform.OS === 'ios' ? 'the App Store' : 'Google Play';
+const STORE_MANAGEMENT_FALLBACK_URL =
+  Platform.OS === 'ios'
+    ? 'https://apps.apple.com/account/subscriptions'
+    : 'https://play.google.com/store/account/subscriptions';
+
+function tierDisplayName(tier) {
+  if (tier === 'monthly') return 'Monthly';
+  if (tier === 'yearly') return 'Yearly';
+  if (tier === 'lifetime') return 'Lifetime';
+  return null;
+}
+
+function formatRenewalDate(date, tier) {
+  if (!date) return null;
+  const options = tier === 'monthly' ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
+  return date.toLocaleDateString('en-US', options);
+}
+
+/** The chip-row status text, e.g. "Renews Dec 31" / "Ends Nov 14, 2027" / "Yours for good". */
+function planStatusText(plan) {
+  if (!plan) return null;
+  if (plan.tier === 'lifetime') return 'Yours for good';
+  const dateLabel = formatRenewalDate(plan.expirationDate, plan.tier);
+  if (!dateLabel) return plan.renewing ? 'Renewing' : 'Active';
+  return plan.renewing ? `Renews ${dateLabel}` : `Ends ${dateLabel}`;
+}
+
+/** The manage-row sublabel — calm wording, never "expired"/"lost" for a cancelled-but-active plan. */
+function planRowSublabel(plan) {
+  if (!plan) return null;
+  if (plan.tier === 'lifetime') return 'Thank you. Nothing to renew.';
+  if (plan.renewing) return `Manage subscription in ${STORE_NAME}`;
+  const dateLabel = formatRenewalDate(plan.expirationDate, plan.tier);
+  return dateLabel ? `Renew in ${STORE_NAME} before ${dateLabel}` : `Renew in ${STORE_NAME}`;
 }
 
 // Board 95 (design/skyline/): per-row chip colors, fixed across light/dark
@@ -79,15 +120,22 @@ export default function ProfileScreen() {
   const { user, signOut } = useAuth();
   const { habits, archivedHabits, shieldsAvailable, refresh: refreshHabits } = useHabits();
   const [refreshing, setRefreshing] = useState(false);
-  const { isPro } = useEntitlement();
+  const { isPro, plan } = useEntitlement();
   const capCounts = useMemo(() => countByCap(habits), [habits]);
+
+  const handleManageSubscription = useCallback(() => {
+    const url = plan?.managementURL || STORE_MANAGEMENT_FALLBACK_URL;
+    Linking.openURL(url).catch(() => {
+      showToast("Couldn't open subscription settings — try again later.", 'error');
+    });
+  }, [plan, showToast]);
 
   const [editVisible, setEditVisible] = useState(false);
   const [myStatsVisible, setMyStatsVisible] = useState(false);
   const [friendsVisible, setFriendsVisible] = useState(false);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [paywallVisible, setPaywallVisible] = useState(false);
-  const { toast, hideToast } = useToast();
+  const { toast, showToast, hideToast } = useToast();
   const { request, confirm, respond } = useConfirm();
 
   const displayName = user?.displayName || 'there';
@@ -259,7 +307,20 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             </>
-          ) : null}
+          ) : (
+            <>
+              <View style={styles.planDivider} />
+              <View style={styles.planRow} testID="profile-plan-chip">
+                <View style={styles.planChip}>
+                  <Text style={styles.planChipText}>PRO</Text>
+                </View>
+                <Text style={styles.planLine}>
+                  {tierDisplayName(plan?.tier) || 'Habituate Pro'}
+                  <Text style={styles.planLineMuted}> · {planStatusText(plan)}</Text>
+                </Text>
+              </View>
+            </>
+          )}
         </Pressable>
 
         {!isPro ? (
@@ -279,7 +340,29 @@ export default function ProfileScreen() {
             amber
             testID="profile-unlock-row"
           />
-        ) : null}
+        ) : plan?.tier === 'lifetime' ? (
+          <SettingsRow
+            icon="infinity"
+            label="Habituate Pro · Lifetime"
+            sublabel={planRowSublabel(plan)}
+            styles={styles}
+            colors={colors}
+            proBorder
+            chevron={false}
+            testID="profile-plan-row"
+          />
+        ) : (
+          <SettingsRow
+            icon="credit-card-outline"
+            label={`Habituate Pro${tierDisplayName(plan?.tier) ? ` · ${tierDisplayName(plan.tier)}` : ''}`}
+            sublabel={planRowSublabel(plan)}
+            onPress={handleManageSubscription}
+            styles={styles}
+            colors={colors}
+            proBorder
+            testID="profile-manage-subscription-row"
+          />
+        )}
         <SettingsRow
           icon="share-variant-outline"
           label="Share my skyline"
@@ -390,12 +473,27 @@ function StatChip({ value, label, styles }) {
   );
 }
 
-function SettingsRow({ icon, label, sublabel, onPress, styles, colors, testID, amber, chipColor, chipIconColor }) {
+function SettingsRow({
+  icon,
+  label,
+  sublabel,
+  onPress,
+  styles,
+  colors,
+  testID,
+  amber,
+  proBorder,
+  chevron = true,
+  chipColor,
+  chipIconColor,
+}) {
+  const interactive = typeof onPress === 'function';
+  const Wrapper = interactive ? Pressable : View;
   return (
-    <Pressable
-      style={[styles.settingsRow, amber ? styles.settingsRowAmber : null]}
-      onPress={onPress}
-      accessibilityRole="button"
+    <Wrapper
+      style={[styles.settingsRow, amber ? styles.settingsRowAmber : null, proBorder ? styles.settingsRowProBorder : null]}
+      onPress={interactive ? onPress : undefined}
+      accessibilityRole={interactive ? 'button' : undefined}
       accessibilityLabel={label}
       testID={testID}
     >
@@ -412,8 +510,10 @@ function SettingsRow({ icon, label, sublabel, onPress, styles, colors, testID, a
         <Text style={amber ? styles.settingsRowLabelAmber : styles.settingsRowLabel}>{label}</Text>
         {sublabel ? <Text style={styles.settingsRowSublabel}>{sublabel}</Text> : null}
       </View>
-      <MaterialCommunityIcons name="chevron-right" size={20} color={amber ? colors.warning : colors.textMuted} />
-    </Pressable>
+      {interactive && chevron ? (
+        <MaterialCommunityIcons name="chevron-right" size={20} color={amber ? colors.warning : colors.textMuted} />
+      ) : null}
+    </Wrapper>
   );
 }
 
@@ -483,6 +583,7 @@ function makeStyles(colors, typography, effectiveMode) {
       color: effectiveMode === 'dark' ? '#15202B' : '#FFFFFF',
     },
     planLine: { fontFamily: fonts.bold, fontSize: 13, color: colors.textPrimary, flexShrink: 1 },
+    planLineMuted: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
     settingsRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -497,6 +598,14 @@ function makeStyles(colors, typography, effectiveMode) {
     settingsRowAmber: {
       borderWidth: 1,
       borderColor: colors.warning,
+    },
+    // Board 111: a quieter amber-tinted border for the subscribed-state plan
+    // row — distinct from settingsRowAmber's upsell-CTA styling (amber
+    // label/icon/chevron too), since this row isn't asking the user to buy
+    // anything.
+    settingsRowProBorder: {
+      borderWidth: 1.5,
+      borderColor: effectiveMode === 'dark' ? '#3A3320' : 'rgba(180,83,9,0.25)',
     },
     settingsRowIcon: {
       width: 32,

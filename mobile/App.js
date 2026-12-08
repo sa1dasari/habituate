@@ -367,19 +367,30 @@ function AppGate() {
     }
   }, [user?.uid]);
 
+  // A failed fetch here (network blip, cold-start race before the auth
+  // token is ready, a server hiccup) isn't proof the account has no
+  // username — treating it that way was sending an EXISTING user with a
+  // real username through the mandatory ChooseUsernameScreen gate below on
+  // every transient error. profileFetchFailed lets the gate bypass itself
+  // instead of guessing "no username" from a request that simply failed;
+  // the real backfill check just runs again next launch, when the fetch
+  // presumably succeeds.
+  const [profileFetchFailed, setProfileFetchFailed] = useState(false);
   useEffect(() => {
     if (!user) {
       setUsername(undefined);
+      setProfileFetchFailed(false);
       return;
     }
     let cancelled = false;
+    setProfileFetchFailed(false);
     api
       .getUserProfile()
       .then((profile) => {
         if (!cancelled) setUsername(profile?.username || null);
       })
       .catch(() => {
-        if (!cancelled) setUsername(null);
+        if (!cancelled) setProfileFetchFailed(true);
       });
     return () => {
       cancelled = true;
@@ -401,7 +412,7 @@ function AppGate() {
       : <LoginScreen onGoToSignup={() => setShowSignup(true)} />;
   }
 
-  if (username === undefined) {
+  if (username === undefined && !profileFetchFailed) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator size="large" color={colors.accent} />
@@ -411,7 +422,9 @@ function AppGate() {
 
   // Mandatory for every account going forward — existing accounts predate
   // this field, so this gate is also how they get backfilled on next sign-in.
-  if (!username) {
+  // Skipped when the profile fetch itself failed (see profileFetchFailed
+  // above) rather than when it succeeded and genuinely came back empty.
+  if (!username && !profileFetchFailed) {
     return <ChooseUsernameScreen onDone={() => setUsername('set')} />;
   }
 

@@ -141,7 +141,10 @@ export default function SkylineScreen({ navigation }) {
   // mirrored here since a template skips that form entirely.
   const [paywallCap, setPaywallCap] = useState(null);
   const [pendingTemplate, setPendingTemplate] = useState(null);
-  const [addHabitVisible, setAddHabitVisible] = useState(false);
+  // null = closed, 'daily' = the 6 daily templates (board 35), 'period' =
+  // the weekly/monthly templates (board 115) — which picker shows depends on
+  // where it was opened from, not a single fixed set.
+  const [addHabitVisible, setAddHabitVisible] = useState(null);
   const [stageHeight, setStageHeight] = useState(0);
   const sheetPeekHeight = useSheetPeekHeight();
   // Measured, not guessed — design/skyline/01-skyline.png shows the
@@ -432,7 +435,7 @@ export default function SkylineScreen({ navigation }) {
     closeChat();
     closeLotSheet();
     setArchivedTowersVisible(false);
-    setAddHabitVisible(false);
+    setAddHabitVisible(null);
     setMyStatsVisible(false);
     setPaywallCap(null);
     setPendingTemplate(null);
@@ -471,7 +474,12 @@ export default function SkylineScreen({ navigation }) {
 
   // Same sensible-defaults template flow as TodayScreen's own empty state —
   // the Skyline's empty-lot tap doesn't need the full "Lay a foundation"
-  // form to offer a fast first habit (that form is Phase 4 scope).
+  // form to offer a fast first habit (that form is Phase 4 scope). Board 115
+  // added weekly/monthly templates alongside the original 6 daily ones —
+  // cadenceType stays 'DAILY' regardless (mobile's create form always sends
+  // that; period-only classification comes from weeklyTarget/monthlyTarget
+  // being set with cadenceTarget left at the default 1, same shape
+  // utils/cadence.js's hasDailyTarget already expects).
   const performAddTemplateHabit = useCallback(
     async (template) => {
       try {
@@ -480,14 +488,14 @@ export default function SkylineScreen({ navigation }) {
           category: template.category,
           cadenceType: 'DAILY',
           cadenceTarget: 1,
-          weeklyTarget: null,
-          monthlyTarget: null,
+          weeklyTarget: template.weeklyTarget || null,
+          monthlyTarget: template.monthlyTarget || null,
           trackingMode: 'BOOLEAN',
           featuredGoal: false,
           scheduledTime: '',
           reminderEnabled: false,
         });
-        setAddHabitVisible(false);
+        setAddHabitVisible(null);
       } catch (err) {
         showToast(`Could not add habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
       }
@@ -495,16 +503,18 @@ export default function SkylineScreen({ navigation }) {
     [createHabit, showToast],
   );
 
-  // Templates always create a DAILY habit (SKYLINE.md section 4a), so the
-  // cap check only ever needs the 'daily' bucket — same backstop
-  // TowerForm.js's own create path has, needed here because a template
-  // skips that form entirely and otherwise this quick-add silently no-ops
-  // against the server's own cap enforcement.
+  // Which free-tier cap a template actually counts against — was hardcoded
+  // to 'daily' back when every template was a daily habit; board 115's
+  // weekly/monthly templates need their own real cap checked (and, if it's
+  // hit, the matching paywall copy — see utils/entitlements.js's
+  // paywallCopy, which already had correct weekly/monthly copy that this
+  // call site just never reached).
   const handleAddTemplateHabit = useCallback(
     async (template) => {
-      if (isAtCap('daily', countByCap(habits), isPro)) {
+      const cap = template.weeklyTarget ? 'weekly' : template.monthlyTarget ? 'monthly' : 'daily';
+      if (isAtCap(cap, countByCap(habits), isPro)) {
         setPendingTemplate(template);
-        setPaywallCap('daily');
+        setPaywallCap(cap);
         return;
       }
       await performAddTemplateHabit(template);
@@ -694,7 +704,7 @@ export default function SkylineScreen({ navigation }) {
           // time.
           <Text style={[styles.loading, { color: HEADER_TEXT_COLOR }]}>Loading your skyline…</Text>
         ) : isEmpty ? (
-          <FirstRunEmptyState onLayFoundation={() => setAddHabitVisible(true)} theme={ui} />
+          <FirstRunEmptyState onLayFoundation={() => setAddHabitVisible('daily')} theme={ui} />
         ) : (
           // Both tabs stay mounted at once, toggled with `display` instead
           // of a `view === 'lots' ? A : B` ternary — the ternary used to
@@ -712,7 +722,7 @@ export default function SkylineScreen({ navigation }) {
                 getCanBuild={getCanBuild}
                 onBuild={handleBuild}
                 onOpenSheet={handleOpenLotSheet}
-                onAddHabit={() => setAddHabitVisible(true)}
+                onAddHabit={() => setAddHabitVisible('period')}
                 tapToBuild={tapToBuild}
                 theme={ui}
                 towerTheme={towerTheme}
@@ -760,7 +770,7 @@ export default function SkylineScreen({ navigation }) {
                     showTouchables={false}
                     skyKind={currentSkyKind}
                     mode={effectiveMode}
-                    onAddHabit={() => setAddHabitVisible(true)}
+                    onAddHabit={() => setAddHabitVisible('daily')}
                     interactiveOverlay={
                       <>
                         <SkylineHoldLayer
@@ -916,14 +926,16 @@ export default function SkylineScreen({ navigation }) {
         />
       ) : null}
       <FoundationTemplates
-        visible={addHabitVisible}
-        onClose={() => setAddHabitVisible(false)}
+        visible={!!addHabitVisible}
+        cadence={addHabitVisible === 'period' ? 'period' : 'daily'}
+        onClose={() => setAddHabitVisible(null)}
         onSelectTemplate={handleAddTemplateHabit}
         onCustom={() => {
-          setAddHabitVisible(false);
+          setAddHabitVisible(null);
           handleOpenTowerForm(null);
         }}
         theme={ui}
+        mode={effectiveMode}
       />
       <PaywallSheet
         visible={!!paywallCap}

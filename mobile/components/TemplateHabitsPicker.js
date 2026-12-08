@@ -22,6 +22,24 @@ export const HABIT_TEMPLATES = [
   { name: 'Tidy up', category: 'Home' },
 ];
 
+/** Board 115: the Weekly & Monthly tab's own "Lay a foundation" templates —
+ * separate from HABIT_TEMPLATES above since these are period-only (a
+ * weeklyTarget/monthlyTarget, no daily cadence), shown when the picker is
+ * opened from that tab instead of the Daily one. */
+export const WEEKLY_HABIT_TEMPLATES = [
+  { name: 'Gym', category: 'Fitness', weeklyTarget: 3 },
+  { name: 'Long walk', category: 'Fitness', weeklyTarget: 2 },
+  { name: 'Call family', category: 'Social', weeklyTarget: 1 },
+  { name: 'Meal prep', category: 'Home', weeklyTarget: 1 },
+];
+
+export const MONTHLY_HABIT_TEMPLATES = [
+  { name: 'Run 5 km', category: 'Fitness', monthlyTarget: 8 },
+  { name: 'Review budget', category: 'Learning', monthlyTarget: 1 },
+  { name: 'Date night', category: 'Social', monthlyTarget: 2 },
+  { name: 'Deep clean', category: 'Home', monthlyTarget: 1 },
+];
+
 export default function TemplateHabitsPicker({ onSelect, disabled = false }) {
   const { colors, typography } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);

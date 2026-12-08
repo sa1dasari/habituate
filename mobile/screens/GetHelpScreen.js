@@ -24,15 +24,17 @@ function faqs(shieldBankLimit) {
     },
     {
       question: 'Can I undo a check-in?',
-      answer: 'Yes — tap the check-in again, or use the calendar view on a habit to remove a specific day.',
+      answer:
+        'Not by tapping or holding again — check-ins are undo-free by design. To remove one, open the tower (or lot, for a weekly or monthly habit) and use its "Add for another day" list, where each recent day has its own Remove option.',
     },
     {
       question: 'How do I get my data out?',
       answer: 'Account Settings → Privacy has JSON and CSV export buttons for all your habits, check-ins, and goals.',
     },
     {
-      question: 'Ask Habituate gave me a suggestion — what happens if I confirm it?',
-      answer: 'Only the exact change shown in the card is applied, and only once you tap Confirm — nothing changes automatically.',
+      question: 'What happens when a tower tops out?',
+      answer:
+        "A tower tops out once it reaches the cap you set for it — or any time before that, if you choose to top it out early. It fades behind a new tower, keeping its best run, and a fresh tower starts in front. Nothing about your run or streak is reset or lost.",
     },
   ];
 }

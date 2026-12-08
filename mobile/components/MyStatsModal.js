@@ -11,6 +11,7 @@ import { useAppTheme } from '../hooks/useAppTheme';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { useGroups } from '../hooks/useGroups';
+import { COMMUNITY_ENABLED } from '../constants/featureFlags';
 import api from '../api/client';
 import { navigateToTab } from '../utils/navigationRef';
 import { gradients, radii, shadow, shadowLg, spacing } from '../theme';
@@ -47,7 +48,11 @@ export default function MyStatsModal({ visible, onClose }) {
   const { groups } = useGroups();
   const shareCardRef = useRef(null);
 
-  const bestGroupStreak = groups.length > 0 ? Math.max(0, ...groups.map((g) => g.streak || 0)) : null;
+  // Shared Habits aren't part of v1 (COMMUNITY_ENABLED false) — the group
+  // providers still fetch in the background regardless (SKYLINE.md Phase
+  // 8a), so this stays null outright rather than showing a stat for a
+  // feature that's unreachable everywhere else in the app right now.
+  const bestGroupStreak = COMMUNITY_ENABLED && groups.length > 0 ? Math.max(0, ...groups.map((g) => g.streak || 0)) : null;
 
   const goTo = (tab) => {
     onClose();

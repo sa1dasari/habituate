@@ -268,5 +268,5 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 
 **2026-12-08 (owner), boards 35 and 115:** both pickers show the plan usage under the subtitle: an amber outlined "FREE PLAN" chip plus "4 of 5 daily · 1 of 1 weekly · 0 of 1 monthly · 1 of 2 Shield Days" (12/18 muted; the count for the cadence being added is in the main colour and bold). On a paid plan the chip reads "PRO" and the counts are replaced by "No limits". Board 35 was redrawn with it; the six templates are unchanged. Numbers are sample values; the app supplies the real ones.
 
-### 116 Personal info (DRAFT, owner asked for the field list to be revised)
-`116-personal-info.png`, `116-personal-info-light.png`: one row per field, each edited in its own sheet, public and private fields split. Not approved yet. The field list will be redrawn once the data-minimisation research is back. Do not build from this board yet.
+### 116 Personal info (owner-approved 2026-12-08)
+`116-personal-info.png`, `116-personal-info-light.png`: replaces the long Edit Profile form. One row per field, each edited in its own bottom sheet with its own Save; no page-level Save. Sections: ON YOUR PROFILE (Display name, Username, Pronouns, Bio), JUST FOR YOU (Age check read-only, Time zone automatic), ACCOUNT (Login and security, Privacy). Dropped: phone number, home address, gender, editable date of birth. Minimum age 16. Existing phone, address and gender values to be deleted from the database (owner chose delete; developer asks for a final go before running it).

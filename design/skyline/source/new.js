@@ -27,6 +27,14 @@ if(S2==='fr-templates'){
   <div style="padding:16px 20px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px">${T.map(([n,i,c])=>`<div style="background:#161B21;border-radius:20px;min-height:96px;padding:14px;display:flex;flex-direction:column;justify-content:space-between"><div style="width:36px;height:36px;border-radius:10px;background:${c}33;display:flex;align-items:center;justify-content:center">${mdi(i,20,c)}</div><div style="font-weight:700;font-size:16px">${n}</div></div>`).join('')}
    <div style="grid-column:1/3;border:1.5px dashed #3A4552;border-radius:20px;min-height:64px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:16px;color:#F2F4F6">${mdi('pencil-plus-outline',20)} Custom</div></div>`);
 }
+if(S2==='fr-templates-wm'){
+  const W=[['Gym','dumbbell','#F97316','3 a week'],['Long walk','weather-partly-cloudy','#14B8A6','2 a week'],['Call family','heart-pulse','#EF4444','1 a week'],['Meal prep','home-outline','#92400E','1 a week']];
+  const M=[['Run 5 km','dumbbell','#F97316','8 a month'],['Review budget','book-open-outline','#14B8A6','1 a month'],['Date night','heart-pulse','#EF4444','2 a month'],['Deep clean','home-outline','#92400E','1 a month']];
+  const tile=([n,i,c,m])=>`<div style="background:#161B21;border-radius:20px;min-height:100px;padding:14px;display:flex;flex-direction:column;justify-content:space-between"><div style="width:36px;height:36px;border-radius:10px;background:${c}33;display:flex;align-items:center;justify-content:center">${mdi(i,20,c)}</div><div><div style="font-weight:700;font-size:16px;line-height:22px">${n}</div><div style="font-size:12px;color:#A3ADB8;line-height:16px">${m}</div></div></div>`;
+  const sec=(t,L)=>`<div style="padding:14px 20px 0"><div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#A3ADB8;margin-bottom:8px">${t}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${L.map(tile).join('')}</div></div>`;
+  R.innerHTML=shell(`<div style="padding:22px 20px 0"><div style="color:#A3ADB8;font-size:16px;font-weight:600">Cancel</div><h1 style="font-size:28px;margin-top:10px;line-height:34px">Lay a foundation</h1><div style="color:#A3ADB8;font-size:14px;margin-top:2px;line-height:1.4">Weekly and monthly habits aim for a target. Pick one to start, or make your own.</div></div>${sec('WEEKLY',W)}${sec('MONTHLY',M)}
+  <div style="padding:10px 20px 0"><div style="border:1.5px dashed #3A4552;border-radius:20px;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:16px;color:#F2F4F6">${mdi('pencil-plus-outline',20)} Custom</div></div>`);
+}
 if(S2==='fr-hold'){
   const fl=[...rep('lit',1)];
   R.innerHTML=shell(`<svg width="390" height="640" style="position:absolute;top:0;left:0">${sky(640)}${moon(320,190)}<rect y="540" width="390" height="100" fill="#0F1216"/>

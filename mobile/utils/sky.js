@@ -100,7 +100,10 @@ function luminance(hex) {
  */
 export function skyTextColors(kind, mode) {
   const stops = skyGradients[mode]?.[kind] || skyGradients.dark[kind] || skyGradients.dark.day;
-  const isLightBackdrop = luminance(stops[1]) > 0.55;
+  // The actual bottom of the gradient, not a hardcoded index — day (board
+  // 114) is now 4 stops, so index 1 would read its still-blue second stop
+  // instead of the real horizon color and pick the wrong text color.
+  const isLightBackdrop = luminance(stops[stops.length - 1]) > 0.55;
   return isLightBackdrop
     ? { main: '#15202B', meta: '#2E3C4A', link: '#B45309' }
     : { main: '#F2F4F6', meta: '#E4E7EB', link: '#FF8A5C' };

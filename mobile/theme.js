@@ -291,7 +291,14 @@ export const skylineTowerTheme = {
 export const skyGradients = {
   dark: {
     dawn: ['#241B33', '#8C5B75'],
-    day: ['#1B2838', '#3E6490'],
+    // Board 114 (owner-approved via design-review, 2026-12-08): orangish
+    // blue, same in both themes — blue at the top warming to orange at the
+    // horizon, with a light mid-stop so the blend doesn't read as grey. The
+    // 62% stop sits near the real horizon, so the orange shows behind the
+    // towers; day is the first sky kind with more than 2 stops, which is why
+    // utils/sky.js's skyTextColors and the gradient-render code in
+    // SkyBackdrop.js/SkyOptionSwatch.js both had to stop assuming exactly 2.
+    day: ['#2F7BDC', '#6FA6EA', '#FFD0A6', '#FF9F66'],
     overcast: ['#232A33', '#3E4750'],
     rain: ['#1A2027', '#323B46'],
     snow: ['#232B36', '#4A5A6B'],
@@ -305,7 +312,10 @@ export const skyGradients = {
   },
   light: {
     dawn: ['#FBD9C4', '#F3A6B4'],
-    day: ['#AFD8F5', '#EAF6FF'],
+    // Board 114: identical to dark.day above — the owner's call was the
+    // same orangish-blue sky regardless of theme, not a separate light
+    // variant.
+    day: ['#2F7BDC', '#6FA6EA', '#FFD0A6', '#FF9F66'],
     overcast: ['#C7D1DB', '#E4E9EF'],
     rain: ['#A9B6C2', '#D3DBE2'],
     snow: ['#D7E3EE', '#F3F7FB'],

@@ -46,11 +46,31 @@ const STARS = [
 // the one source of truth, not a second hand-copied set.
 export const CLOUD_LAYER_COLORS = {
   dawn: '#E9A8BD',
-  day: '#FFFFFF',
+  // Board 114: warm white, matching the new orangish-blue day sky (was flat
+  // #FFFFFF). This is the back-layer color; day's front cloud is its own,
+  // slightly warmer color (DAY_CLOUD_FRONT below), same pattern as night's
+  // own back/front pair.
+  day: '#FFF1DE',
   overcast: '#E4E7EB',
   rain: '#2F3742',
   snow: '#F4F6F8',
 };
+
+// Board 114's front cloud is a distinct color from the back layer above
+// (unlike every other non-night kind, which uses one flat color for both) —
+// not theme-dependent, same in dark and light per the owner's call.
+const DAY_CLOUD_FRONT = '#FFE0C2';
+
+// Board 114: day is now a 4-stop gradient (see theme.js's skyGradients.day)
+// with custom, non-even stop positions — the light mid-stop keeps the
+// blue-to-orange blend from reading grey, and the 62% stop puts the horizon
+// near where towers actually start. Every other kind stays an even 0%/100%
+// two-stop split. Exported so SkyOptionSwatch.js's board-110 preview tiles
+// render the identical gradient rather than a second hand-copied version.
+const DAY_GRADIENT_LOCATIONS = [0, 0.2, 0.42, 0.62];
+export function gradientStopLocations(stops) {
+  return stops.length === 4 ? DAY_GRADIENT_LOCATIONS : stops.map((_, i) => i / (stops.length - 1));
+}
 
 // Night sky/clouds depend on theme too (owner-approved 2026-12-04,
 // supersedes boards 107/108's single night palette): the owner's phone
@@ -195,18 +215,20 @@ export default function SkyBackdrop({
 
   const nightClouds = NIGHT_CLOUD_COLORS[mode] || NIGHT_CLOUD_COLORS.dark;
   const cloudColor = kind === 'night' ? nightClouds.back : CLOUD_LAYER_COLORS[kind] || CLOUD_LAYER_COLORS.day;
-  const cloudFrontColor = kind === 'night' ? nightClouds.front : cloudColor;
+  const cloudFrontColor = kind === 'night' ? nightClouds.front : kind === 'day' ? DAY_CLOUD_FRONT : cloudColor;
   // "Below the text boxes" clouds need a measured header position same as
   // the sun/moon; fall back the same way iconCy does if it isn't ready yet.
   const effectiveHeaderTop = headerHeight > 0 ? headerTop : 0;
   const effectiveHeaderHeight = headerHeight > 0 ? headerHeight : height * 0.11;
+  const stopLocations = gradientStopLocations(stops);
 
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
       <Defs>
         <LinearGradient id="skyGradient" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={stops[0]} />
-          <Stop offset="1" stopColor={stops[1]} />
+          {stops.map((color, i) => (
+            <Stop key={i} offset={stopLocations[i]} stopColor={color} />
+          ))}
         </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width={width} height={height} fill="url(#skyGradient)" />

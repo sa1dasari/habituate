@@ -1,7 +1,7 @@
 import React from 'react';
 import Svg, { Circle, Defs, Ellipse, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { skyGradients } from '../theme';
-import { CLOUD_LAYER_COLORS, NIGHT_CLOUD_COLORS } from './SkyBackdrop';
+import { CLOUD_LAYER_COLORS, NIGHT_CLOUD_COLORS, gradientStopLocations } from './SkyBackdrop';
 
 // Board 110: a 64-high mini painted sky for each pickable kind on the new
 // "Your sky" settings card — the sky's own gradient, its one defining
@@ -27,13 +27,15 @@ export default function SkyOptionSwatch({ kind, mode }) {
   const cloudColor =
     kind === 'night' ? (NIGHT_CLOUD_COLORS[mode] || NIGHT_CLOUD_COLORS.dark).back : CLOUD_LAYER_COLORS[kind] || CLOUD_LAYER_COLORS.day;
   const cloudOpacity = kind === 'night' ? 0.7 : 1;
+  const stopLocations = gradientStopLocations(stops);
 
   return (
     <Svg width="100%" height={SWATCH_H} viewBox={`0 0 ${SWATCH_W} ${SWATCH_H}`}>
       <Defs>
         <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={stops[0]} />
-          <Stop offset="1" stopColor={stops[1]} />
+          {stops.map((color, i) => (
+            <Stop key={i} offset={stopLocations[i]} stopColor={color} />
+          ))}
         </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width={SWATCH_W} height={SWATCH_H} rx={10} fill={`url(#${gradId})`} />

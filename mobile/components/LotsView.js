@@ -1,10 +1,11 @@
 import React, { useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import LotTile, { LotLegend, SIZE as DEFAULT_TILE_SIZE, TILE_GAP } from './LotTile';
 import HoldPillButton from './HoldPillButton';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { skyTextColors } from '../utils/sky';
-import { fonts } from '../theme';
+import { fonts, radii } from '../theme';
 
 // Must match `styles.list`'s paddingHorizontal below — kept as one constant
 // so the tile-fill math and the actual padding can't drift apart.
@@ -22,7 +23,7 @@ const LIST_PADDING = 20;
  * section 4a), so a BOOLEAN weekly/monthly habit is correctly blocked from
  * a second same-day hold and a COUNT one isn't, with no extra plumbing.
  */
-export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme, skyKind, mode }) {
+export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpenSheet, onAddHabit, tapToBuild, theme, towerTheme, skyKind, mode }) {
   const skyColors = useMemo(() => skyTextColors(skyKind, mode), [skyKind, mode]);
   // Each tile's square size (LotTile.js's SIZE) is a fixed 76dp regardless of
   // device width, so the strip almost never divides evenly into whole tiles
@@ -67,6 +68,25 @@ export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpe
           No weekly or monthly habits yet. Lay a foundation with a weekly or monthly target to see it here.
         </Text>
       )}
+      {/* Board 113: the same FoundationTemplates picker the Daily tab's
+          dashed "+ New" tile already opens — shown whether or not the tab
+          has any habits yet, since an empty tab has no other way in. */}
+      <Pressable
+        onPress={onAddHabit}
+        style={[
+          styles.addHabitBtn,
+          {
+            borderColor: theme.amber,
+            backgroundColor: mode === 'dark' ? 'rgba(22,27,33,0.82)' : 'rgba(255,255,255,0.84)',
+          },
+        ]}
+        testID="lots-add-habit"
+        accessibilityRole="button"
+        accessibilityLabel="Add a weekly or monthly habit"
+      >
+        <MaterialCommunityIcons name="plus" size={20} color={theme.amber} />
+        <Text style={[styles.addHabitText, { color: theme.amber }]}>Add a weekly or monthly habit</Text>
+      </Pressable>
       {rows.length > 0 && <LotLegend theme={theme} />}
     </ScrollView>
   );
@@ -175,4 +195,19 @@ const styles = StyleSheet.create({
   addAnotherDay: { fontFamily: fonts.semiBold, fontSize: 13, marginTop: 10 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 16 },
   empty: { fontSize: 14, textAlign: 'center', marginTop: 40 },
+  // Board 113: dashed border, own translucent backing fill so it stays
+  // legible over any sky kind behind it, 12 gap down to the legend card.
+  addHabitBtn: {
+    height: 56,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 16,
+    marginBottom: 12,
+  },
+  addHabitText: { fontFamily: fonts.bold, fontSize: 14 },
 });

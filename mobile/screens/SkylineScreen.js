@@ -712,6 +712,7 @@ export default function SkylineScreen({ navigation }) {
                 getCanBuild={getCanBuild}
                 onBuild={handleBuild}
                 onOpenSheet={handleOpenLotSheet}
+                onAddHabit={() => setAddHabitVisible(true)}
                 tapToBuild={tapToBuild}
                 theme={ui}
                 towerTheme={towerTheme}

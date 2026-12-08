@@ -245,3 +245,9 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 112 | `112-share-install-line.png` | Square (with and without username) and Story. The footer's plain "Habituate" wordmark becomes the install line "Get Habituate · habituate.app" (icon, 13/800 + 13/600). Username chip stays left, hidden when the toggle is off. | Baked into the image because Instagram strips captions. **Domain is a placeholder**; CLAUDE.md notes habituate.app is unconfirmed live. Awaiting owner approval. |
+
+## Add entry point on the Weekly and monthly tab (PROPOSAL 2026-12-08, relayed from the reviewer session)
+
+| # | File | What it shows | Notes |
+|---|---|---|---|
+| 113 | `113-weekly-monthly-add-entry.png` | A full-width dashed amber button "+ Add a weekly or monthly habit" (56 high, radius 20, own dark backing so it reads on any sky) at the end of the list, above the legend card. Night and clear day. | Opens the same template picker as the Daily tab's dashed "+ New" tile. Awaiting owner approval. Empty-state version (no weekly or monthly habit yet) not drawn. |

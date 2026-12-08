@@ -239,3 +239,9 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 111 | `111-profile-subscribed-states.png` | Four states: Monthly renewing, Yearly renewing, Yearly cancelled but still active, Lifetime. The stats card's free-plan line becomes an amber PRO chip + plan name + "Renews Nov 14, 2027" / "Ends ..." / "Yours for good". The "Unlock everything" row is replaced by a plan row "Habituate Pro · Yearly" with a one-line sub. | Mechanism: ONE "Manage subscription" row that opens the store's own subscription page (App Store on iOS, Google Play on Android; reviewer's option b, agreed). No in-app plan picker. Lifetime row is not tappable. Calm wording ("Ends", never "expired"). Awaiting owner approval. Restore purchase stays on the paywall. |
+
+## Install line on share images (PROPOSAL 2026-12-08, relayed from the reviewer session)
+
+| # | File | What it shows | Notes |
+|---|---|---|---|
+| 112 | `112-share-install-line.png` | Square (with and without username) and Story. The footer's plain "Habituate" wordmark becomes the install line "Get Habituate · habituate.app" (icon, 13/800 + 13/600). Username chip stays left, hidden when the toggle is off. | Baked into the image because Instagram strips captions. **Domain is a placeholder**; CLAUDE.md notes habituate.app is unconfirmed live. Awaiting owner approval. |

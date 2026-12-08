@@ -16,6 +16,15 @@ import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 
 const categoryColors = buildCategoryTowerColors(HABIT_CATEGORY_COLORS);
 
+// Board 112: a shared image otherwise has no way for the recipient to find
+// the app — baked into the footer itself rather than relying on a separate
+// share-sheet caption, since that isn't reliably preserved everywhere
+// (Instagram Stories drops it outright). One constant so the install
+// destination can change without touching the layout; CLAUDE.md flags
+// habituate.app as not yet confirmed live, so this needs a real URL before
+// store release.
+const SHARE_INSTALL_URL_LABEL = 'habituate.app';
+
 // Board 80/81 export sizes, scaled down to a comfortable on-screen/capture
 // size — react-native-view-shot captures at the view's own rendered size
 // (times device pixel ratio), not these exact pixel counts; this repo's
@@ -255,7 +264,9 @@ export default function ShareCard({
         </View>
         <View style={styles.footerRight}>
           <MaterialCommunityIcons name="office-building" size={14} color={ui.amber} />
-          <Text style={styles.wordmark}>Habituate</Text>
+          <Text style={styles.wordmark} numberOfLines={1}>
+            Get Habituate<Text style={styles.wordmarkDomain}> · {SHARE_INSTALL_URL_LABEL}</Text>
+          </Text>
         </View>
       </View>
     </View>
@@ -358,6 +369,9 @@ function makeStyles(ui, dims) {
     footerLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     footerRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     footerText: { fontFamily: fonts.semiBold, fontSize: 12, color: ui.text },
-    wordmark: { fontFamily: fonts.extraBold, fontSize: 12, color: ui.text },
+    wordmark: { fontFamily: fonts.extraBold, fontSize: 13, color: ui.text },
+    // Board 112's own literal value — lighter than ui.muted on purpose, so
+    // the domain reads clearly without competing with "Get Habituate".
+    wordmarkDomain: { fontFamily: fonts.semiBold, fontSize: 13, color: '#C9CED4' },
   });
 }

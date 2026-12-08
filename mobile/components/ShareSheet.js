@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ViewShot from 'react-native-view-shot';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import ShareCard from './ShareCard';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -89,14 +91,28 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
         showToast("Couldn't build the share image — try again.", 'error');
         return;
       }
-      await Share.share(
-        { url: `data:image/png;base64,${base64}` },
-        { dialogTitle: subject === 'skyline' ? 'Share your skyline' : 'Share your tower' },
-      );
-    } catch (err) {
-      if (err?.message !== 'User did not share') {
-        showToast(err instanceof Error ? err.message : "Couldn't share — try again.", 'error');
+      // A data: URI (the old approach here) isn't a real file — Android's
+      // share sheet and apps like WhatsApp/Instagram need an actual
+      // content-resolvable file with a real extension/MIME type, not a raw
+      // base64 string. Same pattern utils/dataExport.js already established
+      // for CSV/JSON export: write to a temp cache file, then hand that
+      // file's URI to expo-sharing rather than React Native's own Share
+      // module (whose `url` option is unreliable for images on Android).
+      const file = new File(Paths.cache, `habituate-share-${Date.now()}.png`);
+      if (file.exists) file.delete();
+      file.create();
+      file.write(base64, { encoding: 'base64' });
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (!canShare) {
+        throw new Error('Sharing is not available on this device.');
       }
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'image/png',
+        dialogTitle: subject === 'skyline' ? 'Share your skyline' : 'Share your tower',
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Couldn't share — try again.", 'error');
     }
   };
 

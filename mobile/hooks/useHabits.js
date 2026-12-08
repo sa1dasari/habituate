@@ -7,16 +7,20 @@ import { syncHabitSnapshot } from '../utils/widgetSync';
 export { toDateKey };
 
 /**
- * Local noon for a backdated check-in. The actual hour doesn't matter for
- * correctness — the backend now buckets a check-in's day in the client's own
- * zone (the X-Timezone header the api client already sends on every
- * request), matching whatever local day this instant falls on. Noon just
- * keeps the stored timestamp looking sensible rather than landing on a
- * calendar-day edge.
+ * A backdated check-in's timestamp: the target calendar day, at the current
+ * wall-clock time-of-day. The exact hour doesn't matter for correctness —
+ * the backend buckets a check-in's day in the client's own zone (the
+ * X-Timezone header the api client already sends on every request), matching
+ * whatever local day this instant falls on regardless of its hour. Using the
+ * real time-of-day instead of a fixed noon just makes the stored timestamp
+ * (and any list that shows it) reflect when the check-in was actually
+ * logged, rather than always showing "12:00 PM". Safe against the backend's
+ * future-check-in guard since dayKey is always an earlier calendar day.
  */
 function instantForDayKey(dayKey) {
   const [y, m, d] = dayKey.split('-').map(Number);
-  return new Date(y, m - 1, d, 12, 0, 0, 0).toISOString();
+  const now = new Date();
+  return new Date(y, m - 1, d, now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds()).toISOString();
 }
 
 /** A short-lived stand-in for a check-in that hasn't round-tripped to the

@@ -257,3 +257,5 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 114 | `114-clear-day-sky-orangish-blue.png` | Clear-day sky as a blue-to-orange gradient: #2F7BDC at 0%, #6FA6EA at 20%, #FFD0A6 at 42%, #FF9F66 at 62% and below. Clouds #FFF1DE back / #FFE0C2 front (55%). Dark and light theme phones. | Awaiting owner approval. Bare-sky text on it uses the dark colours (#15202B, #2E3C4A, link #B45309). Watch-out: the coral Run tower (#FF8A5C) is close to the orange horizon; the dark ground strip behind the towers keeps it readable, not measured. Supersedes the single clear-day gradient of boards 94-96. |
+
+**2026-12-08:** the approved orangish-blue clear-day sky (board 114) now replaces the old pale-blue day sky wherever a Skyline screen is drawn. Redrawn: 96, 98 (light), 102, 105 (light), 107, 108, 110, 113. Tower labels on light skies (day, overcast, snow) are dark on these boards, per the sky text rule. Board 96's last phone no longer clips at the right edge. Boards that draw their own day art (share cards 80-85, 94 rain) were not changed.

@@ -253,6 +253,8 @@ Before any code change that affects visual design (a new screen, a restyle, a ne
 4. Only after the owner has confirmed the design does implementation start.
 This applies even when the owner states a visual preference directly in conversation (e.g. "make the Shield Day a glass floor with an icon") — relay it to the design-review agent, get a design or confirmation back, and confirm with the owner before coding. A verbal description is not a confirmed design.
 
+Reuse existing templates before designing something new (owner directive, 2026-12-09): when a screen or state needs an affordance that already exists elsewhere (an "add" tile, a card, a list row, an icon treatment), the request to the design-review agent should default to reusing that existing component/dimensions across every state it applies to (empty, populated, first-run, error, etc.), not to a bespoke one-off look per state. A genuinely new interaction with no existing counterpart still gets its own design. Call this out explicitly when asking the design-review agent for anything, so it checks for an existing pattern first instead of drafting a new one by default.
+
 ### The Skyline rebuild
 - The rebuild replaces the UI. It is not a toggle and not a second app. There is no Classic mode for users.
 - Keep `hooks/use*.js`, `api/client.js`, `utils/` and all backend services unless `SKYLINE.md` says a phase changes them. New screens call the same hooks.

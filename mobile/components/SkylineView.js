@@ -107,6 +107,9 @@ export default function SkylineView({
             accessibilityRole="button"
             accessibilityLabel="Lay a foundation for a new habit"
             onPress={onAddHabit}
+            // Board 119: 40dp tile padded out to a 48dp touch target (CLAUDE.md
+            // section 4's minimum), without growing the drawn dashed square itself.
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             style={[
               styles.emptyLot,
               { borderColor: skyColors.meta, left: emptyLotX, top: BASE_Y - EMPTY_LOT_SIZE },

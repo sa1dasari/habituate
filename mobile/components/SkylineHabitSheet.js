@@ -42,12 +42,13 @@ export function useSheetPeekHeight() {
  * 13): every tower's name, run length, and build action are plain rows
  * here, not just shapes.
  */
-export default function SkylineHabitSheet({ habits, habitsById, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, stageHeight }) {
+export default function SkylineHabitSheet({ habits, habitsById, getCanBuild, onBuild, onOpenSheet, onAddHabit, tapToBuild, theme, stageHeight }) {
   const peekHeight = useSheetPeekHeight();
   const overlayInset = useTabBarOverlayInset();
   const { effectiveMode } = useAppTheme();
   const badgeColors = COUNT_BADGE_COLORS[effectiveMode] || COUNT_BADGE_COLORS.dark;
   const measured = stageHeight > 0;
+  const isFirstRun = habits.length === 0;
   const collapsedY = measured ? Math.max(0, stageHeight - peekHeight) : 0;
   // Pulling up `overlayInset` further than the plain 60% ratio when the
   // floating bar is on — not just padding the scrollable content — matters
@@ -105,6 +106,38 @@ export default function SkylineHabitSheet({ habits, habitsById, getCanBuild, onB
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
   }));
+
+  // Board 119 (owner-approved via design-review, 2026-12-09): true first run
+  // (no habits at all) reuses this same sheet shell (handle, radius, surface)
+  // instead of the old FirstRunEmptyState card, so there's one bottom-sheet
+  // template for every habit count, not a bespoke empty-state layout. No
+  // drag/expand here — there's nothing further to reveal — so this skips the
+  // pan gesture and just sizes to its own content, with the same
+  // tab-bar-safe bottom padding (`overlayInset`) the row list uses.
+  if (isFirstRun) {
+    return (
+      <View style={[styles.sheet, { backgroundColor: theme.surfaceLow }]} testID="skyline-sheet-first-run">
+        <View style={styles.handleZone}>
+          <View style={[styles.handle, { backgroundColor: theme.muted }]} />
+        </View>
+        <View style={[styles.firstRunContent, { paddingBottom: 24 + overlayInset }]}>
+          <Text style={[styles.firstRunTitle, { color: theme.text }]}>Lay your first foundation</Text>
+          <Text style={[styles.firstRunBody, { color: theme.muted }]}>
+            Tap New to start a tower. Each time you build a floor, it grows.
+          </Text>
+          <Pressable
+            style={[styles.firstRunCta, { backgroundColor: theme.amber }]}
+            onPress={onAddHabit}
+            testID="skyline-sheet-lay-foundation"
+            accessibilityRole="button"
+            accessibilityLabel="Lay a foundation"
+          >
+            <Text style={styles.firstRunCtaText}>Lay a foundation</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <>
@@ -225,8 +258,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    // Board 119: bumped from 20 to 28 to match the reused first-run content's
+    // radius — one shape for this sheet regardless of habit count.
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     // Without this, the ScrollView's content could render past this
     // View's own bounds when expanded (the list taller than the revealed
     // area) rather than scrolling internally — the overflow didn't get
@@ -234,7 +269,16 @@ const styles = StyleSheet.create({
     // reading as the last rows being cropped off by the tab bar itself.
     overflow: 'hidden',
   },
-  unmeasuredFallback: { flex: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden' },
+  unmeasuredFallback: { flex: 1, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
+  // First run reuses `sheet` as-is (absolute, bottom:0, left:0, right:0) —
+  // with no explicit height set (unlike the populated case's
+  // `height: stageHeight`), RN sizes it to its own content, so it hugs the
+  // bottom edge at its natural height instead of filling the whole stage.
+  firstRunContent: { paddingHorizontal: 20, paddingTop: 4 },
+  firstRunTitle: { fontFamily: fonts.extraBold, fontSize: 22, lineHeight: 28 },
+  firstRunBody: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, marginTop: 8, marginBottom: 18 },
+  firstRunCta: { minHeight: 54, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  firstRunCtaText: { fontFamily: fonts.bold, fontSize: 18, color: '#1A1300' },
   handleZone: { height: 44, justifyContent: 'center', alignItems: 'center' },
   handle: { width: 36, height: 4, borderRadius: 2, opacity: 0.4 },
   // flex:1 so the ScrollView itself is bounded by the sheet's fixed height

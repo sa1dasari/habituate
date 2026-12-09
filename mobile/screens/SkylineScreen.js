@@ -30,7 +30,6 @@ import FoundationTemplates from '../components/FoundationTemplates';
 import PaywallSheet from '../components/PaywallSheet';
 import { useEntitlement } from '../hooks/useEntitlement';
 import { countByCap, isAtCap } from '../utils/entitlements';
-import FirstRunEmptyState from '../components/FirstRunEmptyState';
 import LoadFailedCard from '../components/LoadFailedCard';
 import FirstHoldHint from '../components/FirstHoldHint';
 import TopOutNoticeSheet from '../components/TopOutNoticeSheet';
@@ -44,7 +43,7 @@ import { buildCategoryTowerColors, fonts, skyGradients, skylineTowerTheme, skyli
 import { buildScene } from '../utils/skylineScene';
 import { buildLots } from '../utils/lots';
 import { toSceneHabit, toLotHabit } from '../utils/skylineAdapter';
-import { skyKind, skyTextColors } from '../utils/sky';
+import { skyKind } from '../utils/sky';
 import { effectiveMonthlyTarget, effectiveWeeklyTarget, hasDailyTarget, isCountMode, isDueToday } from '../utils/cadence';
 import { useSkylineView } from '../hooks/useSkylineView';
 import SkylineView from '../components/SkylineView';
@@ -721,8 +720,6 @@ export default function SkylineScreen({ navigation }) {
           <Text style={[styles.loading, { color: HEADER_TEXT_COLOR }]}>Loading your skyline…</Text>
         ) : loadFailed ? (
           <LoadFailedCard theme={ui} mode={effectiveMode} retrying={retrying} onRetry={handleRetryLoad} testID="skyline-load-failed" />
-        ) : isEmpty ? (
-          <FirstRunEmptyState onLayFoundation={() => setAddHabitVisible('daily')} theme={ui} skyColors={skyTextColors(currentSkyKind, effectiveMode)} />
         ) : (
           // Both tabs stay mounted at once, toggled with `display` instead
           // of a `view === 'lots' ? A : B` ternary — the ternary used to
@@ -827,6 +824,7 @@ export default function SkylineScreen({ navigation }) {
                 getCanBuild={getCanBuild}
                 onBuild={handleBuild}
                 onOpenSheet={handleOpenTowerSheet}
+                onAddHabit={() => setAddHabitVisible('daily')}
                 tapToBuild={tapToBuild}
                 theme={ui}
                 stageHeight={stageHeight}

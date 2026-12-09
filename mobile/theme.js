@@ -272,7 +272,11 @@ export const skylineTowerTheme = {
     shieldEdge: '#0B3A57',
     shieldIcon: '#FFFFFF',
     windowLit: '#FFE9B0',
-    windowDark: '#8A6652',
+    // Board 120 (owner-approved via design-review, 2026-12-09): was '#8A6652',
+    // which WCAG-contrasted at 1.06-1.85 against most category colors
+    // (habitCategories.js) — read as muddy, not a clean dark window. This
+    // deep slate holds >=2.07 against all 14 categories.
+    windowDark: '#1B2430',
     tierLine: '#C7D1DB',
     monumentOverlay: 'rgba(91,107,122,0.4)',
     craneColor: '#5B6B7A',

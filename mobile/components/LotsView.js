@@ -46,24 +46,17 @@ export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpe
 
   const overlayInset = useTabBarOverlayInset();
 
-  return (
-    <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 24 + overlayInset }]}>
-      {rows.map((row) => (
-        <LotRow
-          key={row.habitId}
-          row={row}
-          habit={habitsById[row.habitId]}
-          getCanBuild={getCanBuild}
-          onBuild={onBuild}
-          onOpenSheet={onOpenSheet}
-          tapToBuild={tapToBuild}
-          theme={theme}
-          towerTheme={towerTheme}
-          tileSize={tileSize}
-          skyColors={skyColors}
-        />
-      ))}
-      {rows.length === 0 && (
+  const isEmpty = rows.length === 0;
+
+  // The add-habit button + its context (empty text, or nothing for the
+  // populated case) — a separate block so the empty case can be centered in
+  // the leftover vertical space below instead of sitting right under the
+  // stage, where it collided with SkyBackdrop's sun (that icon's position is
+  // tuned for the Daily tab's tower scene, not this list, which starts much
+  // higher up with nothing above it when there are no rows yet).
+  const addHabitBlock = (
+    <>
+      {isEmpty && (
         <Text style={[styles.empty, { color: skyColors.meta }]}>
           No weekly or monthly habits yet. Lay a foundation with a weekly or monthly target to see it here.
         </Text>
@@ -87,7 +80,28 @@ export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpe
         <MaterialCommunityIcons name="plus" size={20} color={theme.amber} />
         <Text style={[styles.addHabitText, { color: theme.amber }]}>Add a weekly or monthly habit</Text>
       </Pressable>
-      {rows.length > 0 && <LotLegend theme={theme} />}
+      {!isEmpty && <LotLegend theme={theme} />}
+    </>
+  );
+
+  return (
+    <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 24 + overlayInset, flexGrow: 1 }]}>
+      {rows.map((row) => (
+        <LotRow
+          key={row.habitId}
+          row={row}
+          habit={habitsById[row.habitId]}
+          getCanBuild={getCanBuild}
+          onBuild={onBuild}
+          onOpenSheet={onOpenSheet}
+          tapToBuild={tapToBuild}
+          theme={theme}
+          towerTheme={towerTheme}
+          tileSize={tileSize}
+          skyColors={skyColors}
+        />
+      ))}
+      {isEmpty ? <View style={styles.emptyCenter}>{addHabitBlock}</View> : addHabitBlock}
     </ScrollView>
   );
 }
@@ -180,6 +194,10 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: LIST_PADDING, paddingTop: 16 },
+  // Centers the empty-state text + add-habit button in the available space
+  // below the sky's sun icon, instead of both sitting right at the top of
+  // the scroll area where they collided with it.
+  emptyCenter: { flex: 1, justifyContent: 'center' },
   row: { marginBottom: 20 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   dot: { width: 14, height: 14, borderRadius: 4, marginRight: 10 },
@@ -194,7 +212,10 @@ const styles = StyleSheet.create({
   pillLabel: { fontFamily: fonts.semiBold, fontSize: 13 },
   addAnotherDay: { fontFamily: fonts.semiBold, fontSize: 13, marginTop: 10 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 16 },
-  empty: { fontSize: 14, textAlign: 'center', marginTop: 40 },
+  // marginTop was 40 before — redundant now that emptyCenter vertically
+  // centers this block itself, and that fixed value was part of what
+  // collided with the sun icon.
+  empty: { fontSize: 14, textAlign: 'center', marginBottom: 8 },
   // Board 113: dashed border, own translucent backing fill so it stays
   // legible over any sky kind behind it, 12 gap down to the legend card.
   addHabitBtn: {

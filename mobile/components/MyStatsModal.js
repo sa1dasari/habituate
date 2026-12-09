@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import ViewShot from 'react-native-view-shot';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import AvatarImage from './AvatarImage';
 import FlameIcon from './FlameIcon';
 import Toast from './Toast';
@@ -63,18 +65,27 @@ export default function MyStatsModal({ visible, onClose }) {
     if (!stats) return;
     const firstName = (user?.displayName || '').split(' ')[0];
     try {
-      // Capture as base64 rather than a bare file:// path: RN's Share module
-      // resolves `url` through each platform's native share sheet, and a
-      // file:// path is not resolvable there on Android without a
-      // FileProvider; a data: URI works on both iOS and Android.
-      // capture() reads its format/result from the <ViewShot options={...}>
-      // prop below (png/base64), not from an argument passed here.
+      // A data: URI through RN's own Share module (the old approach here)
+      // isn't a real file — Android's share sheet needs an actual
+      // content-resolvable file with a real extension/MIME type, same bug
+      // class already fixed in ShareSheet.js ("Application not found" on
+      // this exact pattern). capture() reads its format/result from the
+      // <ViewShot options={...}> prop below (png/base64), not an argument
+      // passed here. expo-sharing only attaches one file, not a file plus a
+      // separate caption, so the text message only applies to the
+      // image-less fallback path below.
       const base64 = await shareCardRef.current?.capture?.();
       if (base64) {
-        await Share.share(
-          { url: `data:image/png;base64,${base64}`, message: buildShareMessage(stats, firstName) },
-          { dialogTitle: 'Share my stats' }
-        );
+        const file = new File(Paths.cache, `habituate-stats-${Date.now()}.png`);
+        if (file.exists) file.delete();
+        file.create();
+        file.write(base64, { encoding: 'base64' });
+
+        const canShare = await Sharing.isAvailableAsync();
+        if (!canShare) {
+          throw new Error('Sharing is not available on this device.');
+        }
+        await Sharing.shareAsync(file.uri, { mimeType: 'image/png', dialogTitle: 'Share my stats' });
         return;
       }
       await Share.share({ message: buildShareMessage(stats, firstName) });

@@ -44,6 +44,7 @@ import { scrollToTop } from './utils/scrollToTopRegistry';
 import { navigateToTab, navigationRef } from './utils/navigationRef';
 import { COMMUNITY_ENABLED } from './constants/featureFlags';
 import {
+  AgeGateScreen,
   ChooseUsernameScreen,
   CommunityScreen,
   LoginScreen,
@@ -345,6 +346,8 @@ function AppGate() {
   const [showSignup, setShowSignup] = useState(false);
   // undefined = not checked yet, null = checked and missing, string = set
   const [username, setUsername] = useState(undefined);
+  // undefined = not checked yet, then a real boolean once the profile loads
+  const [ageConfirmed, setAgeConfirmed] = useState(undefined);
 
   usePushToken(!!user);
 
@@ -379,6 +382,7 @@ function AppGate() {
   useEffect(() => {
     if (!user) {
       setUsername(undefined);
+      setAgeConfirmed(undefined);
       setProfileFetchFailed(false);
       return;
     }
@@ -387,7 +391,10 @@ function AppGate() {
     api
       .getUserProfile()
       .then((profile) => {
-        if (!cancelled) setUsername(profile?.username || null);
+        if (!cancelled) {
+          setUsername(profile?.username || null);
+          setAgeConfirmed(!!profile?.ageConfirmed);
+        }
       })
       .catch(() => {
         if (!cancelled) setProfileFetchFailed(true);
@@ -412,12 +419,21 @@ function AppGate() {
       : <LoginScreen onGoToSignup={() => setShowSignup(true)} />;
   }
 
-  if (username === undefined && !profileFetchFailed) {
+  if ((username === undefined || ageConfirmed === undefined) && !profileFetchFailed) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
+  }
+
+  // Board 116: every account, new or pre-existing, must pass the one-time
+  // 16+ check before reaching anything else — checked before the username
+  // gate below so an ineligible account is blocked before it's ever asked to
+  // pick one. Skipped when the profile fetch itself failed, same
+  // profileFetchFailed reasoning as the username gate.
+  if (!ageConfirmed && !profileFetchFailed) {
+    return <AgeGateScreen onDone={() => setAgeConfirmed(true)} />;
   }
 
   // Mandatory for every account going forward — existing accounts predate

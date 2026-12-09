@@ -1,9 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import StackHeader from '../components/StackHeader';
-import EditProfileModal from '../components/EditProfileModal';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useReplayTour } from '../hooks/useOnboardingTour';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
@@ -43,13 +42,12 @@ const ROWS = [
 export default function AccountSettingsScreen({ navigation }) {
   const { colors, typography } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
-  const [editVisible, setEditVisible] = useState(false);
   const replayTour = useReplayTour();
   const overlayInset = useTabBarOverlayInset();
 
   const handlePress = (key) => {
     if (key === 'personalInfo') {
-      setEditVisible(true);
+      navigation.navigate('PersonalInfo');
       return;
     }
     if (key === 'replayTour') {
@@ -84,8 +82,6 @@ export default function AccountSettingsScreen({ navigation }) {
           ))}
         </View>
       </ScrollView>
-
-      <EditProfileModal visible={editVisible} onClose={() => setEditVisible(false)} />
     </SafeAreaView>
   );
 }

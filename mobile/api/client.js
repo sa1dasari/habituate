@@ -281,6 +281,12 @@ export const api = {
   updateProfileVisibility: (profileVisibility) =>
     request('/api/users/me/visibility', { method: 'PATCH', body: JSON.stringify({ profileVisibility }) }),
 
+  // Board 116: the one-time 16+ check every account (new or pre-existing) must pass before
+  // reaching the rest of the app. { eligible: false } is a real result, not an error — the
+  // caller blocks the account outright rather than retrying.
+  submitAgeGate: (dateOfBirth) =>
+    request('/api/users/me/age-gate', { method: 'POST', body: JSON.stringify({ dateOfBirth }) }),
+
   // Friendship-gated server-side — throws a 403 for a non-friend. Powers the tappable
   // friend-profile viewer opened from a friend's name/avatar anywhere it appears.
   getFriendProfile: (userId) => request(`/api/users/${userId}/profile`),

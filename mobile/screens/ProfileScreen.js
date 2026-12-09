@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AvatarImage from '../components/AvatarImage';
-import EditProfileModal from '../components/EditProfileModal';
 import MyStatsModal from '../components/MyStatsModal';
 import PaywallSheet from '../components/PaywallSheet';
 import ShareSheet from '../components/ShareSheet';
@@ -130,7 +129,6 @@ export default function ProfileScreen() {
     });
   }, [plan, showToast]);
 
-  const [editVisible, setEditVisible] = useState(false);
   const [myStatsVisible, setMyStatsVisible] = useState(false);
   const [friendsVisible, setFriendsVisible] = useState(false);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
@@ -241,7 +239,7 @@ export default function ProfileScreen() {
           <Text style={styles.title}>Profile</Text>
           <Pressable
             style={styles.editBtn}
-            onPress={() => setEditVisible(true)}
+            onPress={() => navigation.navigate('PersonalInfo')}
             accessibilityRole="button"
             accessibilityLabel="Edit profile"
           >
@@ -447,7 +445,6 @@ export default function ProfileScreen() {
         </Pressable>
       </ScrollView>
 
-      <EditProfileModal visible={editVisible} onClose={() => setEditVisible(false)} />
       <MyStatsModal visible={myStatsVisible} onClose={() => setMyStatsVisible(false)} />
       <ShareSheet visible={shareSheetVisible} onClose={() => setShareSheetVisible(false)} habit={null} />
       <PaywallSheet

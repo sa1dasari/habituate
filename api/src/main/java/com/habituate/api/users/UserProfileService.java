@@ -110,7 +110,7 @@ public class UserProfileService {
     public UserProfileResponse getProfile(String userId) {
         return userRepository.findById(userId)
                 .map(this::toResponse)
-                .orElse(new UserProfileResponse(null, null, null, null, null, null, User.VISIBILITY_PRIVATE));
+                .orElse(new UserProfileResponse(null, null, null, false, null, User.VISIBILITY_PRIVATE));
     }
 
     public boolean isUsernameAvailable(String username) {
@@ -233,23 +233,52 @@ public class UserProfileService {
         return USERNAME_PATTERN.matcher(normalized).matches() ? normalized : null;
     }
 
+    private static final int MIN_AGE_YEARS = 16;
+
     /** The client always sends its current value for every field on save — not a sparse/partial patch. */
     @Transactional
     public UserProfileResponse updateProfile(String userId, UpdateUserProfileRequest request) {
         User user = userRepository.findById(userId).orElseGet(() -> new User(userId, null));
-        user.setDateOfBirth(parseDateOfBirth(request.dateOfBirth()));
-        user.setPhoneNumber(blankToNull(request.phoneNumber()));
-        user.setAddress(blankToNull(request.address()));
-        user.setGender(blankToNull(request.gender()));
+        user.setPronouns(blankToNull(request.pronouns()));
+        user.setBio(blankToNull(request.bio()));
         user.setUpdatedAt(Instant.now());
         userRepository.save(user);
 
         return toResponse(user);
     }
 
+    /**
+     * One-time 16+ check (board 116) — every account, new or pre-existing, must pass this once
+     * before reaching the rest of the app (App.js's age-gate screen). A passing result stores
+     * the date and marks the gate complete; a failing one stores nothing and the account stays
+     * permanently blocked at this gate (owner decision: block outright, not a soft warning).
+     * Idempotent re-submission once already passed is harmless — just overwrites the same date
+     * with itself and leaves ageGateCompletedAt as its original value... actually re-sets it to
+     * now, which is fine since nothing depends on the exact original timestamp, only on whether
+     * it's set at all.
+     */
+    @Transactional
+    public AgeGateResponse submitAgeGate(String userId, AgeGateRequest request) {
+        LocalDate date = parseDateOfBirth(request.dateOfBirth());
+        if (date == null) {
+            throw new IllegalArgumentException("Date of birth is required");
+        }
+        boolean eligible = !date.isAfter(LocalDate.now().minusYears(MIN_AGE_YEARS));
+        if (!eligible) {
+            return new AgeGateResponse(false);
+        }
+
+        User user = userRepository.findById(userId).orElseGet(() -> new User(userId, null));
+        user.setDateOfBirth(date);
+        user.setAgeGateCompletedAt(Instant.now());
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+        return new AgeGateResponse(true);
+    }
+
     private UserProfileResponse toResponse(User user) {
-        return new UserProfileResponse(user.getTimezone(), user.getDateOfBirth(), user.getPhoneNumber(),
-                user.getAddress(), user.getGender(), user.getUsername(), user.getProfileVisibility());
+        return new UserProfileResponse(user.getTimezone(), user.getPronouns(), user.getBio(),
+                user.getAgeGateCompletedAt() != null, user.getUsername(), user.getProfileVisibility());
     }
 
     /** Account Settings → Privacy's public/private toggle — see FriendProfileService for how

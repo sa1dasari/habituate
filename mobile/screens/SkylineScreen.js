@@ -31,6 +31,7 @@ import PaywallSheet from '../components/PaywallSheet';
 import { useEntitlement } from '../hooks/useEntitlement';
 import { countByCap, isAtCap } from '../utils/entitlements';
 import FirstRunEmptyState from '../components/FirstRunEmptyState';
+import LoadFailedCard from '../components/LoadFailedCard';
 import FirstHoldHint from '../components/FirstHoldHint';
 import TopOutNoticeSheet from '../components/TopOutNoticeSheet';
 import { useTopOutNotices } from '../hooks/useTopOutNotices';
@@ -43,7 +44,7 @@ import { buildCategoryTowerColors, fonts, skyGradients, skylineTowerTheme, skyli
 import { buildScene } from '../utils/skylineScene';
 import { buildLots } from '../utils/lots';
 import { toSceneHabit, toLotHabit } from '../utils/skylineAdapter';
-import { skyKind } from '../utils/sky';
+import { skyKind, skyTextColors } from '../utils/sky';
 import { effectiveMonthlyTarget, effectiveWeeklyTarget, hasDailyTarget, isCountMode, isDueToday } from '../utils/cadence';
 import { useSkylineView } from '../hooks/useSkylineView';
 import SkylineView from '../components/SkylineView';
@@ -529,15 +530,34 @@ export default function SkylineScreen({ navigation }) {
   // foundation" and read it as their data having vanished.
   const isEmpty = !loading && !habitsError && habits.length === 0;
 
-  // A failed load has no visual state of its own (falling through to the
-  // normal, just-empty-of-towers skyline above rather than the misleading
-  // first-run card) — the toast is the only signal a returning user gets
-  // that something didn't load, so they don't read a bare sky as "I guess I
-  // have no habits." Keyed on the message so a second distinct failure
-  // re-toasts, but a repeat of the same one (e.g. useHabits.js's periodic
-  // retry-less refresh) doesn't spam it every render.
+  // Board 117 (owner-approved via design-review, 2026-12-08): a failed load
+  // with genuinely nothing to show now gets its own "Couldn't load your
+  // skyline" card with a real Try again action, instead of silently falling
+  // through to the normal empty-of-towers view — which, for a brand-new
+  // account whose very first load failed, looked like a broken blank
+  // screen (a single dashed tile, an empty bottom sheet, no copy at all).
+  // Still falls through to the normal populated view when habits.length > 0
+  // (stale cached data) — a returning user who opened the app offline
+  // shouldn't see their skyline replaced by an error card when there's
+  // perfectly good data already on screen.
+  const loadFailed = !loading && !!habitsError && habits.length === 0;
+  const [retrying, setRetrying] = useState(false);
+  const handleRetryLoad = useCallback(async () => {
+    setRetrying(true);
+    try {
+      await refreshHabits();
+    } finally {
+      setRetrying(false);
+    }
+  }, [refreshHabits]);
+
+  // Keyed on the message so a second distinct failure re-toasts, but a
+  // repeat of the same one (e.g. useHabits.js's periodic retry-less
+  // refresh) doesn't spam it every render. The load-failed card itself is
+  // the primary signal now (board 117); this toast still fires for the
+  // stale-data case above, where there's no card to show it instead.
   useEffect(() => {
-    if (habitsError) showToast(habitsError, 'error');
+    if (habitsError && habits.length > 0) showToast(habitsError, 'error');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [habitsError]);
 
@@ -607,15 +627,14 @@ export default function SkylineScreen({ navigation }) {
             {/* Boards 01/16: two lines on Daily (date, then the built count),
                 one line (date only) on Weekly & monthly. */}
             <Text style={[styles.subtitle, { color: HEADER_TEXT_COLOR }]} numberOfLines={1}>
-              {isEmpty ? 'Your skyline starts here' : formatHeaderDate(today)}
+              {loadFailed ? 'Not loaded yet' : isEmpty ? 'Your skyline starts here' : formatHeaderDate(today)}
             </Text>
-            {view === 'daily' && !isEmpty && (
+            {view === 'daily' && !isEmpty && !loadFailed && (
               <Text style={[styles.subtitleLine2, { color: HEADER_TEXT_COLOR }]} numberOfLines={1}>
                 {dueTodayCount.done} of {dueTodayCount.total} built today
               </Text>
             )}
           </View>
-          {!isEmpty && (
           <Pressable
             style={styles.iconBtn}
             accessibilityRole="button"
@@ -625,7 +644,6 @@ export default function SkylineScreen({ navigation }) {
           >
             <MaterialCommunityIcons name="archive-outline" size={20} color={HEADER_TITLE_COLOR} />
           </Pressable>
-          )}
           {COACH_ENABLED && (
           <Pressable
             style={styles.iconBtn}
@@ -653,7 +671,6 @@ export default function SkylineScreen({ navigation }) {
           </Pressable>
         </View>
 
-        {!isEmpty && (
         <View style={styles.viewSwitch}>
           <Pressable
             testID="skyline-view-daily"
@@ -692,7 +709,6 @@ export default function SkylineScreen({ navigation }) {
             )}
           </Pressable>
         </View>
-        )}
         </View>
 
         {loading && habits.length === 0 ? (
@@ -703,8 +719,10 @@ export default function SkylineScreen({ navigation }) {
           // entire skyline on every single floor build, flashing blank each
           // time.
           <Text style={[styles.loading, { color: HEADER_TEXT_COLOR }]}>Loading your skyline…</Text>
+        ) : loadFailed ? (
+          <LoadFailedCard theme={ui} mode={effectiveMode} retrying={retrying} onRetry={handleRetryLoad} testID="skyline-load-failed" />
         ) : isEmpty ? (
-          <FirstRunEmptyState onLayFoundation={() => setAddHabitVisible('daily')} theme={ui} />
+          <FirstRunEmptyState onLayFoundation={() => setAddHabitVisible('daily')} theme={ui} skyColors={skyTextColors(currentSkyKind, effectiveMode)} />
         ) : (
           // Both tabs stay mounted at once, toggled with `display` instead
           // of a `view === 'lots' ? A : B` ternary — the ternary used to

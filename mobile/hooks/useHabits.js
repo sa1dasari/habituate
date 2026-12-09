@@ -168,6 +168,9 @@ export function HabitsProvider({ children }) {
   // that without needing to serialize refreshes.
   const refreshSeq = useRef(0);
 
+  // Returns whether this refresh actually succeeded — most callers ignore
+  // it (refresh() already reports failure via `error` state), but the
+  // initial-mount effect below needs it to decide whether to retry once.
   const refresh = useCallback(async () => {
     const seq = ++refreshSeq.current;
     try {
@@ -178,7 +181,7 @@ export function HabitsProvider({ children }) {
         api.getShields().catch(() => ({ available: 0 })),
       ]);
       const enrichedHabits = await Promise.all((active || []).map(hydrate));
-      if (seq !== refreshSeq.current) return; // a newer refresh already landed — don't overwrite it with this stale one
+      if (seq !== refreshSeq.current) return true; // a newer refresh already landed — don't overwrite it with this stale one
       setHabits(enrichedHabits);
       setArchivedHabits(archived || []);
       setShieldsAvailable(shields?.available || 0);
@@ -186,16 +189,41 @@ export function HabitsProvider({ children }) {
       // Home-screen widgets (SKILLS.md Phase 7) read a cached snapshot, not a
       // live API call — keep it current every time the real list refreshes.
       syncHabitSnapshot(enrichedHabits).catch(() => {});
+      return true;
     } catch (err) {
-      if (seq !== refreshSeq.current) return;
+      if (seq !== refreshSeq.current) return true;
       setError(err instanceof Error ? err.message : 'Could not load habits');
+      return false;
     } finally {
       if (seq === refreshSeq.current) setLoading(false);
     }
   }, []);
 
+  // The very first load, right after HabitsProvider mounts, has no retry at
+  // all — a single transient failure here (a cold backend instance waking
+  // up, a token-refresh race right after a brand-new signup, a momentary
+  // network blip) permanently sets `error` with nothing to clear it short of
+  // the user doing something that happens to re-trigger refresh(). For a
+  // genuinely new account with zero habits, that silently falls through to
+  // the populated-but-empty branch instead of the real first-run state
+  // (SkylineScreen.js's isEmpty requires !error), which reads as a broken
+  // screen rather than a load failure. One retry after a short delay, only
+  // for this initial mount, covers most of what's actually transient here
+  // without masking a real, persistent failure.
   useEffect(() => {
-    refresh();
+    let cancelled = false;
+    let retryTimer = null;
+    refresh().then((ok) => {
+      if (cancelled || ok) return;
+      retryTimer = setTimeout(() => {
+        if (!cancelled) refresh();
+      }, 1500);
+    });
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh]);
 
   // Per-habit counterpart to refreshSeq above — addCheckIn deliberately

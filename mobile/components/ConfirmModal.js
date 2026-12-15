@@ -38,7 +38,13 @@ export default function ConfirmModal({ request, onRespond }) {
 
   return (
     <Modal visible={!!request} transparent animationType="fade" onRequestClose={() => onRespond(false)}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* 'height', not the usual 'undefined', on Android — this is a
+          transparent custom Modal (its own translucent Window), not a
+          presentationStyle="pageSheet" one. Android's native adjustResize
+          only auto-shrinks a pageSheet/opaque Dialog's window; a transparent
+          one needs KeyboardAvoidingView to do the work explicitly, same as
+          iOS — confirmed on-device, 'undefined' silently did nothing here. */}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <Pressable style={styles.backdrop} onPress={() => onRespond(false)}>
         <Pressable style={styles.card} onPress={() => {}}>
           {request?.destructive ? (

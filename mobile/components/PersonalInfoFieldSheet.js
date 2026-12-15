@@ -73,7 +73,10 @@ export default function PersonalInfoFieldSheet({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleRequestClose}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* 'height' on Android, not 'undefined' — this is a transparent custom
+          Modal, which Android doesn't auto-resize the way it does an opaque/
+          pageSheet one; confirmed on-device. See ConfirmModal.js's comment. */}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <Pressable style={styles.backdrop} onPress={handleRequestClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <View style={styles.handle} />

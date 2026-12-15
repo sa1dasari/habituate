@@ -70,7 +70,10 @@ export default function SetPasswordFieldSheet({ visible, onClose, onSave, defaul
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleRequestClose}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* 'height' on Android, not 'undefined' — transparent custom Modal,
+          not auto-resized by Android the way an opaque/pageSheet one is;
+          confirmed on-device. See ConfirmModal.js's comment. */}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <Pressable style={styles.backdrop} onPress={handleRequestClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <View style={styles.handle} />

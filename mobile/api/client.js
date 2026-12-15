@@ -347,6 +347,7 @@ export const api = {
     request('/api/feedback', { method: 'POST', body: JSON.stringify(feedback) }),
 
   deleteAccount: () => request('/api/users/me', { method: 'DELETE' }),
+  resetAccount: () => request('/api/users/me/reset', { method: 'POST' }),
 };
 
 export default api;

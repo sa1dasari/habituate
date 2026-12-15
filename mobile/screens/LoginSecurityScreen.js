@@ -41,6 +41,8 @@ export default function LoginSecurityScreen({ navigation }) {
     sendPasswordReset,
     deleteAccount,
     deletingAccount,
+    resetAccount,
+    resettingAccount,
     signOut,
   } = useAuth();
 
@@ -94,6 +96,7 @@ export default function LoginSecurityScreen({ navigation }) {
       title: 'Delete account?',
       message: "This permanently deletes your account and everything in it — habits, check-ins, goals, and shared groups or challenges you created. This can't be undone.",
       confirmLabel: 'Delete',
+      confirmPhrase: 'DELETE',
       destructive: true,
     });
     if (!ok) return;
@@ -102,6 +105,24 @@ export default function LoginSecurityScreen({ navigation }) {
       await signOut();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Couldn't delete account — something went wrong.", 'error');
+    }
+  };
+
+  const handleResetAccount = async () => {
+    const ok = await confirm({
+      title: 'Reset everything?',
+      message:
+        "This permanently erases every habit, check-in, streak, goal, friend, and shared group or challenge you're part of, and clears your username (it becomes free for anyone else to take), pronouns, and bio. Your sign-in, purchases, and age check stay as they are. This can't be undone.",
+      confirmLabel: 'Reset',
+      confirmPhrase: 'RESET',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await resetAccount();
+      await signOut();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Couldn't reset — something went wrong.", 'error');
     }
   };
 
@@ -161,6 +182,21 @@ export default function LoginSecurityScreen({ navigation }) {
         ) : null}
 
         <Text style={styles.sectionTitle}>Danger zone</Text>
+        <Pressable
+          style={[styles.deleteButton, styles.resetButtonSpacing, resettingAccount && styles.deleteButtonDisabled]}
+          onPress={handleResetAccount}
+          disabled={resettingAccount}
+          testID="login-security-reset-account"
+        >
+          {resettingAccount ? (
+            <ActivityIndicator color={colors.atRisk} />
+          ) : (
+            <>
+              <MaterialCommunityIcons name="restore" size={16} color={colors.atRisk} />
+              <Text style={styles.deleteButtonText}>Reset everything</Text>
+            </>
+          )}
+        </Pressable>
         <Pressable
           style={[styles.deleteButton, deletingAccount && styles.deleteButtonDisabled]}
           onPress={handleDeleteAccount}
@@ -235,6 +271,7 @@ function makeStyles(colors, typography) {
       ...shadow,
     },
     secondaryButtonText: { fontFamily: fonts.bold, fontSize: 13, color: colors.textSecondary },
+    resetButtonSpacing: { marginBottom: spacing.sm },
     deleteButton: {
       flexDirection: 'row',
       alignItems: 'center',

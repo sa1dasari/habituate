@@ -55,6 +55,11 @@ public class UserProfileController {
         userProfileService.deleteAccount(userId(req));
     }
 
+    @PostMapping("/me/reset")
+    public UserProfileResponse resetAccount(HttpServletRequest req) {
+        return userProfileService.resetAccount(userId(req));
+    }
+
     @GetMapping("/username/available")
     public UsernameAvailabilityResponse checkUsernameAvailable(@RequestParam("value") String value) {
         return new UsernameAvailabilityResponse(userProfileService.isUsernameAvailable(value));

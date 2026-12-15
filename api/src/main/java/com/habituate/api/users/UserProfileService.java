@@ -316,6 +316,22 @@ public class UserProfileService {
      */
     @Transactional
     public void deleteAccount(String userId) {
+        deleteOwnedData(userId);
+        userRepository.deleteById(userId);
+        deleteFirebaseUserQuietly(userId);
+    }
+
+    /**
+     * Wipes every habit/check-in/social/activity row this user owns — shared by
+     * deleteAccount (which then also deletes the row + Firebase user) and
+     * resetAccount (which keeps the row, just blanks it). The leading block
+     * (other users' cheers/dismissals pointing at *this* user's check-ins) and
+     * the later deleteByUserId calls (this user's own cheers/dismissals on
+     * *others'* check-ins) are two different directions and both needed — the
+     * empty-list guard matters too, since deleteByCheckInIdIn with an empty
+     * list generates an invalid `IN ()` on Postgres.
+     */
+    private void deleteOwnedData(String userId) {
         List<Long> ownCheckInIds = checkInRepository.findByUserId(userId).stream()
                 .map(CheckIn::getId)
                 .toList();
@@ -352,10 +368,34 @@ public class UserProfileService {
         challengeParticipantRepository.deleteByUserId(userId);
 
         friendshipRepository.deleteByRequesterIdOrRecipientId(userId, userId);
+    }
 
-        userRepository.deleteById(userId);
+    /**
+     * The "Reset everything" danger-zone action (owner decision, 2026-12-15):
+     * wipes every habit/social row like deleteAccount, but keeps the account
+     * itself — blanks username/pronouns/bio and resets visibility to private
+     * instead of deleting the row, so the app's existing username-setup gate
+     * re-triggers naturally on next sign-in (no new onboarding logic needed).
+     * Deliberately leaves dateOfBirth/ageGateCompletedAt alone (identity facts,
+     * not habit data — re-submitting a wrong birthdate permanently blocks the
+     * gate with no soft retry, so clearing it is a strictly worse outcome than
+     * leaving it) and lifetimePurchased alone (a paying customer must not lose
+     * their entitlement — RevenueCat won't re-deliver the grant since no new
+     * purchase event fires).
+     */
+    @Transactional
+    public UserProfileResponse resetAccount(String userId) {
+        deleteOwnedData(userId);
 
-        deleteFirebaseUserQuietly(userId);
+        User user = userRepository.findById(userId).orElseGet(() -> new User(userId, null));
+        user.setUsername(null);
+        user.setPronouns(null);
+        user.setBio(null);
+        user.setProfileVisibility(User.VISIBILITY_PRIVATE);
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+
+        return toResponse(user);
     }
 
     private void deleteFirebaseUserQuietly(String userId) {

@@ -1,12 +1,18 @@
 package com.habituate.api.users;
 
+import com.habituate.api.checkins.CheckIn;
+import com.habituate.api.checkins.CheckInRepository;
 import com.habituate.api.groups.Friendship;
 import com.habituate.api.groups.FriendshipRepository;
+import com.habituate.api.habits.Habit;
+import com.habituate.api.habits.HabitRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +30,12 @@ class UserProfileServiceTest {
 
     @Autowired
     private FriendshipRepository friendshipRepository;
+
+    @Autowired
+    private HabitRepository habitRepository;
+
+    @Autowired
+    private CheckInRepository checkInRepository;
 
     private String userId;
     private final List<String> extraUserIdsToClean = new ArrayList<>();
@@ -86,6 +98,43 @@ class UserProfileServiceTest {
         assertThat(updated.timezone()).isEqualTo("America/New_York");
     }
 
+    @Test
+    void resetAccount_wipesHabitDataButKeepsAccount() {
+        userId = "profile-test-user-reset-1";
+        userProfileService.setUsername(userId, "reset_me_please");
+        userProfileService.updateProfile(userId, new UpdateUserProfileRequest("they/them", "Bio before reset"));
+        Habit habit = habitRepository.save(new Habit(userId, "Drink water", "Health", "DAILY", 1));
+        checkInRepository.save(new CheckIn(habit.getId(), userId, Instant.now(), 1, "manual"));
+
+        UserProfileResponse reset = userProfileService.resetAccount(userId);
+
+        assertThat(reset.username()).isNull();
+        assertThat(reset.pronouns()).isNull();
+        assertThat(reset.bio()).isNull();
+        assertThat(reset.profileVisibility()).isEqualTo(User.VISIBILITY_PRIVATE);
+        assertThat(habitRepository.findByUserIdOrderByCreatedAtDesc(userId)).isEmpty();
+        assertThat(checkInRepository.findByUserId(userId)).isEmpty();
+        // The account itself survives — a second getProfile call still finds the row,
+        // not the "no row at all" defaults a deleted account would return.
+        assertThat(userRepository.findById(userId)).isPresent();
+    }
+
+    @Test
+    void resetAccount_preservesAgeGateAndLifetimePurchased() {
+        userId = "profile-test-user-reset-2";
+        User user = new User(userId, null);
+        user.setDateOfBirth(LocalDate.of(1990, 1, 1));
+        user.setAgeGateCompletedAt(Instant.now());
+        user.setLifetimePurchased(true);
+        userRepository.save(user);
+
+        userProfileService.resetAccount(userId);
+
+        User reloaded = userRepository.findById(userId).orElseThrow();
+        assertThat(reloaded.getDateOfBirth()).isEqualTo(LocalDate.of(1990, 1, 1));
+        assertThat(reloaded.getAgeGateCompletedAt()).isNotNull();
+        assertThat(reloaded.isLifetimePurchased()).isTrue();
+    }
 
     @Test
     void setUsername_normalizesToLowercaseAndPersists() {

@@ -73,6 +73,7 @@ export function AuthProvider({ children }) {
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [linking, setLinking] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [resettingAccount, setResettingAccount] = useState(false);
   const [biometricLoading, setBiometricLoading] = useState(false);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricLabel, setBiometricLabel] = useState('Fingerprint');
@@ -327,6 +328,22 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  /**
+   * "Reset everything" (Danger zone) — wipes all habit/social data and blanks
+   * the profile, but keeps the account and sign-in itself. The screen signs
+   * out right after this resolves (same as deleteAccount's own call site) so
+   * every provider remounts fresh on next sign-in rather than needing each
+   * one's own manual refetch.
+   */
+  const resetAccount = useCallback(async () => {
+    setResettingAccount(true);
+    try {
+      await api.resetAccount();
+    } finally {
+      setResettingAccount(false);
+    }
+  }, []);
+
   const signInWithBiometrics = useCallback(async () => {
     setError(null);
     setBiometricLoading(true);
@@ -374,6 +391,8 @@ export function AuthProvider({ children }) {
       linking,
       deleteAccount,
       deletingAccount,
+      resetAccount,
+      resettingAccount,
       signInWithBiometrics,
       biometricLoading,
       biometricAvailable,

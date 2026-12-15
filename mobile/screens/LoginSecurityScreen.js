@@ -182,6 +182,7 @@ export default function LoginSecurityScreen({ navigation }) {
         visible={setPasswordVisible}
         onClose={() => setSetPasswordVisible(false)}
         onSave={(email, password) => linkPassword(email, password)}
+        defaultEmail={user?.email || ''}
       />
     </SafeAreaView>
   );

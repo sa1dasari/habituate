@@ -16,25 +16,29 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * has no password linked yet (a Google/Facebook/Apple-only sign-in) — once
  * linked, LoginSecurityScreen's row just shows "Linked" with no action.
  */
-export default function SetPasswordFieldSheet({ visible, onClose, onSave }) {
+export default function SetPasswordFieldSheet({ visible, onClose, onSave, defaultEmail }) {
   const { colors, typography } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { request, confirm, respond } = useConfirm();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(defaultEmail || '');
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (visible) {
-      setEmail('');
+      setEmail(defaultEmail || '');
       setPassword('');
       setError('');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  const dirty = email.length > 0 || password.length > 0;
+  // Still counts as "dirty" (needs the discard-changes prompt on close) only
+  // once the user has actually typed a password — a prefilled, untouched
+  // email alone isn't a real edit worth confirming before discarding.
+  const dirty = password.length > 0 || email !== (defaultEmail || '');
   const canSave = EMAIL_PATTERN.test(email.trim()) && password.length >= 6;
 
   const handleRequestClose = async () => {

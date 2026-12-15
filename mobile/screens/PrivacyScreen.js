@@ -12,8 +12,10 @@ import { buildExportData, shareExport, toCsv, toJson } from '../utils/dataExport
 import api from '../api/client';
 import { fonts, radii, shadow, spacing } from '../theme';
 
-// TODO: replace with the real hosted privacy policy URL before store submission.
-const PRIVACY_POLICY_URL = 'https://habituate.app/privacy';
+// Hosted on GitHub Pages (docs/privacy.html on main) — habituate.app itself
+// was never a registered/live domain, so the old URL here 404'd. Swap this
+// to a real habituate.app URL if that domain is ever actually stood up.
+const PRIVACY_POLICY_URL = 'https://sa1dasari.github.io/habituate/privacy.html';
 
 export default function PrivacyScreen({ navigation }) {
   const { colors, typography } = useAppTheme();

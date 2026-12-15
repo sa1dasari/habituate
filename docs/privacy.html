@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habituate — Privacy Policy</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #FAFAF9;
+    --ink: #1A1D23;
+    --muted: #5B6472;
+    --line: #E3E6EA;
+    --accent: #9A5B12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171C;
+      --ink: #EDEFF2;
+      --muted: #9AA3B0;
+      --line: #2A2F38;
+      --accent: #E0A860;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 56px 24px 96px; }
+  h1 { font-size: 1.9rem; margin: 0 0 6px; }
+  .updated { color: var(--muted); font-size: 0.9rem; margin: 0 0 40px; }
+  h2 {
+    font-size: 1.1rem;
+    margin: 40px 0 10px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  h2:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+  p, li { color: var(--ink); font-size: 1rem; }
+  p.lead { color: var(--muted); }
+  ul { padding-left: 1.2em; }
+  li { margin-bottom: 8px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 4px;
+    font-size: 0.92rem;
+  }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 8px 10px 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  th { color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.02em; }
+  a { color: var(--accent); }
+  .contact {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Habituate — Privacy Policy</h1>
+  <p class="updated">Last updated: December 15, 2026</p>
+
+  <p class="lead">Habituate is a habit-tracking app developed and operated by an independent developer ("we", "us"). This policy covers what Habituate collects, why, and who it's shared with. It applies to the app and this website.</p>
+
+  <h2>Who can use Habituate</h2>
+  <p>Habituate is not directed at children. Every account must pass a one-time age check confirming the user is at least 16 years old before using the app. Accounts that don't meet this are blocked from entering the app.</p>
+
+  <h2>What we collect</h2>
+  <table>
+    <tr><th>Data</th><th>Why</th></tr>
+    <tr><td>Email address, name, profile photo</td><td>Account creation and sign-in, via Firebase Authentication (email/password, Google, Facebook, or Apple sign-in)</td></tr>
+    <tr><td>Date of birth</td><td>One-time age verification only. We don't display it back to you — only whether the check passed.</td></tr>
+    <tr><td>Username, pronouns, bio, timezone, profile visibility setting</td><td>Your profile, and (if set to public) what friends can see</td></tr>
+    <tr><td>Habits, check-ins, streaks, Shield Days, notes</td><td>The core of the app — this is your tracked data</td></tr>
+    <tr><td>Approximate location (optional)</td><td>Shown the sky/weather matching your real conditions. Never precise, never shared with us or anyone else — see below.</td></tr>
+    <tr><td>Device push token</td><td>Delivering reminder and activity notifications</td></tr>
+    <tr><td>Photos you upload</td><td>Profile picture, or an attachment to a bug/feedback report</td></tr>
+    <tr><td>Purchase and subscription status</td><td>Unlocking paid features you've bought</td></tr>
+    <tr><td>Crash and error diagnostics</td><td>Fixing bugs</td></tr>
+  </table>
+
+  <h2>How approximate location actually works</h2>
+  <p>If you allow it, Habituate asks your device for a coarse, approximate location — never precise GPS coordinates. That location is sent directly from your device to a weather lookup service (Open-Meteo) to get the current conditions for your skyline's sky. It is never sent to or stored on our own servers, never shared with any other party, and never used for advertising or tracking. If you don't allow it, the sky simply follows the time of day instead.</p>
+
+  <h2>Who we share data with</h2>
+  <ul>
+    <li><strong>Firebase (Google)</strong> — authentication, and storage for photos you upload.</li>
+    <li><strong>Our backend</strong> — hosted on Railway, stores your habit, check-in, and profile data.</li>
+    <li><strong>Open-Meteo</strong> — receives your approximate location only if you enable weather, directly from your device, as described above.</li>
+    <li><strong>Expo</strong> — delivers push notifications to your device.</li>
+    <li><strong>RevenueCat and Google Play Billing</strong> — processes purchases and reports your subscription/purchase status back to us so we can unlock what you paid for.</li>
+    <li><strong>Sentry</strong> — receives crash and error diagnostics to help us fix bugs.</li>
+    <li><strong>Anthropic</strong> — if you use the in-app "Ask Habituate" coach, your question and your own check-in statistics are sent to Anthropic's API to generate a response. This never happens unless you actively use that feature.</li>
+    <li><strong>Other Habituate users</strong> — only what your privacy setting allows (profile visibility is private by default), and only for users you've connected with as friends.</li>
+  </ul>
+  <p>We do not sell your data, and we do not use third-party advertising or ad-tracking networks.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>Location access can be turned on or off at any time in your device's app settings, or from Habituate's own Sky and weather settings screen.</li>
+    <li>Your profile visibility (public or private to friends) is yours to set at any time.</li>
+    <li>You can permanently delete your account and all associated data from within the app. This removes your habits, check-ins, profile, and any shared group/challenge data tied to your account.</li>
+  </ul>
+
+  <h2>Data retention</h2>
+  <p>We keep your data for as long as your account is active. If you delete your account, your data is removed from our systems; some information may briefly persist in backups or with our service providers until it is naturally purged on their own schedules.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>If this policy changes in a meaningful way, we'll update the date at the top of this page.</p>
+
+  <div class="contact">
+    <strong>Questions about this policy or your data?</strong><br>
+    Contact us at <a href="mailto:sawandasari2@gmail.com">sawandasari2@gmail.com</a>.
+  </div>
+
+</div>
+</body>
+</html>

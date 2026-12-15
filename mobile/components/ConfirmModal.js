@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { fonts, radii, shadowLg, spacing } from '../theme';
@@ -38,6 +38,7 @@ export default function ConfirmModal({ request, onRespond }) {
 
   return (
     <Modal visible={!!request} transparent animationType="fade" onRequestClose={() => onRespond(false)}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Pressable style={styles.backdrop} onPress={() => onRespond(false)}>
         <Pressable style={styles.card} onPress={() => {}}>
           {request?.destructive ? (
@@ -84,12 +85,14 @@ export default function ConfirmModal({ request, onRespond }) {
           </View>
         </Pressable>
       </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 function makeStyles(colors, typography) {
   return StyleSheet.create({
+    flex: { flex: 1 },
     backdrop: {
       flex: 1,
       backgroundColor: 'rgba(8, 10, 16, 0.5)',

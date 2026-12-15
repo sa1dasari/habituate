@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -163,7 +164,8 @@ export default function ReportBugScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Report a Bug / Suggestion" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]} keyboardShouldPersistTaps="handled">
         <View style={styles.typeRow}>
           {TYPES.map((option) => {
             const active = type === option.value;
@@ -267,6 +269,7 @@ export default function ReportBugScreen({ navigation }) {
           {submitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Send</Text>}
         </Pressable>
       </ScrollView>
+      </KeyboardAvoidingView>
       <Toast toast={toast} onHide={hideToast} />
     </SafeAreaView>
   );
@@ -275,6 +278,7 @@ export default function ReportBugScreen({ navigation }) {
 function makeStyles(colors, typography) {
   return StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: colors.background },
+    flex: { flex: 1 },
     container: { padding: spacing.lg, paddingBottom: spacing.xxl },
     typeRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
     typePill: {

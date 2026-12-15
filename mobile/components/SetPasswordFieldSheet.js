@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import ConfirmModal from './ConfirmModal';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useConfirm } from '../hooks/useConfirm';
@@ -70,6 +70,7 @@ export default function SetPasswordFieldSheet({ visible, onClose, onSave, defaul
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleRequestClose}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Pressable style={styles.backdrop} onPress={handleRequestClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <View style={styles.handle} />
@@ -118,6 +119,7 @@ export default function SetPasswordFieldSheet({ visible, onClose, onSave, defaul
           </Pressable>
         </Pressable>
       </Pressable>
+      </KeyboardAvoidingView>
       <ConfirmModal request={request} onRespond={respond} />
     </Modal>
   );
@@ -125,6 +127,7 @@ export default function SetPasswordFieldSheet({ visible, onClose, onSave, defaul
 
 function makeStyles(colors, typography) {
   return StyleSheet.create({
+    flex: { flex: 1 },
     backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8, 10, 16, 0.5)' },
     sheet: {
       backgroundColor: colors.surface,

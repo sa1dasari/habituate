@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -550,10 +550,12 @@ export default function TowerSheet({
         </View>
       </GestureDetector>
 
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={[styles.scroll, { paddingBottom: 32 + overlayInset }]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.titleRow}>
           <View style={[styles.colorChip, { backgroundColor: towerColor }]} />
@@ -902,6 +904,7 @@ export default function TowerSheet({
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <Toast toast={toast} onHide={hideToast} />
       <ConfirmModal request={request} onRespond={respond} />
@@ -976,6 +979,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
   },
   handleZone: { alignItems: 'center', paddingVertical: 10 },
+  flex: { flex: 1 },
   handle: { width: 40, height: 4, borderRadius: 2 },
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   titleRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },

@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -68,6 +70,19 @@ export default function PersonalInfoScreen({ navigation }) {
       return null;
     }
   }, []);
+
+  // Same live-status pattern as SkyWeatherSettingsScreen.js (not cached
+  // anywhere) — re-checked on every focus so coming back from that screen,
+  // or from the OS Settings app after granting/revoking there, stays current.
+  const [locationStatus, setLocationStatus] = useState(null);
+  useFocusEffect(
+    useCallback(() => {
+      Location.getForegroundPermissionsAsync()
+        .then(({ status: s }) => setLocationStatus(s))
+        .catch(() => setLocationStatus(Location.PermissionStatus.UNDETERMINED));
+    }, []),
+  );
+  const locationGranted = locationStatus === Location.PermissionStatus.GRANTED;
 
   const handlePickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -167,7 +182,13 @@ export default function PersonalInfoScreen({ navigation }) {
         <Text style={styles.sectionHelper}>Only you can see these.</Text>
         <View style={styles.card}>
           <Row label="Age check" value="Confirmed" onPress={() => setOpenSheet('age')} first />
-          <Row label="Time zone" value="Automatic" onPress={() => setOpenSheet('timezone')} last />
+          <Row label="Time zone" value="Automatic" onPress={() => setOpenSheet('timezone')} />
+          <Row
+            label="Location access"
+            value={locationGranted ? 'On' : 'Off'}
+            onPress={() => navigation.navigate('SkyWeatherSettings')}
+            last
+          />
         </View>
 
         <Text style={styles.sectionLabel}>ACCOUNT</Text>

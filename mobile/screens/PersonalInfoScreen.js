@@ -174,8 +174,8 @@ export default function PersonalInfoScreen({ navigation }) {
         <View style={styles.card}>
           <Row label="Display name" value={user?.displayName} onPress={() => setOpenSheet('name')} first />
           <Row label="Username" value={profile?.username ? `@${profile.username}` : null} onPress={() => setOpenSheet('username')} />
-          <Row label="Pronouns" value={profile?.pronouns} onPress={() => setOpenSheet('pronouns')} colors={colors} styles={styles} />
-          <Row label="Bio" value={profile?.bio} onPress={() => setOpenSheet('bio')} colors={colors} styles={styles} last />
+          <Row label="Pronouns" value={profile?.pronouns} onPress={() => setOpenSheet('pronouns')} />
+          <Row label="Bio" value={profile?.bio} onPress={() => setOpenSheet('bio')} last />
         </View>
 
         <Text style={styles.sectionLabel}>JUST FOR YOU</Text>
@@ -258,8 +258,16 @@ export default function PersonalInfoScreen({ navigation }) {
   );
 }
 
-/** Empty optional rows read "Add" in amber (board 116) — never "Missing"/"Required". */
-function Row({ label, value, onPress, first, last, colors, styles: outerStyles }) {
+/**
+ * Empty optional rows read "Add" in amber (board 116) — never "Missing"/"Required".
+ * Reads the theme itself (useAppTheme()) rather than taking colors as a prop — the
+ * label text had no color at all before this fix (rowStyles.label set none), which
+ * defaults to RN's platform black and was unreadable in dark mode; only some call
+ * sites were even passing a `colors` prop, and nothing in this function ever read
+ * it, so it silently did nothing regardless.
+ */
+function Row({ label, value, onPress, first, last }) {
+  const { colors } = useAppTheme();
   const isEmptyOptional = (label === 'Pronouns' || label === 'Bio') && !value;
   return (
     <Pressable
@@ -269,12 +277,15 @@ function Row({ label, value, onPress, first, last, colors, styles: outerStyles }
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Text style={rowStyles.label}>{label}</Text>
+      <Text style={[rowStyles.label, { color: colors.textPrimary }]}>{label}</Text>
       <View style={rowStyles.valueWrap}>
-        <Text style={[rowStyles.value, isEmptyOptional && rowStyles.valueAmber]} numberOfLines={1}>
+        <Text
+          style={[rowStyles.value, { color: colors.textSecondary }, isEmptyOptional && rowStyles.valueAmber]}
+          numberOfLines={1}
+        >
           {isEmptyOptional ? 'Add' : value || ''}
         </Text>
-        <MaterialCommunityIcons name="chevron-right" size={20} color="#8A94A3" />
+        <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
       </View>
     </Pressable>
   );
@@ -292,7 +303,7 @@ const rowStyles = StyleSheet.create({
   rowLast: { paddingBottom: spacing.md },
   label: { fontFamily: fonts.semiBold, fontSize: 16 },
   valueWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1, maxWidth: '60%' },
-  value: { fontFamily: fonts.regular, fontSize: 15, color: '#8A94A3', flexShrink: 1 },
+  value: { fontFamily: fonts.regular, fontSize: 15, flexShrink: 1 }, // color comes from colors.textSecondary inline (theme-aware)
   valueAmber: { color: '#F2C14E', fontFamily: fonts.bold },
 });
 

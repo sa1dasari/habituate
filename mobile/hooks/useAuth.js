@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   FacebookAuthProvider,
   fetchSignInMethodsForEmail,
   GoogleAuthProvider,
@@ -276,6 +277,27 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  /**
+   * The 'password' row's own linking action — unlike the other three
+   * providers, it has no OAuth popup to drive `acquireCredential`, it needs
+   * a real email + password typed in (SetPasswordFieldSheet). Throws a
+   * friendly Error instead of setting the screen-level `error` state (like
+   * linkProvider does) so the sheet that calls this can show it inline,
+   * same convention as every other PersonalInfoFieldSheet-style onSave.
+   */
+  const linkPassword = useCallback(async (email, password) => {
+    setLinking(true);
+    try {
+      const credential = EmailAuthProvider.credential(email, password);
+      await linkWithCredential(auth.currentUser, credential);
+      setUser({ ...auth.currentUser });
+    } catch (err) {
+      throw new Error(friendlyError(err));
+    } finally {
+      setLinking(false);
+    }
+  }, []);
+
   /** providerId is the Firebase providerData id: 'password' | 'google.com' | 'facebook.com' | 'apple.com'. */
   const unlinkProvider = useCallback(async (providerId) => {
     setError(null);
@@ -347,6 +369,7 @@ export function AuthProvider({ children }) {
       appleLoading,
       appleAvailable,
       linkProvider,
+      linkPassword,
       unlinkProvider,
       linking,
       deleteAccount,

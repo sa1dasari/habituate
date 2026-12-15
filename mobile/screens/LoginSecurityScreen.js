@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ConfirmModal from '../components/ConfirmModal';
+import SetPasswordFieldSheet from '../components/SetPasswordFieldSheet';
 import StackHeader from '../components/StackHeader';
 import Toast from '../components/Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -33,6 +34,7 @@ export default function LoginSecurityScreen({ navigation }) {
     error,
     clearError,
     linkProvider,
+    linkPassword,
     unlinkProvider,
     linking,
     appleAvailable,
@@ -44,6 +46,7 @@ export default function LoginSecurityScreen({ navigation }) {
 
   const { toast, showToast, hideToast } = useToast();
   const { request, confirm, respond } = useConfirm();
+  const [setPasswordVisible, setSetPasswordVisible] = useState(false);
 
   const providerData = user?.providerData || [];
   const linkedIds = new Set(providerData.map((p) => p.providerId));
@@ -52,6 +55,11 @@ export default function LoginSecurityScreen({ navigation }) {
   const handleLink = (providerType) => {
     clearError();
     linkProvider(providerType);
+  };
+
+  const handleOpenSetPassword = () => {
+    clearError();
+    setSetPasswordVisible(true);
   };
 
   const handleUnlink = async (providerId) => {
@@ -134,6 +142,10 @@ export default function LoginSecurityScreen({ navigation }) {
                     <Pressable onPress={() => handleLink(provider.providerType)}>
                       <Text style={styles.linkText}>Link</Text>
                     </Pressable>
+                  ) : provider.providerId === 'password' ? (
+                    <Pressable onPress={handleOpenSetPassword} testID="login-security-set-password">
+                      <Text style={styles.linkText}>Set</Text>
+                    </Pressable>
                   ) : null}
                 </View>
               );
@@ -166,6 +178,11 @@ export default function LoginSecurityScreen({ navigation }) {
       </ScrollView>
       <Toast toast={toast} onHide={hideToast} />
       <ConfirmModal request={request} onRespond={respond} />
+      <SetPasswordFieldSheet
+        visible={setPasswordVisible}
+        onClose={() => setSetPasswordVisible(false)}
+        onSave={(email, password) => linkPassword(email, password)}
+      />
     </SafeAreaView>
   );
 }

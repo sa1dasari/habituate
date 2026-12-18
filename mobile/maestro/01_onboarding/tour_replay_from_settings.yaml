@@ -9,5 +9,5 @@ appId: com.habituate.mobile
 # ProfileStack — no manual navigation needed.
 - assertVisible: "This is your skyline"
 - tapOn:
-    id: "tour-skip"
+    id: "tour-close"
 - assertVisible: "Today"

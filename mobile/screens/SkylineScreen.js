@@ -56,9 +56,6 @@ import TowerForm from '../components/TowerForm';
 import ArchivedTowersSheet from '../components/ArchivedTowersSheet';
 import LotsView from '../components/LotsView';
 import LotSheet from '../components/LotSheet';
-import TourHighlight from '../components/TourHighlight';
-import { useTourTarget } from '../hooks/useTourTarget';
-import { TOUR_SCOPES, TOUR_TARGETS } from '../constants/onboardingTour';
 import { useOnboardingTour } from '../hooks/useOnboardingTour';
 
 function hexToRgba(hex, alpha) {
@@ -127,9 +124,6 @@ export default function SkylineScreen({ navigation }) {
   const [chatInitialQuestion, setChatInitialQuestion] = useState(null);
   // Onboarding tour targets (constants/onboardingTour.js): the scene, the first
   // tower's hold zone, and the collapsed bottom sheet.
-  const tourSceneRef = useTourTarget(TOUR_TARGETS.SKYLINE_SCENE);
-  const tourHoldTowerRef = useTourTarget(TOUR_TARGETS.SKYLINE_HOLD_TOWER);
-  const tourSheetRef = useTourTarget(TOUR_TARGETS.SKYLINE_SHEET);
   const [towerSheetHabitId, setTowerSheetHabitId] = useState(null);
   const [insideViewHabitId, setInsideViewHabitId] = useState(null);
   // null habitId + visible = create mode; a real id = edit mode.
@@ -770,8 +764,6 @@ export default function SkylineScreen({ navigation }) {
                   clipped off behind the collapsed sheet (see sheetPeekHeight,
                   which grows when the floating tab bar is on). */}
               <View
-                ref={tourSceneRef}
-                collapsable={false}
                 style={[
                   styles.sceneWrap,
                   stageHeight > 0 && { height: Math.min(560, stageHeight - sheetPeekHeight) },
@@ -797,22 +789,6 @@ export default function SkylineScreen({ navigation }) {
                           tapToBuild={tapToBuild}
                           theme={ui}
                         />
-                        {/* Invisible tour-target marker over the first tower's
-                            hold zone (same rect as its hit target). */}
-                        {scene.hitTargets[0] ? (
-                          <View
-                            ref={tourHoldTowerRef}
-                            collapsable={false}
-                            pointerEvents="none"
-                            style={{
-                              position: 'absolute',
-                              left: scene.hitTargets[0].x,
-                              top: scene.hitTargets[0].y,
-                              width: scene.hitTargets[0].width,
-                              height: scene.hitTargets[0].height,
-                            }}
-                          />
-                        ) : null}
                       </>
                     }
                   />
@@ -828,13 +804,6 @@ export default function SkylineScreen({ navigation }) {
                 tapToBuild={tapToBuild}
                 theme={ui}
                 stageHeight={stageHeight}
-              />
-              {/* Invisible tour-target marker over the collapsed sheet peek. */}
-              <View
-                ref={tourSheetRef}
-                collapsable={false}
-                pointerEvents="none"
-                style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: sheetPeekHeight }}
               />
               {showFirstHoldHint && <FirstHoldHint theme={ui} />}
               <TowerSheet
@@ -969,7 +938,6 @@ export default function SkylineScreen({ navigation }) {
         }}
       />
       </SafeAreaView>
-      <TourHighlight scope={TOUR_SCOPES.SKYLINE} />
     </View>
   );
 }

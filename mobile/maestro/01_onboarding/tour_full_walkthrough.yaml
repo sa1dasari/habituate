@@ -1,7 +1,8 @@
 appId: com.habituate.mobile
-# Taps through all 5 steps of TOUR_STEPS (constants/onboardingTour.js) via
-# "Next"/"Done", checking each step's exact title. Steps 1-3 spotlight the
-# Skyline screen, steps 4-5 the Community and Profile tab buttons.
+# Taps through all 4 steps of TOUR_STEPS (constants/onboardingTour.js) via
+# "Next"/"Done", checking each step's exact title. Board 129: a single
+# centered popup, no spotlighting of any real screen or tab button anymore —
+# the Community step is dropped (not in v1).
 ---
 - launchApp:
     clearState: true
@@ -16,8 +17,8 @@ appId: com.habituate.mobile
 - runFlow: ../_shared/dismiss_samsung_pass.yaml
 - runFlow: ../_shared/choose_username.yaml
 
-# 1. the skyline
-- assertVisible: "1 OF 5"
+# 1. the skyline (Previous disabled on the first step)
+- assertVisible: "1 OF 4"
 - assertVisible: "This is your skyline"
 - tapOn:
     id: "tour-next"
@@ -29,14 +30,9 @@ appId: com.habituate.mobile
 - assertVisible: "Tap a tower for more"
 - tapOn:
     id: "tour-next"
-# 4. Community tab
-- assertVisible: "Build with friends"
-- tapOn:
-    id: "tour-next"
-# 5. Profile tab (last step: no Skip, Next reads Done)
+# 4. your settings (last step: Next reads Done)
+- assertVisible: "4 OF 4"
 - assertVisible: "Your settings"
-- assertNotVisible:
-    id: "tour-skip"
 - tapOn: "Done"
 - assertNotVisible:
     id: "tour-card"

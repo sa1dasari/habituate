@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Sentry from '@sentry/react-native';
@@ -36,9 +36,7 @@ import { isExpoGo, usePushToken, usePushPermissionPrompt } from './hooks/usePush
 import PushPermissionModal from './components/PushPermissionModal';
 import { PushPromptContext } from './hooks/PushPromptContext';
 import { TourProvider, useAutoStartTour } from './hooks/useOnboardingTour';
-import { useTourTarget } from './hooks/useTourTarget';
 import TourHighlight from './components/TourHighlight';
-import { TOUR_SCOPES, TOUR_TARGETS } from './constants/onboardingTour';
 import api from './api/client';
 import { scrollToTop } from './utils/scrollToTopRegistry';
 import { navigateToTab, navigationRef } from './utils/navigationRef';
@@ -100,7 +98,6 @@ function Tabs() {
   const { user } = useAuth();
 
   return (
-    <>
     <Tab.Navigator
       // Boards 97/98/101 (owner-approved 2026-11-26): FloatingTabBar fully
       // replaces the default bar so it can render either docked (today's
@@ -152,16 +149,12 @@ function Tabs() {
         // coach entry points, which are removed outright. See
         // CommunityComingSoonScreen.js / SKYLINE.md section 14 #21.
         component={COMMUNITY_ENABLED ? CommunityScreen : CommunityComingSoonScreen}
-        options={{
-          tabBarButton: (props) => <TourTabButton {...props} targetKey={TOUR_TARGETS.TAB_COMMUNITY} />,
-        }}
         listeners={{ tabPress: () => scrollToTop('Community') }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileStack}
         options={{
-          tabBarButton: (props) => <TourTabButton {...props} targetKey={TOUR_TARGETS.TAB_PROFILE} />,
           tabBarIcon: ({ color, size, focused }) =>
             user?.photoURL ? (
               <AvatarImage
@@ -177,33 +170,6 @@ function Tabs() {
         listeners={{ tabPress: () => scrollToTop('Profile') }}
       />
     </Tab.Navigator>
-    {/* Hosts tour steps 4-5, which spotlight the tab bar buttons. */}
-    <TourHighlight scope={TOUR_SCOPES.TABS} />
-    </>
-  );
-}
-
-/**
- * Default tab bar button, plus a ref registered as a tour target (tour steps
- * 4-5). A plain RN Pressable with the navigator's own props; the navigator
- * passes onPress/onLongPress/style/children/accessibility props through.
- */
-function TourTabButton({ targetKey, children, style, onPress, onLongPress, testID, accessibilityLabel, accessibilityState }) {
-  const ref = useTourTarget(targetKey);
-  return (
-    <Pressable
-      ref={ref}
-      collapsable={false}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={style}
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={accessibilityState}
-    >
-      {children}
-    </Pressable>
   );
 }
 
@@ -478,6 +444,7 @@ function AppGate() {
                                 </NavigationContainer>
                               </PushPromptHost>
                               <TourAutoStart />
+                              <TourHighlight />
                             </TourProvider>
                           </WindowCountProvider>
                         </SkyOverrideProvider>

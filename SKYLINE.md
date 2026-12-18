@@ -103,7 +103,7 @@ Goal: the user builds their first floor within 60 seconds of choosing a username
 4. After the foundation, the user holds the tower for the first floor. The hold gesture is taught here with a one-line hint and a ring that fills.
 5. After the first floor lands, show the notification permission explainer, then the system prompt.
 6. After the first floor, ask once for approximate location with a plain explainer ("so your sky matches your weather"). Skip is a single tap. Never ask again unless the user opens the setting.
-7. A short skippable tour of about 5 steps replaces the 15-step `onboardingTour`. Steps: the skyline, hold to build, the tower sheet, Community, Profile.
+7. A short skippable tour of 4 steps replaces the 15-step `onboardingTour`. Steps: the skyline, hold to build, the tower sheet, Profile (Community dropped, board 129, owner-approved 2026-12-18 — not in v1). Presented as a single centered popup with a drawn illustration (80%) and copy (20%), Previous/Next/Done and a close (X) — no spotlighting of a real screen element, unlike the original design. See `TourHighlight.js`/`TourIllustration.js`.
 
 ## 6. Tower lifecycle and data
 
@@ -508,7 +508,7 @@ Everything below needs a real device to confirm. Check items off as they're veri
 - [ ] `TodayScreen.js` pencil/Edit icon (`HabitCard.js`'s `onEdit`) — wired this session, never actually tapped on-device. Confirm it opens `TowerForm` in edit mode with the habit's real fields prefilled (name, category, color, targets, unit).
 - [ ] Unit field end-to-end (type a unit, save, see it echoed back as "N of M {unit}") — can't verify on this device at all, since it points at production Railway which predates the `Habit.unit` backend change. Needs either a redeploy or the dev client pointed at a local backend with the new column.
 - [ ] `SkyWeatherSettingsScreen.js` "Open Settings" path specifically (the denied/`canAskAgain:false` branch) — only the granted/not-yet-asked states were seen.
-- [ ] Lean-v1 feature flags (Phase 8a) — confirm all 4 tabs render, that tapping Community shows `CommunityComingSoonScreen` (not the real screen, not a crash), both coach entry points in `TodayScreen.js` are gone, and the onboarding tour's 5 steps run end to end with the Community step's "coming soon" copy.
+- [ ] Lean-v1 feature flags (Phase 8a) — confirm all 4 tabs render, that tapping Community shows `CommunityComingSoonScreen` (not the real screen, not a crash), both coach entry points in `TodayScreen.js` are gone. The tour's Community step itself is gone as of board 129 (2026-12-18), so there's no "coming soon" tour copy left to check.
 - [ ] Review prompt: reach a real 7-day streak and confirm the native dialog actually appears. Needs a fresh EAS dev-client rebuild first — `expo-store-review` is a new native module (no config plugin, autolinked, but still unusable on the current dev client until it's rebuilt), not just a JS change. 2026-11-24 evening: the boot-crash this caused on every launch (not just the review path) is now fixed — see progress log — but the native dialog itself still needs the rebuild to test.
 
 **New 2026-11-24, never seen rendering on-device (tower sharing + paywall):**
@@ -524,7 +524,7 @@ Everything below needs a real device to confirm. Check items off as they're veri
 
 **Longer-standing, still open from earlier phases:**
 - [ ] Light mode palette — never owner-signed-off: first draft only (Phase 1), still true.
-- [ ] Onboarding tour modal-scoped spotlight timing and the replay-tour-with-existing-habits path (flagged since the Habits-tab-removal pass, never actually re-run).
+- [ ] Onboarding tour: the old modal-scoped spotlight design (TourHighlight's scope/target measuring) is removed entirely as of board 129 (2026-12-18) — superseded by a single centered popup (4 steps, drawn illustrations, Previous/Next/Done + X), see section 5 step 7. Not yet run on-device: first-login auto-start, replay-from-Account-Settings, Previous/Next/X navigation, and both light/dark illustrations.
 - [ ] Top-out: no tween/transition animation at the moment of topping out (Phase 3d's end state is verified met, the motion itself isn't — known gap, Phase 8 item).
 
 ## 15. Progress log

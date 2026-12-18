@@ -4,6 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import api from '../api/client';
+import GlideSegmentedControl from '../components/GlideSegmentedControl';
 import Toast from '../components/Toast';
 import { categoryColor, HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 import { resolveHabitColor } from '../constants/towerColors';
@@ -223,19 +224,17 @@ export default function InsightsScreen({ navigation, route }) {
       >
         <Text style={styles.title}>Insights</Text>
 
-        <View style={styles.tabRow}>
-          {PERIOD_ORDER.map((p) => (
-            <Pressable
-              key={p}
-              style={[styles.tabPill, period === p && styles.tabPillActive]}
-              onPress={() => selectPeriod(p)}
-            >
-              <Text style={[styles.tabText, period === p && styles.tabTextActive]}>
-                {PERIOD_LABELS[p]}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <GlideSegmentedControl
+          segments={PERIOD_ORDER.map((p) => ({ key: p, label: PERIOD_LABELS[p] }))}
+          activeIndex={PERIOD_ORDER.indexOf(period)}
+          onChange={(key) => selectPeriod(key)}
+          trackColor={colors.surface}
+          pillColor={colors.textPrimary}
+          onPillColor={colors.background}
+          mutedColor={colors.textSecondary}
+          style={styles.tabRow}
+          testIDPrefix="insights-period"
+        />
 
         {habits.length > 0 && (
           <HabitFilterChips
@@ -613,26 +612,7 @@ function makeStyles(colors, typography, amber) {
     container: { padding: spacing.xl },
     title: { ...typography.screenTitle, marginBottom: spacing.lg },
     tabRow: {
-      flexDirection: 'row',
-      backgroundColor: colors.surface,
-      borderRadius: radii.pill,
-      padding: 4,
       marginBottom: spacing.lg,
-    },
-    tabPill: {
-      flex: 1,
-      paddingVertical: spacing.sm,
-      borderRadius: radii.pill,
-      alignItems: 'center',
-    },
-    tabPillActive: {
-      backgroundColor: colors.textPrimary,
-    },
-    tabText: {
-      ...typography.label,
-    },
-    tabTextActive: {
-      color: colors.background,
     },
     periodNavRow: {
       flexDirection: 'row',

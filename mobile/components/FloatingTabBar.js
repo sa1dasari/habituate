@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useAppTheme } from '../hooks/useAppTheme';
 import {
   FLOATING_BAR_BOTTOM_MARGIN,
@@ -11,15 +11,12 @@ import {
   FLOATING_BAR_SIDE_MARGIN,
   useFloatingTabBar,
 } from '../hooks/useFloatingTabBar';
-import useReduceMotion from '../hooks/useReduceMotion';
+import useSegmentGlide from '../hooks/useSegmentGlide';
+import { mixHexColor } from '../utils/colorMix';
 import { fonts } from '../theme';
 
 const DOCKED_HEIGHT = 58;
 const PILL_HEIGHT = 48;
-const GLIDE_MS = 280;
-const REDUCE_MOTION_FADE_MS = 75;
-const GLIDE_EASING = Easing.out(Easing.cubic);
-const cubicOut = (t) => 1 - (1 - t) ** 3;
 
 // Board 101/102: plain fill, no blur, no new dependency — exact rgba/hex
 // values from the owner-approved spec, not theme tokens, since these are
@@ -74,20 +71,6 @@ const PILL_COLORS = {
   },
 };
 
-function mixHexColor(from, to, t) {
-  const parse = (hex) => {
-    const n = parseInt(hex.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
-  const [fr, fg, fb] = parse(from);
-  const [tr, tg, tb] = parse(to);
-  const clamp = (v) => Math.round(Math.min(255, Math.max(0, v)));
-  const r = clamp(fr + (tr - fr) * t);
-  const g = clamp(fg + (tg - fg) * t);
-  const b = clamp(fb + (tb - fb) * t);
-  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-}
-
 /**
  * Board 130's glass pill (owner-approved 2026-12-18): a clear frosted window
  * — the bar's own gradient/fill shows through it, no amber tint — that
@@ -139,9 +122,12 @@ function GlideLayer({ pillX, pillWidth, pillOpacity, pillHeight, pillTop, colors
  * glass pill gliding to the tapped tab (280ms, ease-out cubic) plus an
  * icon/label colour crossfade, instead of a static tinted background behind
  * whichever tab happens to be focused. Applies identically to floating and
- * docked bars. This is meant as the house pattern for any tab-style control
- * — see components/InsightsPeriodTabs.js for the Insights Weeks/Months/
- * Years selector built the same way.
+ * docked bars. The measure/animate machinery (`useSegmentGlide`) is the
+ * house primitive behind every segmented tab-style control in the app
+ * (board 131) — this file renders the glass variant with icons; plain
+ * label-only solid-fill controls (Insights, Skyline, Share) use the same
+ * hook through `components/GlideSegmentedControl.js` instead of duplicating
+ * the measure/animate logic.
  */
 export default function FloatingTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
@@ -150,85 +136,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
   const floatingColors = FLOATING_COLORS[effectiveMode] || FLOATING_COLORS.dark;
   const pillColors = PILL_COLORS[effectiveMode] || PILL_COLORS.dark;
   const fill = tabBarStyle === 'solid' ? floatingColors.solidFill : floatingColors.glassFill;
-  const reduceMotion = useReduceMotion();
-
-  const layoutsRef = useRef({});
-  const [layoutVersion, setLayoutVersion] = useState(0);
-  const onTabLayout = useCallback((index, e) => {
-    const { x, width } = e.nativeEvent.layout;
-    const prev = layoutsRef.current[index];
-    if (prev && prev.x === x && prev.width === width) return;
-    layoutsRef.current[index] = { x, width };
-    setLayoutVersion((v) => v + 1);
-  }, []);
-
-  const pillX = useSharedValue(0);
-  const pillWidth = useSharedValue(0);
-  const pillOpacity = useSharedValue(0);
-  const fromIndexRef = useRef(state.index);
-  const [transition, setTransition] = useState({ from: state.index, to: state.index, t: 1 });
-  const rafRef = useRef(null);
-
-  useEffect(() => {
-    const layout = layoutsRef.current[state.index];
-    if (!layout) return undefined;
-    const fromIndex = fromIndexRef.current;
-    fromIndexRef.current = state.index;
-
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-
-    if (fromIndex === state.index) {
-      // No tab switch in progress — just the focused tab's own layout
-      // (re)settling: first measurement, or a later resize (rotation, font
-      // scaling). Snap straight to it, no transition to animate from.
-      if (pillX.value !== layout.x || pillWidth.value !== layout.width || pillOpacity.value === 0) {
-        pillX.value = layout.x;
-        pillWidth.value = layout.width;
-        pillOpacity.value = 1;
-        setTransition({ from: state.index, to: state.index, t: 1 });
-      }
-      return undefined;
-    }
-
-    if (reduceMotion) {
-      // Old pill fades out, jumps, new pill fades in — no slide at all.
-      pillOpacity.value = withTiming(0, { duration: REDUCE_MOTION_FADE_MS }, (finished) => {
-        'worklet';
-        if (finished) {
-          pillX.value = layout.x;
-          pillWidth.value = layout.width;
-          pillOpacity.value = withTiming(1, { duration: REDUCE_MOTION_FADE_MS });
-        }
-      });
-      // Tab content/colour still switches immediately — the glide never
-      // delays navigation, same rule as the slide case below.
-      setTransition({ from: fromIndex, to: state.index, t: 1 });
-      return undefined;
-    }
-
-    pillX.value = withTiming(layout.x, { duration: GLIDE_MS, easing: GLIDE_EASING });
-    pillWidth.value = withTiming(layout.width, { duration: GLIDE_MS, easing: GLIDE_EASING });
-
-    const start = Date.now();
-    const tick = () => {
-      const elapsed = Date.now() - start;
-      const t = Math.min(1, elapsed / GLIDE_MS);
-      setTransition({ from: fromIndex, to: state.index, t: cubicOut(t) });
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        rafRef.current = null;
-      }
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.index, layoutVersion, reduceMotion]);
+  const { onSegmentLayout, pillX, pillWidth, pillOpacity, transition } = useSegmentGlide(state.index);
 
   const containerStyle = useMemo(
     () =>
@@ -320,7 +228,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
         const buttonProps = {
           onPress,
           onLongPress,
-          onLayout: (e) => onTabLayout(index, e),
+          onLayout: (e) => onSegmentLayout(index, e),
           style: floatingTabBar ? styles.floatingTabButton : styles.dockedTabButton,
           accessibilityRole: 'button',
           accessibilityState: isFocused ? { selected: true } : {},

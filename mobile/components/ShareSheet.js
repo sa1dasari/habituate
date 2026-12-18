@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ViewShot from 'react-native-view-shot';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import GlideSegmentedControl from './GlideSegmentedControl';
 import ShareCard from './ShareCard';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -180,35 +181,33 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
         )}
 
         <Text style={styles.sectionLabel}>FORMAT</Text>
-        <View style={styles.formatRow}>
-          {(row
+        {(() => {
+          const formatOptions = row
             ? [{ key: 'square', label: 'Square' }]
             : [
                 { key: 'square', label: 'Square' },
                 { key: 'story', label: 'Story' },
                 { key: 'clip', label: 'Clip' },
-              ]
-          ).map((f) => (
-            <Pressable
-              key={f.key}
-              onPress={() => {
-                if (f.key === 'clip') {
+              ];
+          return (
+            <GlideSegmentedControl
+              segments={formatOptions}
+              activeIndex={Math.max(0, formatOptions.findIndex((f) => f.key === format))}
+              onChange={(key) => {
+                if (key === 'clip') {
                   showToast('Clips are coming soon.');
                   return;
                 }
-                setFormat(f.key);
+                setFormat(key);
               }}
-              style={[styles.formatPill, format === f.key ? styles.formatPillActive : null]}
-              accessibilityRole="button"
-              accessibilityLabel={f.label}
-              accessibilityState={{ selected: format === f.key }}
-            >
-              <Text style={[styles.formatPillText, format === f.key ? styles.formatPillTextActive : null]}>
-                {f.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+              trackColor={colors.border}
+              pillColor={colors.accent}
+              onPillColor="#FFFFFF"
+              mutedColor={colors.textSecondary}
+              style={styles.formatRow}
+            />
+          );
+        })()}
 
         {username ? (
           <View style={styles.row}>
@@ -317,17 +316,7 @@ function makeStyles(colors) {
       marginTop: spacing.md,
       marginBottom: spacing.sm,
     },
-    formatRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
-    formatPill: {
-      flex: 1,
-      paddingVertical: spacing.sm,
-      borderRadius: radii.pill,
-      alignItems: 'center',
-      backgroundColor: colors.border,
-    },
-    formatPillActive: { borderWidth: 2, borderColor: colors.accent, backgroundColor: 'transparent' },
-    formatPillText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.textPrimary },
-    formatPillTextActive: { color: colors.accent },
+    formatRow: { marginBottom: spacing.sm },
     toggle: {
       width: 48,
       height: 28,

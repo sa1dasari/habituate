@@ -56,12 +56,23 @@ import TowerForm from '../components/TowerForm';
 import ArchivedTowersSheet from '../components/ArchivedTowersSheet';
 import LotsView from '../components/LotsView';
 import LotSheet from '../components/LotSheet';
+import GlideSegmentedControl from '../components/GlideSegmentedControl';
 import { useOnboardingTour } from '../hooks/useOnboardingTour';
 
 function hexToRgba(hex, alpha) {
   const n = parseInt(hex.replace('#', ''), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
+
+// Board 131 (owner-approved 2026-12-18): the Daily/Weekly & monthly switch's
+// solid pill — same pair the design gives for every segmented control's
+// "on" state (Insights uses the equivalent colors.textPrimary/colors.background
+// pair; this screen uses skylineUI, not the generic theme, so the board's
+// literal hex values are used directly here instead).
+const SKYLINE_SWITCH_PILL = {
+  dark: { pill: '#F2F4F6', onPill: '#0F1216' },
+  light: { pill: '#15202B', onPill: '#FFFFFF' },
+};
 
 // Boards 94/96: the header card's opacity depends on the sky's own
 // brightness, not the app's light/dark theme — dawn/rain/night are dark
@@ -664,44 +675,34 @@ export default function SkylineScreen({ navigation }) {
           </Pressable>
         </View>
 
-        <View style={styles.viewSwitch}>
-          <Pressable
-            testID="skyline-view-daily"
-            accessibilityRole="button"
-            accessibilityLabel={`Daily view${view !== 'daily' && dailyOpenToday > 0 ? `, ${dailyOpenToday} open today` : ''}`}
-            onPress={() => setView('daily')}
-            style={[
-              styles.viewSwitchSeg,
-              { backgroundColor: hexToRgba(ui.background, 0.55) },
-              view === 'daily' && { borderColor: ui.amber, borderWidth: 1.5 },
-            ]}
-          >
-            <Text style={[styles.viewSwitchText, { color: ui.text }]}>Daily</Text>
-            {view !== 'daily' && dailyOpenToday > 0 && (
-              <View style={[styles.badge, { backgroundColor: ui.amber }]}>
-                <Text style={styles.badgeText}>{dailyOpenToday}</Text>
-              </View>
-            )}
-          </Pressable>
-          <Pressable
-            testID="skyline-view-lots"
-            accessibilityRole="button"
-            accessibilityLabel={`Weekly and monthly view${view !== 'lots' && lots.openToday > 0 ? `, ${lots.openToday} open today` : ''}`}
-            onPress={() => setView('lots')}
-            style={[
-              styles.viewSwitchSeg,
-              { backgroundColor: hexToRgba(ui.background, 0.55) },
-              view === 'lots' && { borderColor: ui.amber, borderWidth: 1.5 },
-            ]}
-          >
-            <Text style={[styles.viewSwitchText, { color: ui.text }]}>Weekly & Monthly</Text>
-            {view !== 'lots' && lots.openToday > 0 && (
-              <View style={[styles.badge, { backgroundColor: ui.amber }]}>
-                <Text style={styles.badgeText}>{lots.openToday}</Text>
-              </View>
-            )}
-          </Pressable>
-        </View>
+        <GlideSegmentedControl
+          segments={[
+            {
+              key: 'daily',
+              label: 'Daily',
+              accessibilityLabel: `Daily view${view !== 'daily' && dailyOpenToday > 0 ? `, ${dailyOpenToday} open today` : ''}`,
+              badge: view !== 'daily' && dailyOpenToday > 0 ? dailyOpenToday : null,
+              testID: 'skyline-view-daily',
+            },
+            {
+              key: 'lots',
+              label: 'Weekly & Monthly',
+              accessibilityLabel: `Weekly and monthly view${view !== 'lots' && lots.openToday > 0 ? `, ${lots.openToday} open today` : ''}`,
+              badge: view !== 'lots' && lots.openToday > 0 ? lots.openToday : null,
+              testID: 'skyline-view-lots',
+            },
+          ]}
+          activeIndex={view === 'daily' ? 0 : 1}
+          onChange={(key) => setView(key)}
+          equalWidth={false}
+          trackColor={hexToRgba(ui.background, 0.55)}
+          pillColor={SKYLINE_SWITCH_PILL[effectiveMode].pill}
+          onPillColor={SKYLINE_SWITCH_PILL[effectiveMode].onPill}
+          mutedColor={ui.muted}
+          badgeColor={ui.amber}
+          badgeTextColor="#1A1300"
+          style={styles.viewSwitch}
+        />
         </View>
 
         {loading && habits.length === 0 ? (
@@ -968,28 +969,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(128,140,155,0.22)',
   },
-  viewSwitch: { flexDirection: 'row', paddingHorizontal: 12, marginTop: 14, marginBottom: 8, gap: 8 },
-  viewSwitchSeg: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  viewSwitchText: { fontFamily: fonts.semiBold, fontSize: 13 },
-  badge: {
-    marginLeft: 6,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  badgeText: { fontFamily: fonts.bold, fontSize: 11, color: '#1A1300' },
+  // GlideSegmentedControl (board 131) is the track itself now — margin, not
+  // inner padding, so the 12dp breathing room sits outside the pill track
+  // rather than shrinking its tap targets.
+  viewSwitch: { alignSelf: 'flex-start', marginHorizontal: 12, marginTop: 14, marginBottom: 8 },
   loading: { padding: 24, fontSize: 14 },
   stage: { flex: 1, overflow: 'hidden' },
   hidden: { display: 'none' },

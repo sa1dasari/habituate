@@ -1,0 +1,61 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:var(--bg);color:var(--tx)}
+:root{--bg:#07090C;--sf:#161B21;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--bd:#2F3944;--pg:#0B0F16;--ink:#1b1608;--dot:#3A4552;--btn2:#1E252D}
+.L{--bg:#DCE4EE;--sf:#FFFFFF;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--bd:#C5D0DC;--pg:#EAF0F7;--ink:#FFFFFF;--dot:#C5D0DC;--btn2:#EEF2F7}
+#R{display:flex;gap:28px;padding:28px;width:max-content}
+.ph{position:relative;width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--pg)}
+.dim{position:absolute;inset:0;background:rgba(7,9,12,.74)}.L .dim{background:rgba(21,32,43,.5)}
+.dlg{position:absolute;left:20px;right:20px;top:92px;height:628px;background:var(--sf);border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.hd{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 24px}
+.eb{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--am)}
+.x{width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center}
+.ct{height:480px;padding:0 16px;display:flex;flex-direction:column}
+.pic{height:80%;border-radius:20px;overflow:hidden}.pic svg{display:block}
+.tx{height:20%;padding:10px 8px 0}
+.tx h2{font-size:20px;line-height:24px;font-weight:800}.tx p{font-size:14px;line-height:19px;color:var(--mu);margin-top:4px}
+.ft{height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.b{height:48px;min-width:104px;border-radius:24px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.prev{border:1.5px solid var(--bd);color:var(--tx);font-weight:700}.prev.off{opacity:.38}
+.nx{background:var(--am);color:var(--ink)}
+.dots{display:flex;gap:6px;align-items:center}.dots i{width:8px;height:8px;border-radius:4px;background:var(--dot)}.dots i.on{width:24px;background:var(--am)}
+</style><body><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const P=L?{s0:'#9CC3EE',s1:'#FFD9BF',tw:['#0F9D8E','#E4663A','#C98A0A','#7C5CD6'],win:'#FFE9B0',dk:'#1B2430',ink:'#15202B',card:'#FFFFFF',mu:'#5B6B7A',am:'#B45309'}:{s0:'#0A0F2A',s1:'#1B2150',tw:['#14B8A6','#FF8A5C','#F2C14E','#A78BFA'],win:'#FFE9B0',dk:'#1B2430',ink:'#F2F4F6',card:'#161B21',mu:'#A3ADB8',am:'#F2C14E'};
+const sh=(c,f)=>{const n=parseInt(c.slice(1),16);const r=Math.round((n>>16)*f),g=Math.round(((n>>8)&255)*f),b=Math.round((n&255)*f);return'#'+[r,g,b].map(v=>Math.min(255,v).toString(16).padStart(2,'0')).join('')};
+function tower(x,by,w,n,col,{lit=n,dash=false,fh=18}={}){const d=w*.28,h=n*fh;let o='';
+o+=`<polygon points="${x+w},${by} ${x+w+d},${by-d*.6} ${x+w+d},${by-h-d*.6} ${x+w},${by-h}" fill="${sh(col,.62)}"/>`;
+o+=`<rect x="${x}" y="${by-h}" width="${w}" height="${h}" fill="${col}"/>`;
+for(let i=0;i<n;i++){const y=by-(i+1)*fh;const on=i>=n-lit;o+=`<rect x="${x+w*.2}" y="${y+fh*.3}" width="${w*.2}" height="${fh*.4}" rx="1.5" fill="${on?P.win:P.dk}"/><rect x="${x+w*.6}" y="${y+fh*.3}" width="${w*.2}" height="${fh*.4}" rx="1.5" fill="${on?P.win:P.dk}"/>`;o+=`<line x1="${x}" x2="${x+w}" y1="${y}" y2="${y}" stroke="${sh(col,.8)}" stroke-width="1"/>`}
+o+=`<polygon points="${x},${by-h} ${x+w},${by-h} ${x+w+d},${by-h-d*.6} ${x+d},${by-h-d*.6}" fill="${sh(col,1.18)}"/>`;
+if(dash)o+=`<polygon points="${x},${by-h} ${x+w},${by-h} ${x+w+d},${by-h-d*.6} ${x+d},${by-h-d*.6}" fill="none"/><path d="M${x} ${by-h} v${-fh} h${w} v${fh} M${x} ${by-h-fh} l${d} ${-d*.6} h${w} l${-d} ${d*.6} M${x+w} ${by-h-fh} l${d} ${-d*.6} v${fh}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".9"/>`;
+return o}
+const W=310,H=384;
+function sky(){let o=`<defs><linearGradient id=g x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="${P.s0}"/><stop offset=1 stop-color="${P.s1}"/></linearGradient></defs><rect width=${W} height=${H} fill=url(#g)></rect>`;
+if(!L){for(let i=0;i<30;i++)o+=`<circle cx="${(i*89)%W}" cy="${(i*47)%200+8}" r="${i%3?.9:1.4}" fill="#dfe6ff" opacity="${.35+(i%4)*.15}"/>`;o+=`<path d="M262 40a16 16 0 1 0 14 24a13 13 0 0 1 -14 -24z" fill="#E8E3C8" opacity=".85"/>`}
+else{o+=`<circle cx="262" cy="52" r="20" fill="#FFE28A"/><g fill="#fff" opacity=".85"><ellipse cx="60" cy="60" rx="30" ry="10"/><ellipse cx="80" cy="52" rx="20" ry="11"/></g>`}
+o+=`<rect y="${H-44}" width=${W} height=44 fill="${L?'#7FA3CB':'#070A10'}" opacity="${L?.55:1}"/>`;return o}
+const GY=H-44;
+const scenes=[
+()=>tower(36,GY,54,9,P.tw[1],{lit:3})+tower(110,GY,54,14,P.tw[0],{lit:6})+tower(184,GY,54,6,P.tw[2],{lit:2,dash:true})+tower(246,GY,40,8,P.tw[3],{lit:4}),
+()=>{let o=tower(34,GY,50,12,P.tw[0],{lit:5})+tower(206,GY,50,8,P.tw[3],{lit:3})+tower(108,GY,70,8,P.tw[1],{lit:3,dash:true});const cx=143,cy=GY-8*18-16;
+o+=`<circle cx="${cx}" cy="${cy}" r="34" fill="none" stroke="${P.am}" stroke-opacity=".28" stroke-width="6"/><path d="M${cx} ${cy-34} A34 34 0 1 1 ${cx-24} ${cy+24}" fill="none" stroke="${P.am}" stroke-width="6" stroke-linecap="round"/>`;
+o+=`<circle cx="${cx}" cy="${cy}" r="14" fill="${P.am}" opacity=".9"/><circle cx="${cx}" cy="${cy}" r="5" fill="${L?'#fff':'#1b1608'}"/>`;return o},
+()=>{let o=tower(26,GY-110,46,6,P.tw[0],{lit:3},)+tower(86,GY-110,46,9,P.tw[1],{lit:5})+tower(146,GY-110,46,5,P.tw[2],{lit:2})+tower(206,GY-110,46,7,P.tw[3],{lit:4});
+o+=`<rect x="0" y="${H-170}" width="${W}" height="190" rx="24" fill="${P.card}"/><rect x="${W/2-20}" y="${H-162}" width="40" height="4" rx="2" fill="${L?'#C5D0DC':'#3A4552'}"/><rect x="20" y="${H-140}" width="140" height="12" rx="6" fill="${P.ink}" opacity=".85"/><rect x="20" y="${H-118}" width="90" height="8" rx="4" fill="${P.mu}" opacity=".6"/>`;
+[0,1].forEach(r=>[0,1].forEach(c=>o+=`<rect x="${20+c*140}" y="${H-96+r*44}" width="130" height="36" rx="18" fill="none" stroke="${L?'#C5D0DC':'#2F3944'}" stroke-width="1.5"/>`));
+o+=`<circle cx="118" cy="${GY-110-150}" r="20" fill="${P.am}" opacity=".25"/><circle cx="118" cy="${GY-110-150}" r="9" fill="${P.am}"/>`;return o},
+()=>{const pg=L?'#EAF0F7':'#0F1216',rw=L?'#FFFFFF':'#161B21',ln=L?'#C5D0DC':'#2F3944';let o=`<rect width="${W}" height="${H}" fill="${pg}"/>`;
+o+=`<text x="18" y="38" font-family="Nunito" font-weight="800" font-size="22" fill="${P.ink}">Profile</text>`;
+o+=`<circle cx="42" cy="82" r="22" fill="${P.tw[1]}"/><text x="42" y="90" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="22" fill="#1b1608">A</text><text x="76" y="78" font-family="Nunito" font-weight="800" font-size="16" fill="${P.ink}">Alex</text><text x="76" y="96" font-family="Nunito" font-size="12" fill="${P.mu}">@alex \u00b7 Profile: Private</text>`;
+o+=`<rect x="12" y="120" width="286" height="96" rx="16" fill="${rw}"/><text x="26" y="142" font-family="Nunito" font-weight="700" font-size="12" fill="${P.mu}">Your skyline so far</text>`;
+o+=tower(30,204,26,3,P.tw[1],{lit:2,fh:10})+tower(80,204,26,5,P.tw[0],{lit:3,fh:10})+tower(130,204,26,2,P.tw[2],{lit:1,fh:10})+tower(180,204,26,4,P.tw[3],{lit:2,fh:10});
+[['Accessibility','Tap to build: Off'],['Privacy','Profile: Private'],['Notifications','Reminders: On']].forEach((r,k)=>{const y=228+k*52;o+=`<rect x="12" y="${y}" width="286" height="44" rx="14" fill="${rw}"/><text x="26" y="${y+19}" font-family="Nunito" font-weight="800" font-size="13" fill="${P.ink}">${r[0]}</text><text x="26" y="${y+35}" font-family="Nunito" font-size="11" fill="${P.mu}">${r[1]}</text><path d="M276 ${y+16} l6 6 l-6 6" fill="none" stroke="${P.mu}" stroke-width="2" stroke-linecap="round"/>`});
+o+=`<rect x="10" y="${224+52*2-2}" width="290" height="50" rx="16" fill="none" stroke="${P.am}" stroke-width="2.5" stroke-dasharray="5 4"/>`.replace('${224+52*2-2}',String(224+52*2-2));
+return o}];
+const T=[['This is your skyline','Every habit is a tower. Build a floor each day and your tower grows.'],['Hold to build','Press and hold the top of a tower for about a second. Let go early and nothing is built.'],['Tap a tower for more','See its run, edit it, add a day you missed, or ask about it. Tap a tower to open its sheet.'],['Your settings','Accessibility, privacy and notifications live in Profile. Change them any time.']];
+const xI=`<svg width=24 height=24 viewBox="0 0 24 24" fill=none stroke="var(--tx)" stroke-width=2.4 stroke-linecap=round><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+document.getElementById('R').innerHTML=T.map((t,i)=>`<div class=ph><div style="position:absolute;inset:0;background:linear-gradient(${P.s0},${P.s1})"></div><div class=dim></div><div class=dlg role=dialog>
+<div class=hd><div class=eb>${i+1} OF 4</div><div class=x>${xI}</div></div>
+<div class=ct><div class=pic><svg width=${W} height=${H} viewBox="0 0 ${W} ${H}">${sky()}${scenes[i]()}</svg></div><div class=tx><h2>${t[0]}</h2><p>${t[1]}</p></div></div>
+<div class=ft><div class="b prev ${i?'':'off'}">Previous</div><div class=dots>${[0,1,2,3].map(k=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><div class="b nx">${i==3?'Done':'Next'}</div></div></div></div>`).join('');
+</script>

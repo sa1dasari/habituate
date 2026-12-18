@@ -39,8 +39,7 @@ function faqs(shieldBankLimit) {
   ];
 }
 
-// A real inbox the user checks — swap for a dedicated support address before store submission.
-const SUPPORT_EMAIL = 'sawandasari2@gmail.com';
+const SUPPORT_EMAIL = 'habituateinfo@gmail.com';
 
 export default function GetHelpScreen({ navigation }) {
   const { colors, typography } = useAppTheme();

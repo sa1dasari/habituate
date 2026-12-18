@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');const {F1,F2}=require('./fg.js');
+(async()=>{const b=await chromium.launch();for(const [n,f] of Object.entries({F1,F2})){const p=await b.newPage({viewport:{width:1024,height:500}});
+await p.setContent(`<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet"><body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">${f()}</svg></body>`,{waitUntil:'networkidle'});await p.waitForTimeout(900);await p.screenshot({path:`feature-${n}.png`});await p.close();}await b.close();})();

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -10,7 +10,7 @@ import ShareSheet from '../components/ShareSheet';
 import AddFriendModal from '../components/AddFriendModal';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
-import { COMMUNITY_ENABLED } from '../constants/featureFlags';
+import { COMMUNITY_ENABLED, NOTIFICATIONS_ENABLED } from '../constants/featureFlags';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 import { resolveHabitColor } from '../constants/towerColors';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -27,7 +27,7 @@ import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { useToast } from '../hooks/useToast';
 import api from '../api/client';
 import { buildCategoryTowerColors, fonts, radii, shadow, spacing } from '../theme';
-import { countByCap, FREE_SHIELD_BANK_LIMIT, FREE_TIER_LIMITS } from '../utils/entitlements';
+import { countByCap, FREE_SHIELD_BANK_LIMIT, FREE_TIER_LIMITS, formatRenewalDate, planStatusText, tierDisplayName } from '../utils/entitlements';
 import { towerCapDays, towerCapInfo } from '../utils/towerAge';
 
 const PREVIEW_TOWER_LIMIT = 6;
@@ -39,36 +39,10 @@ function hexToRgba(hex, alpha) {
 }
 
 // Board 111 (design/skyline/): the subscribed-state plan chip + manage row,
-// owner-approved 2026-12-08. Monthly's example renewal reads "Dec 31" (no
-// year, since a monthly renewal is always under a year out); Yearly/Lifetime
-// read with a year, since those dates can be well into next year or beyond.
+// owner-approved 2026-12-08. Board 135 (owner-approved 2026-12-19) moved the
+// actual "manage" action off this row and into the new YourPlanScreen — this
+// row now just opens that screen, same as the old row's sublabel/chip look.
 const STORE_NAME = Platform.OS === 'ios' ? 'the App Store' : 'Google Play';
-const STORE_MANAGEMENT_FALLBACK_URL =
-  Platform.OS === 'ios'
-    ? 'https://apps.apple.com/account/subscriptions'
-    : 'https://play.google.com/store/account/subscriptions';
-
-function tierDisplayName(tier) {
-  if (tier === 'monthly') return 'Monthly';
-  if (tier === 'yearly') return 'Yearly';
-  if (tier === 'lifetime') return 'Lifetime';
-  return null;
-}
-
-function formatRenewalDate(date, tier) {
-  if (!date) return null;
-  const options = tier === 'monthly' ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
-  return date.toLocaleDateString('en-US', options);
-}
-
-/** The chip-row status text, e.g. "Renews Dec 31" / "Ends Nov 14, 2027" / "Yours for good". */
-function planStatusText(plan) {
-  if (!plan) return null;
-  if (plan.tier === 'lifetime') return 'Yours for good';
-  const dateLabel = formatRenewalDate(plan.expirationDate, plan.tier);
-  if (!dateLabel) return plan.renewing ? 'Renewing' : 'Active';
-  return plan.renewing ? `Renews ${dateLabel}` : `Ends ${dateLabel}`;
-}
 
 /** The manage-row sublabel — calm wording, never "expired"/"lost" for a cancelled-but-active plan. */
 function planRowSublabel(plan) {
@@ -122,18 +96,11 @@ export default function ProfileScreen() {
   const { isPro, plan } = useEntitlement();
   const capCounts = useMemo(() => countByCap(habits), [habits]);
 
-  const handleManageSubscription = useCallback(() => {
-    const url = plan?.managementURL || STORE_MANAGEMENT_FALLBACK_URL;
-    Linking.openURL(url).catch(() => {
-      showToast("Couldn't open subscription settings — try again later.", 'error');
-    });
-  }, [plan, showToast]);
-
   const [myStatsVisible, setMyStatsVisible] = useState(false);
   const [friendsVisible, setFriendsVisible] = useState(false);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [paywallVisible, setPaywallVisible] = useState(false);
-  const { toast, showToast, hideToast } = useToast();
+  const { toast, hideToast } = useToast();
   const { request, confirm, respond } = useConfirm();
 
   const displayName = user?.displayName || 'there';
@@ -343,10 +310,10 @@ export default function ProfileScreen() {
             icon="infinity"
             label="Habituate Pro · Lifetime"
             sublabel={planRowSublabel(plan)}
+            onPress={() => navigation.navigate('YourPlan')}
             styles={styles}
             colors={colors}
             proBorder
-            chevron={false}
             testID="profile-plan-row"
           />
         ) : (
@@ -354,7 +321,7 @@ export default function ProfileScreen() {
             icon="credit-card-outline"
             label={`Habituate Pro${tierDisplayName(plan?.tier) ? ` · ${tierDisplayName(plan.tier)}` : ''}`}
             sublabel={planRowSublabel(plan)}
-            onPress={handleManageSubscription}
+            onPress={() => navigation.navigate('YourPlan')}
             styles={styles}
             colors={colors}
             proBorder
@@ -412,15 +379,17 @@ export default function ProfileScreen() {
           colors={colors}
           chipColor={SETTINGS_CHIP_COLORS.accessibility}
         />
-        <SettingsRow
-          icon="bell-outline"
-          label="Notifications"
-          sublabel="Reminders and weekly recap"
-          onPress={() => navigation.navigate('NotificationSettings')}
-          styles={styles}
-          colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.notifications}
-        />
+        {NOTIFICATIONS_ENABLED ? (
+          <SettingsRow
+            icon="bell-outline"
+            label="Notifications"
+            sublabel="Reminders and weekly recap"
+            onPress={() => navigation.navigate('NotificationSettings')}
+            styles={styles}
+            colors={colors}
+            chipColor={SETTINGS_CHIP_COLORS.notifications}
+          />
+        ) : null}
         <SettingsRow
           icon="lock-outline"
           label="Privacy"
@@ -445,7 +414,11 @@ export default function ProfileScreen() {
         </Pressable>
       </ScrollView>
 
-      <MyStatsModal visible={myStatsVisible} onClose={() => setMyStatsVisible(false)} />
+      <MyStatsModal
+        visible={myStatsVisible}
+        onClose={() => setMyStatsVisible(false)}
+        onOpenPaywall={() => setPaywallVisible(true)}
+      />
       <ShareSheet visible={shareSheetVisible} onClose={() => setShareSheetVisible(false)} habit={null} />
       <PaywallSheet
         visible={paywallVisible}

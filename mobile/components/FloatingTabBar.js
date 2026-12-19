@@ -71,6 +71,16 @@ const PILL_COLORS = {
   },
 };
 
+// Board 134 (owner-approved 2026-12-19): the pill pairs inversely with the
+// bar's own glass/solid setting — a glass bar gets this solid amber-tinted
+// pill instead of the glass one; a solid bar keeps the board 130 glass pill
+// unchanged. Same 48dp rounded shape and shadow treatment as the glass pill,
+// just an opaque fill instead of a blur.
+const SOLID_PILL_COLORS = {
+  dark: { fill: '#3A3220', border: 'rgba(242,193,78,0.4)', shadowColor: '#000000', shadowOpacity: 0.25 },
+  light: { fill: '#FBEBD3', border: 'rgba(180,83,9,0.4)', shadowColor: '#000000', shadowOpacity: 0.25 },
+};
+
 /**
  * Board 130's glass pill (owner-approved 2026-12-18): a clear frosted window
  * — the bar's own gradient/fill shows through it, no amber tint — that
@@ -78,7 +88,7 @@ const PILL_COLORS = {
  * via Reanimated shared values set from FloatingTabBar below, so the slide
  * runs on the UI thread regardless of what the JS thread is doing.
  */
-function GlideLayer({ pillX, pillWidth, pillOpacity, pillHeight, pillTop, colors }) {
+function GlideLayer({ pillX, pillWidth, pillOpacity, pillHeight, pillTop, colors, solid }) {
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: pillX.value }],
     width: pillWidth.value,
@@ -90,19 +100,30 @@ function GlideLayer({ pillX, pillWidth, pillOpacity, pillHeight, pillTop, colors
       pointerEvents="none"
       style={[
         styles.pill,
-        { top: pillTop, height: pillHeight, borderColor: colors.border, shadowColor: colors.shadowColor, shadowOpacity: colors.shadowOpacity },
+        {
+          top: pillTop,
+          height: pillHeight,
+          borderColor: colors.border,
+          shadowColor: colors.shadowColor,
+          shadowOpacity: colors.shadowOpacity,
+          backgroundColor: solid ? colors.fill : undefined,
+        },
         animatedStyle,
       ]}
     >
-      <BlurView tint={colors.blurTint} intensity={colors.blurIntensity} style={StyleSheet.absoluteFillObject} />
-      {/* expo-blur's BlurView doesn't take a gradient overlay directly —
-          layering two flat tints (lighter on top, per the board's vertical
-          gradient) on top of the blur approximates the board's white
-          22%-to-7% (dark) / 85%-to-35% (light) wash without a third native
-          view per frame. */}
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.gradient[0] }, styles.pillTopHalf]} />
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.gradient[1] }, styles.pillBottomHalf]} />
-      <View style={[styles.pillTopHighlight, { backgroundColor: colors.topHighlight }]} />
+      {solid ? null : (
+        <>
+          <BlurView tint={colors.blurTint} intensity={colors.blurIntensity} style={StyleSheet.absoluteFillObject} />
+          {/* expo-blur's BlurView doesn't take a gradient overlay directly —
+              layering two flat tints (lighter on top, per the board's vertical
+              gradient) on top of the blur approximates the board's white
+              22%-to-7% (dark) / 85%-to-35% (light) wash without a third native
+              view per frame. */}
+          <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.gradient[0] }, styles.pillTopHalf]} />
+          <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.gradient[1] }, styles.pillBottomHalf]} />
+          <View style={[styles.pillTopHighlight, { backgroundColor: colors.topHighlight }]} />
+        </>
+      )}
     </Animated.View>
   );
 }
@@ -134,7 +155,10 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
   const { colors, effectiveMode } = useAppTheme();
   const { floatingTabBar, tabBarStyle } = useFloatingTabBar();
   const floatingColors = FLOATING_COLORS[effectiveMode] || FLOATING_COLORS.dark;
-  const pillColors = PILL_COLORS[effectiveMode] || PILL_COLORS.dark;
+  // Board 134: the pill pairs inversely with the bar's own glass/solid
+  // setting — glass bar gets the solid pill, solid bar keeps the glass pill.
+  const pillIsSolid = tabBarStyle !== 'solid';
+  const pillColors = (pillIsSolid ? SOLID_PILL_COLORS : PILL_COLORS)[effectiveMode] || PILL_COLORS.dark;
   const fill = tabBarStyle === 'solid' ? floatingColors.solidFill : floatingColors.glassFill;
   const { onSegmentLayout, pillX, pillWidth, pillOpacity, transition } = useSegmentGlide(state.index);
 
@@ -178,6 +202,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
         pillHeight={PILL_HEIGHT}
         pillTop={pillTop}
         colors={pillColors}
+        solid={pillIsSolid}
       />
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];

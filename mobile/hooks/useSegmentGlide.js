@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Easing, runOnJS, useAnimatedReaction, useSharedValue, withTiming } from 'react-native-reanimated';
 import useReduceMotion from './useReduceMotion';
 
 const GLIDE_MS = 280;
 const REDUCE_MOTION_FADE_MS = 75;
 const GLIDE_EASING = Easing.out(Easing.cubic);
-const cubicOut = (t) => 1 - (1 - t) ** 3;
 
 /**
  * The shared "one pill glides to the tapped segment" primitive behind every
@@ -22,6 +21,14 @@ const cubicOut = (t) => 1 - (1 - t) ** 3;
  * progress (`{ from, to, t }`, t eased 0→1) for driving label colour
  * crossfade/weight, which can't be read off a Reanimated shared value
  * without forcing a render anyway.
+ *
+ * `transition.t` is pushed to JS via `useAnimatedReaction` watching the same
+ * `progress` shared value the pill's own position/width animate from
+ * (previously a separate JS-thread `requestAnimationFrame` + `Date.now()`
+ * loop computed `t` independently — under any JS-thread load the two could
+ * drift apart, so the label colour visibly lagged or led the pill's actual
+ * position instead of tracking it. Reading the same shared value guarantees
+ * they're always in lockstep, frame for frame.
  */
 export default function useSegmentGlide(activeIndex) {
   const reduceMotion = useReduceMotion();
@@ -38,20 +45,17 @@ export default function useSegmentGlide(activeIndex) {
   const pillX = useSharedValue(0);
   const pillWidth = useSharedValue(0);
   const pillOpacity = useSharedValue(0);
+  const progress = useSharedValue(1);
+  const fromIndexSV = useSharedValue(activeIndex);
+  const toIndexSV = useSharedValue(activeIndex);
   const fromIndexRef = useRef(activeIndex);
   const [transition, setTransition] = useState({ from: activeIndex, to: activeIndex, t: 1 });
-  const rafRef = useRef(null);
 
   useEffect(() => {
     const layout = layoutsRef.current[activeIndex];
-    if (!layout) return undefined;
+    if (!layout) return;
     const fromIndex = fromIndexRef.current;
     fromIndexRef.current = activeIndex;
-
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
 
     if (fromIndex === activeIndex) {
       // No segment switch in progress — just this segment's own layout
@@ -61,13 +65,21 @@ export default function useSegmentGlide(activeIndex) {
         pillX.value = layout.x;
         pillWidth.value = layout.width;
         pillOpacity.value = 1;
-        setTransition({ from: activeIndex, to: activeIndex, t: 1 });
+        fromIndexSV.value = activeIndex;
+        toIndexSV.value = activeIndex;
+        progress.value = 1;
       }
-      return undefined;
+      return;
     }
+
+    fromIndexSV.value = fromIndex;
+    toIndexSV.value = activeIndex;
 
     if (reduceMotion) {
       // Old pill fades out, jumps, new pill fades in — no slide at all.
+      // Selection/content still switches immediately — the glide never
+      // delays it, same rule as the slide case below.
+      progress.value = 1;
       pillOpacity.value = withTiming(0, { duration: REDUCE_MOTION_FADE_MS }, (finished) => {
         'worklet';
         if (finished) {
@@ -76,32 +88,22 @@ export default function useSegmentGlide(activeIndex) {
           pillOpacity.value = withTiming(1, { duration: REDUCE_MOTION_FADE_MS });
         }
       });
-      // Selection/content still switches immediately — the glide never
-      // delays it, same rule as the slide case below.
-      setTransition({ from: fromIndex, to: activeIndex, t: 1 });
-      return undefined;
+      return;
     }
 
     pillX.value = withTiming(layout.x, { duration: GLIDE_MS, easing: GLIDE_EASING });
     pillWidth.value = withTiming(layout.width, { duration: GLIDE_MS, easing: GLIDE_EASING });
-
-    const start = Date.now();
-    const tick = () => {
-      const elapsed = Date.now() - start;
-      const t = Math.min(1, elapsed / GLIDE_MS);
-      setTransition({ from: fromIndex, to: activeIndex, t: cubicOut(t) });
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        rafRef.current = null;
-      }
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
+    progress.value = 0;
+    progress.value = withTiming(1, { duration: GLIDE_MS, easing: GLIDE_EASING });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex, layoutVersion, reduceMotion]);
+
+  useAnimatedReaction(
+    () => progress.value,
+    (t) => {
+      runOnJS(setTransition)({ from: fromIndexSV.value, to: toIndexSV.value, t });
+    },
+  );
 
   return { onSegmentLayout, pillX, pillWidth, pillOpacity, transition, reduceMotion };
 }

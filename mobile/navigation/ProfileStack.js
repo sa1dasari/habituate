@@ -11,6 +11,7 @@ import SkylineSettingsScreen from '../screens/SkylineSettingsScreen';
 import SkyWeatherSettingsScreen from '../screens/SkyWeatherSettingsScreen';
 import GetHelpScreen from '../screens/GetHelpScreen';
 import ReportBugScreen from '../screens/ReportBugScreen';
+import YourPlanScreen from '../screens/YourPlanScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -31,6 +32,7 @@ export default function ProfileStack() {
       <Stack.Screen name="SkyWeatherSettings" component={SkyWeatherSettingsScreen} />
       <Stack.Screen name="GetHelp" component={GetHelpScreen} />
       <Stack.Screen name="ReportBug" component={ReportBugScreen} />
+      <Stack.Screen name="YourPlan" component={YourPlanScreen} />
     </Stack.Navigator>
   );
 }

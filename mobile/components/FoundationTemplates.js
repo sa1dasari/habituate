@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { HABIT_TEMPLATES, WEEKLY_HABIT_TEMPLATES, MONTHLY_HABIT_TEMPLATES } from './TemplateHabitsPicker';
+import Toast from './Toast';
 import { useHabits } from '../hooks/useHabits';
 import { useEntitlement } from '../hooks/useEntitlement';
+import { useToast } from '../hooks/useToast';
 import { countByCap, FREE_SHIELD_BANK_LIMIT, FREE_TIER_LIMITS } from '../utils/entitlements';
 import { fonts } from '../theme';
 
@@ -102,9 +104,30 @@ function PlanLineCard({ cadence, theme, mode }) {
  * form. Full screen, not a sheet, so it reads as its own step of the
  * first-run flow.
  */
-export default function FoundationTemplates({ visible, onClose, onSelectTemplate, onCustom, theme, mode = 'dark', busy, cadence = 'daily' }) {
+export default function FoundationTemplates({ visible, onClose, onSelectTemplate, onCustom, theme, mode = 'dark', busy: busyProp, cadence = 'daily' }) {
   const isPeriod = cadence === 'period';
   const templates = isPeriod ? null : HABIT_TEMPLATES;
+  const { toast, showToast, hideToast } = useToast();
+  const [submitting, setSubmitting] = useState(false);
+  const busy = busyProp || submitting;
+
+  // onSelectTemplate (SkylineScreen's handleAddTemplateHabit) throws on a
+  // failed create — this modal is the front-most one on screen at that
+  // point, so it owns showing the error, not the Skyline screen sitting
+  // behind it (whose own toast would be invisible until this modal closes —
+  // see CLAUDE.md section 4's "a modal owns its own error feedback" rule).
+  // A cap-hit isn't an error here (handleAddTemplateHabit opens the paywall
+  // sheet instead of throwing), so nothing extra happens in that case.
+  const handleSelect = async (template) => {
+    setSubmitting(true);
+    try {
+      await onSelectTemplate(template);
+    } catch (err) {
+      showToast(`Could not add habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const renderTile = (template) => {
     const look = TEMPLATE_LOOK[template.name] || TEMPLATE_LOOK['Tidy up'];
@@ -112,7 +135,7 @@ export default function FoundationTemplates({ visible, onClose, onSelectTemplate
     return (
       <Pressable
         key={template.name}
-        onPress={() => onSelectTemplate(template)}
+        onPress={() => handleSelect(template)}
         disabled={busy}
         style={[styles.tile, { backgroundColor: theme.surfaceLow, opacity: busy ? 0.6 : 1 }]}
         testID={`foundation-template-${template.name}`}
@@ -181,6 +204,7 @@ export default function FoundationTemplates({ visible, onClose, onSelectTemplate
             <Text style={[styles.customText, { color: theme.text }]}>Custom</Text>
           </Pressable>
         </ScrollView>
+        <Toast toast={toast} onHide={hideToast} />
       </SafeAreaView>
     </Modal>
   );

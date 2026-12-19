@@ -167,6 +167,26 @@ export default function YourPlanScreen({ navigation }) {
           <Pressable onPress={handleManage} style={styles.manageBtn} accessibilityRole="button" testID="your-plan-manage">
             <Text style={styles.manageBtnText}>{tier === 'lifetime' ? 'Open store subscriptions' : `Manage in ${STORE_NAME}`}</Text>
           </Pressable>
+
+          {/* Board 138 (owner-approved 2026-12-19): neither store lets an app
+              cancel a subscription directly — this link just opens the same
+              store page as the button above, it's only a more discoverable
+              route to it. Lifetime has nothing to cancel; a plan already set
+              to end (renewing false) hides the link since there's nothing
+              left to cancel, but keeps the store button so the user can
+              still renew. */}
+          {tier !== 'lifetime' ? (
+            plan?.renewing ? (
+              <>
+                <Pressable onPress={handleManage} style={styles.cancelLink} accessibilityRole="button" testID="your-plan-cancel">
+                  <Text style={styles.cancelLinkText}>Cancel plan</Text>
+                </Pressable>
+                <Text style={styles.cancelNote}>You keep Pro until your plan ends. Your towers stay exactly as they are.</Text>
+              </>
+            ) : (
+              <Text style={styles.cancelNote}>Your plan is set to end. Your towers stay exactly as they are.</Text>
+            )
+          ) : null}
         </ScrollView>
       )}
 
@@ -227,5 +247,8 @@ function makeStyles(ui) {
       justifyContent: 'center',
     },
     manageBtnText: { fontFamily: fonts.bold, fontSize: 15, color: ui.text },
+    cancelLink: { marginTop: spacing.sm, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+    cancelLinkText: { fontFamily: fonts.bold, fontSize: 16, color: ui.muted, textDecorationLine: 'underline' },
+    cancelNote: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: ui.muted, textAlign: 'center', marginTop: spacing.xs },
   });
 }

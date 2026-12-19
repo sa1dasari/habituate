@@ -8,6 +8,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import AvatarImage from './AvatarImage';
 import FlameIcon from './FlameIcon';
+import GradientIcon from './GradientIcon';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useAuth } from '../hooks/useAuth';
@@ -18,7 +19,7 @@ import { COMMUNITY_ENABLED } from '../constants/featureFlags';
 import api from '../api/client';
 import { tierDisplayName } from '../utils/entitlements';
 import { navigateToTab } from '../utils/navigationRef';
-import { gradients, radii, shadow, shadowLg, spacing } from '../theme';
+import { gradients, iconHues, radii, shadow, shadowLg, spacing } from '../theme';
 
 function buildShareMessage(stats, firstName) {
   const bits = [`🔥 ${stats.bestCurrentStreak}-day streak`];
@@ -40,7 +41,8 @@ function buildShareMessage(stats, firstName) {
  * subject are the same person.
  */
 export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = React.useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { user } = useAuth();
   const { isPro, plan } = useEntitlement();
@@ -241,14 +243,14 @@ export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
                 <StatTile
                   styles={styles}
                   colors={colors}
-                  icon={<MaterialCommunityIcons name="trophy-outline" size={20} color={colors.accent} />}
+                  icon={<GradientIcon name="trophy" size={20} hue={hues.gold} />}
                   label="Longest streak"
                   value={`${stats.bestLongestStreak}d`}
                 />
                 <StatTile
                   styles={styles}
                   colors={colors}
-                  icon={<MaterialCommunityIcons name="target" size={20} color={colors.accent} />}
+                  icon={<GradientIcon name="target" size={20} hue={hues.coral} />}
                   label="Active habits"
                   value={String(stats.activeHabitCount)}
                   onPress={() => goTo('Today')}
@@ -258,7 +260,7 @@ export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
                   <StatTile
                     styles={styles}
                     colors={colors}
-                    icon={<MaterialCommunityIcons name="shield-check-outline" size={20} color={colors.accent} />}
+                    icon={<GradientIcon name="shield" size={20} hue={hues.teal} />}
                     label="Shield Days banked"
                     value={String(shieldDays)}
                   />
@@ -275,14 +277,14 @@ export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
                 <StatTile
                   styles={styles}
                   colors={colors}
-                  icon={<MaterialCommunityIcons name="calendar-check-outline" size={20} color={colors.accent} />}
+                  icon={<GradientIcon name="calendar" size={20} hue={hues.blue} />}
                   label="Member since"
                   value={stats.memberSince || '—'}
                 />
                 <StatTile
                   styles={styles}
                   colors={colors}
-                  icon={<MaterialCommunityIcons name="crown-outline" size={20} color={colors.accent} />}
+                  icon={<GradientIcon name="crown" size={20} hue={hues.amber} />}
                   label="Current plan"
                   value={isPro ? tierDisplayName(plan?.tier) || 'Pro' : 'Free'}
                   onPress={handlePlanTilePress}

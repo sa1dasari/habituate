@@ -355,3 +355,34 @@ export function buildCategoryTowerColors(categoryColors) {
   });
   return { dark, light };
 }
+
+// ─── Colourful icon system (board 139, owner-approved 2026-12-19) ─────────
+//
+// One hue per concept, the same everywhere a GradientIcon of that concept
+// appears (My Stats tiles, the tab bar's active icon, a settings row's chip
+// + glyph, and anywhere else board 139's rollout reaches). Dark/light pairs
+// are the board's own values, not derived — light isn't just a darkened
+// dark, each was picked for contrast on its own background.
+export const iconHues = {
+  dark: { gold: '#F2C14E', coral: '#FF8A5C', teal: '#14B8A6', blue: '#5AA9F0', amber: '#F2C14E', purple: '#A78BFA' },
+  light: { gold: '#C98A0A', coral: '#E4663A', teal: '#0F9D8E', blue: '#2F6C9C', amber: '#B45309', purple: '#7C5CD6' },
+};
+
+/** Multiplicative channel scale (not hexShade's additive delta) — matches
+ * board 139's generator exactly: gradient top = hue*1.28, bottom = hue*0.74,
+ * edge stroke = hue*0.6. */
+export function shadeScale(hex, factor) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const clamp = (v) => Math.max(0, Math.min(255, Math.round(v * factor)));
+  const r = clamp((n >> 16) & 0xff);
+  const g = clamp((n >> 8) & 0xff);
+  const b = clamp(n & 0xff);
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** [topStop, bottomStop, edgeStroke] for a GradientIcon's fill — the same
+ * top-lighter/bottom-darker/edge-darkest ramp FlameIcon.js already uses,
+ * just parameterized per concept hue instead of streak length. */
+export function gradientIconStops(hue) {
+  return [shadeScale(hue, 1.28), shadeScale(hue, 0.74), shadeScale(hue, 0.6)];
+}

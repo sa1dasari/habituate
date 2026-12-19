@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useAppTheme } from '../hooks/useAppTheme';
 import {
   FLOATING_BAR_BOTTOM_MARGIN,
@@ -11,12 +11,16 @@ import {
   FLOATING_BAR_SIDE_MARGIN,
   useFloatingTabBar,
 } from '../hooks/useFloatingTabBar';
+import useReduceMotion from '../hooks/useReduceMotion';
 import useSegmentGlide from '../hooks/useSegmentGlide';
 import { mixHexColor } from '../utils/colorMix';
-import { fonts } from '../theme';
 
 const DOCKED_HEIGHT = 58;
 const PILL_HEIGHT = 48;
+// Board 140 (owner-approved 2026-12-19): 24 to 28dp now that the label text
+// below it is gone — same bar height either variant, just a bigger icon
+// filling the space the label used to take.
+const TAB_ICON_SIZE = 28;
 
 // Board 101/102: plain fill, no blur, no new dependency — exact rgba/hex
 // values from the owner-approved spec, not theme tokens, since these are
@@ -128,6 +132,37 @@ function GlideLayer({ pillX, pillWidth, pillOpacity, pillHeight, pillTop, colors
   );
 }
 
+const POP_SCALE = 0.88;
+const POP_DOWN_MS = 100;
+
+/**
+ * Board 139 (owner-approved 2026-12-19): a quick spring pop on the pressed
+ * tab icon — independent of the pill glide (GlideLayer, above), which
+ * animates the shared background, not the icon itself. `ref.current.pop()`
+ * is called from the tab button's own onPress, so this stays a dumb wrapper
+ * with no opinion on *when* to pop. No scale at all under Reduce Motion —
+ * the pill glide and label/icon colour crossfade still run either way,
+ * same exemption useSegmentGlide already applies to its own slide.
+ */
+const TabIconPop = React.forwardRef(function TabIconPop({ children, reduceMotion }, ref) {
+  const scale = useSharedValue(1);
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      pop: () => {
+        if (reduceMotion) return;
+        scale.value = withSequence(
+          withTiming(POP_SCALE, { duration: POP_DOWN_MS }),
+          withSpring(1, { damping: 8, stiffness: 200, mass: 0.5 }),
+        );
+      },
+    }),
+    [reduceMotion],
+  );
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return <Animated.View style={animatedStyle}>{children}</Animated.View>;
+});
+
 /**
  * Custom `tabBar` render prop for App.js's Tab.Navigator (boards 97/98/101,
  * owner-approved 2026-11-26) — replaces React Navigation's default bar so it
@@ -161,6 +196,8 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
   const pillColors = (pillIsSolid ? SOLID_PILL_COLORS : PILL_COLORS)[effectiveMode] || PILL_COLORS.dark;
   const fill = tabBarStyle === 'solid' ? floatingColors.solidFill : floatingColors.glassFill;
   const { onSegmentLayout, pillX, pillWidth, pillOpacity, transition } = useSegmentGlide(state.index);
+  const reduceMotion = useReduceMotion();
+  const iconPopRefs = useRef({});
 
   const containerStyle = useMemo(
     () =>
@@ -210,6 +247,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
         const isFocused = state.index === index;
 
         const onPress = () => {
+          iconPopRefs.current[route.key]?.pop();
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!isFocused && !event.defaultPrevented) {
             navigation.navigate(route.name, route.params);
@@ -221,33 +259,29 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
 
         // Colour crossfades between the two tabs actually involved in the
         // current transition (board 130); every other tab just sits at its
-        // resting muted colour, same as before the glide existed.
+        // resting muted colour, same as before the glide existed. Board 140
+        // removed the label text this fed (bold flip at the midpoint no
+        // longer has anything to apply to), so only the icon tint survives.
         let iconColor = floatingColors.inactiveColor;
-        let isBold = false;
         if (index === transition.to) {
           iconColor = mixHexColor(floatingColors.inactiveColor, floatingColors.activeColor, transition.t);
-          isBold = transition.t >= 0.5;
         } else if (index === transition.from && transition.from !== transition.to) {
           iconColor = mixHexColor(floatingColors.activeColor, floatingColors.inactiveColor, transition.t);
-          isBold = transition.t < 0.5;
         }
 
-        const icon = options.tabBarIcon?.({ focused: isFocused, color: iconColor, size: 24 });
+        const icon = (
+          <TabIconPop ref={(r) => { iconPopRefs.current[route.key] = r; }} reduceMotion={reduceMotion}>
+            {options.tabBarIcon?.({ focused: isFocused, color: iconColor, size: TAB_ICON_SIZE })}
+          </TabIconPop>
+        );
 
+        // Board 140 (owner-approved 2026-12-19): icons only, no visible
+        // label on either bar variant — accessibilityLabel (below) still
+        // carries the tab name for screen readers.
         const content = floatingTabBar ? (
-          <View style={styles.floatingTabInner}>
-            {icon}
-            <Text style={[styles.floatingLabel, { color: iconColor, fontFamily: isBold ? fonts.extraBold : fonts.semiBold }]}>
-              {label}
-            </Text>
-          </View>
+          <View style={styles.floatingTabInner}>{icon}</View>
         ) : (
-          <View style={styles.dockedTabInner}>
-            {icon}
-            <Text style={[styles.dockedLabel, { color: iconColor, fontFamily: isBold ? fonts.extraBold : fonts.semiBold }]}>
-              {label}
-            </Text>
-          </View>
+          <View style={styles.dockedTabInner}>{icon}</View>
         );
 
         const buttonProps = {
@@ -282,8 +316,7 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   dockedTabButton: { flex: 1, minHeight: 48 },
-  dockedTabInner: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  dockedLabel: { fontSize: 11, lineHeight: 14 },
+  dockedTabInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   floatingContainer: {
     position: 'absolute',
     // A custom `tabBar` render prop (unlike React Navigation's own default
@@ -325,12 +358,10 @@ const styles = StyleSheet.create({
   floatingTabInner: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
     height: 48,
     paddingHorizontal: 12,
     borderRadius: 24,
   },
-  floatingLabel: { fontSize: 12 },
   // The glide pill (board 130) — positioned absolutely under the tab row,
   // slid/resized purely via the Reanimated shared values passed in from
   // FloatingTabBar. `left:0` plus `transform:translateX` (not `left`) so the

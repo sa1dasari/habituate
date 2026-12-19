@@ -16,7 +16,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import AvatarImage from './components/AvatarImage';
+import GradientIcon from './components/GradientIcon';
+import ProfileTabIcon from './components/ProfileTabIcon';
+import { iconHues } from './theme';
 import { HabitsProvider, useHabits } from './hooks/useHabits';
 import { FriendsProvider } from './hooks/useFriends';
 import { GroupsProvider } from './hooks/useGroups';
@@ -86,15 +88,24 @@ if (revenueCatApiKey) {
 
 const Tab = createBottomTabNavigator();
 
-const TAB_ICONS = {
-  Today: 'check-circle-outline',
-  Insights: 'chart-line',
-  Community: 'account-group-outline',
-  Profile: 'account-circle-outline',
+// Board 139 (owner-approved 2026-12-19): each tab's own gradient-icon shape
+// and concept hue — colour follows the concept the same way everywhere else
+// in the app, not a per-tab pick. Skyline reuses the app's own amber accent
+// (board 130's existing active tint); Insights/Community each get a
+// distinct concept hue so every tab reads as a different thing, not an
+// amber/muted binary. Profile isn't here — board 141 excludes it from the
+// gradient system entirely (its own ProfileTabIcon below). Insights uses
+// 'trend' (a rising trend line, board 141), not 'insights' (bars) — bars
+// are already Skyline's own glyph, so Insights needed a visually distinct one.
+const TAB_CONCEPTS = {
+  Today: { name: 'skyline', hue: 'amber' },
+  Insights: { name: 'trend', hue: 'teal' },
+  Community: { name: 'community', hue: 'purple' },
 };
 
 function Tabs() {
-  const { colors } = useAppTheme();
+  const { colors, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const { user } = useAuth();
 
   return (
@@ -110,13 +121,14 @@ function Tabs() {
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarIcon: ({ color, size }) => (
-          <MaterialCommunityIcons
-            name={TAB_ICONS[route.name] || 'circle-medium'}
-            size={size}
-            color={color}
-          />
-        ),
+        tabBarIcon: ({ color, size, focused }) => {
+          const concept = TAB_CONCEPTS[route.name];
+          return concept ? (
+            <GradientIcon name={concept.name} size={size} active={focused} hue={hues[concept.hue]} mutedColor={color} />
+          ) : (
+            <MaterialCommunityIcons name="circle-medium" size={size} color={color} />
+          );
+        },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
       })}
@@ -155,17 +167,14 @@ function Tabs() {
         name="Profile"
         component={ProfileStack}
         options={{
-          tabBarIcon: ({ color, size, focused }) =>
-            user?.photoURL ? (
-              <AvatarImage
-                uri={user.photoURL}
-                name={user.displayName}
-                size={size + 4}
-                style={focused ? { borderWidth: 2, borderColor: color } : null}
-              />
-            ) : (
-              <MaterialCommunityIcons name={TAB_ICONS.Profile} size={size} color={color} />
-            ),
+          // Board 141: never gradient-coloured (board 139 applies only to
+          // Skyline/Insights/Community's glyph icons) — the user's own
+          // picture, or a dashed-outline placeholder, muted when inactive
+          // and amber when active either way, with a 2dp amber ring added
+          // around whichever one when the tab is active.
+          tabBarIcon: ({ color, focused }) => (
+            <ProfileTabIcon photoURL={user?.photoURL} displayName={user?.displayName} active={focused} activeColor={hues.amber} mutedColor={color} />
+          ),
         }}
         listeners={{ tabPress: () => scrollToTop('Profile') }}
       />

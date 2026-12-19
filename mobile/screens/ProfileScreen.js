@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AvatarImage from '../components/AvatarImage';
+import GradientIcon from '../components/GradientIcon';
 import MyStatsModal from '../components/MyStatsModal';
 import PaywallSheet from '../components/PaywallSheet';
 import ShareSheet from '../components/ShareSheet';
@@ -26,7 +27,7 @@ import { useRegisterScrollToTop } from '../hooks/useRegisterScrollToTop';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { useToast } from '../hooks/useToast';
 import api from '../api/client';
-import { buildCategoryTowerColors, fonts, radii, shadow, spacing } from '../theme';
+import { buildCategoryTowerColors, fonts, iconHues, radii, shadow, spacing } from '../theme';
 import { countByCap, FREE_SHIELD_BANK_LIMIT, FREE_TIER_LIMITS, formatRenewalDate, planStatusText, tierDisplayName } from '../utils/entitlements';
 import { towerCapDays, towerCapInfo } from '../utils/towerAge';
 
@@ -56,13 +57,12 @@ function planRowSublabel(plan) {
 // Board 95 (design/skyline/): per-row chip colors, fixed across light/dark
 // — only the Skyline row's amber chip shifts with theme (colors.warning,
 // with a dark glyph on dark mode's brighter gold instead of white).
+// Board 139 replaced sky/accessibility/notifications/privacy's chip+glyph
+// with a concept hue (see the hexToRgba(hues.*, 0.15) call sites below) —
+// share/friends/account are still pending that rollout.
 const SETTINGS_CHIP_COLORS = {
   share: '#F2784E',
   friends: '#4FA3E3',
-  sky: '#2DBE9E',
-  accessibility: '#9B6BD9',
-  notifications: '#F472B6',
-  privacy: '#22C55E',
   account: '#64748B',
 };
 
@@ -84,6 +84,7 @@ const SETTINGS_CHIP_COLORS = {
 export default function ProfileScreen() {
   const navigation = useNavigation();
   const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const overlayInset = useTabBarOverlayInset();
   const { showFinishedTowers } = useShowFinishedTowers();
   const { tapToBuild } = useTapToBuild();
@@ -356,7 +357,8 @@ export default function ProfileScreen() {
           onPress={() => navigation.navigate('SkyWeatherSettings')}
           styles={styles}
           colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.sky}
+          chipColor={hexToRgba(hues.blue, 0.15)}
+          iconElement={<GradientIcon name="sky" size={18} hue={hues.blue} />}
           testID="profile-sky-weather-row"
         />
         <SettingsRow
@@ -377,7 +379,8 @@ export default function ProfileScreen() {
           onPress={() => navigation.navigate('Accessibility')}
           styles={styles}
           colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.accessibility}
+          chipColor={hexToRgba(hues.purple, 0.15)}
+          iconElement={<GradientIcon name="access" size={18} hue={hues.purple} />}
         />
         {NOTIFICATIONS_ENABLED ? (
           <SettingsRow
@@ -387,7 +390,8 @@ export default function ProfileScreen() {
             onPress={() => navigation.navigate('NotificationSettings')}
             styles={styles}
             colors={colors}
-            chipColor={SETTINGS_CHIP_COLORS.notifications}
+            chipColor={hexToRgba(hues.amber, 0.15)}
+            iconElement={<GradientIcon name="bell" size={18} hue={hues.amber} />}
           />
         ) : null}
         <SettingsRow
@@ -397,7 +401,8 @@ export default function ProfileScreen() {
           onPress={() => navigation.navigate('Privacy')}
           styles={styles}
           colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.privacy}
+          chipColor={hexToRgba(hues.teal, 0.15)}
+          iconElement={<GradientIcon name="lock" size={18} hue={hues.teal} />}
         />
         <SettingsRow
           icon="cog-outline"
@@ -456,6 +461,7 @@ function SettingsRow({
   chevron = true,
   chipColor,
   chipIconColor,
+  iconElement,
 }) {
   const interactive = typeof onPress === 'function';
   const Wrapper = interactive ? Pressable : View;
@@ -469,7 +475,7 @@ function SettingsRow({
     >
       {chipColor ? (
         <View style={[styles.settingsRowChip, { backgroundColor: chipColor }]}>
-          <MaterialCommunityIcons name={icon} size={18} color={chipIconColor || '#FFFFFF'} />
+          {iconElement || <MaterialCommunityIcons name={icon} size={18} color={chipIconColor || '#FFFFFF'} />}
         </View>
       ) : (
         <View style={[styles.settingsRowIcon, amber ? styles.settingsRowIconAmber : null]}>

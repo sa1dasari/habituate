@@ -8,7 +8,7 @@ import Purchases from 'react-native-purchases';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useToast } from '../hooks/useToast';
-import { PRO_ENTITLEMENT_ID } from '../hooks/useEntitlement';
+import { PRO_ENTITLEMENT_ID, useEntitlement } from '../hooks/useEntitlement';
 import { paywallCopy } from '../utils/entitlements';
 import { fonts, radii, shadowLg, spacing } from '../theme';
 
@@ -55,6 +55,7 @@ const MONTHLY_PACKAGE_TYPE = 'MONTHLY';
  */
 export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked, initialPlan }) {
   const { colors, effectiveMode } = useAppTheme();
+  const { isPro } = useEntitlement();
   const { toast, showToast, hideToast } = useToast();
   const styles = useMemo(() => makeStyles(colors, effectiveMode), [colors, effectiveMode]);
   const [lifetimePkg, setLifetimePkg] = useState(null);
@@ -109,7 +110,16 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
   }, [visible]);
 
   if (!cap) return null;
-  const copy = paywallCopy(cap, counts || {});
+  // An already-pro account opening this sheet to switch plans (YourPlanScreen's
+  // "CHANGE YOUR PLAN" rows, initialPlan set) isn't hitting a free-tier cap —
+  // paywallCopy's eyebrow/body are all written for a free account (board
+  // 87/88/90/91) and would wrongly call a paying Yearly/Monthly subscriber's
+  // account "the free plan". Stopgap copy pending design-review confirmation
+  // of the exact wording for this context (flagged 2026-12-19); every other
+  // caller (free account, any cap) is unaffected.
+  const copy = isPro
+    ? { eyebrow: 'CHANGE YOUR PLAN', body: null }
+    : paywallCopy(cap, counts || {});
 
   const lifetimePrice = lifetimePkg?.product?.priceString || null;
   const yearlyPrice = annualPkg?.product?.priceString || null;
@@ -181,8 +191,8 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
           </View>
         </GestureDetector>
         <Text style={styles.eyebrow}>{copy.eyebrow}</Text>
-        <Text style={styles.headline}>Room for more towers</Text>
-        <Text style={styles.body}>{copy.body}</Text>
+        <Text style={styles.headline}>{isPro ? 'Choose your plan' : 'Room for more towers'}</Text>
+        {copy.body ? <Text style={styles.body}>{copy.body}</Text> : null}
 
         <View style={styles.benefits}>
           {BENEFITS.map((b) => (

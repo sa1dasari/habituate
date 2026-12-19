@@ -205,7 +205,7 @@ function CumulativeProgressChart({ days, color, width, target, mutedColor }) {
  * Navigating with the arrows *inside* one mount is handled separately, by
  * an effect that resets the selection whenever `periodIndex` changes.
  */
-export default function LotSheet({ visible, onClose, row, period, habit, tapToBuild, theme, onBuildDay, onRemoveCheckIn }) {
+export default function LotSheet({ visible, onClose, row, period, habit, tapToBuild, theme, onBuildDay, onRemoveCheckIn, onEdit }) {
   const { toast, showToast, hideToast } = useToast();
   const todayKey = toDateKey(new Date());
   const { width: windowWidth } = useWindowDimensions();
@@ -219,6 +219,11 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
     return i >= 0 ? i : (row?.periods?.length || 1) - 1;
   });
   const viewedPeriod = row?.periods?.[periodIndex] || period;
+
+  const handleEdit = () => {
+    onClose();
+    onEdit?.(habit);
+  };
 
   // A day before the habit even existed has nothing to backdate into —
   // same "nothing to pick here" treatment DayGrid already gives a future
@@ -363,7 +368,16 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
             <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
               {row.name}
             </Text>
-            <View style={{ width: 34 }} />
+            <Pressable
+              onPress={handleEdit}
+              hitSlop={12}
+              style={styles.closeBtn}
+              testID="lot-sheet-edit"
+              accessibilityRole="button"
+              accessibilityLabel="Edit"
+            >
+              <MaterialCommunityIcons name="pencil-outline" size={20} color={theme.muted} />
+            </Pressable>
           </View>
 
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>

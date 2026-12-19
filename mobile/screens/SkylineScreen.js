@@ -757,6 +757,7 @@ export default function SkylineScreen({ navigation }) {
                 theme={ui}
                 onBuildDay={handleBuildForDay}
                 onRemoveCheckIn={removeCheckIn}
+                onEdit={handleOpenTowerForm}
               />
             </View>
             <View

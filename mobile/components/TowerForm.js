@@ -133,14 +133,15 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
 
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-  const hasPeriodTarget = Number(form.weeklyTarget) > 0 || Number(form.monthlyTarget) > 0;
-
   const setTarget = (key, value) => {
     setForm((f) => {
       const next = { ...f, [key]: value };
       const nextHasPeriodTarget = Number(next.weeklyTarget) > 0 || Number(next.monthlyTarget) > 0;
-      // See the doc comment above — clear a now-meaningless pin immediately,
-      // don't leave it stranded in state for formToPayload to clamp silently.
+      // featuredGoal has no UI to set it true anymore (the "Feature on
+      // Goals" toggle was removed — unused, see CLAUDE.md section 7's
+      // standing instruction not to leave stray wiring behind), but an
+      // older habit loaded with it already true still carries the field
+      // through this form, so still clear it once its period target is gone.
       if (!nextHasPeriodTarget) next.featuredGoal = false;
       return next;
     });
@@ -487,16 +488,6 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
               testID="tower-form-monthly-target"
             />
           </Field>
-
-          {hasPeriodTarget && (
-            <Field label="Feature on Goals" theme={theme} row>
-              <Switch
-                value={form.featuredGoal}
-                onValueChange={(v) => setField('featuredGoal', v)}
-                testID="tower-form-featured-goal"
-              />
-            </Field>
-          )}
 
           <Field label="Best time (optional)" theme={theme}>
             <TimePicker value={form.scheduledTime} onChange={(v) => setField('scheduledTime', v)} />

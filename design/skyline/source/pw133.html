@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:var(--bg);color:var(--tx);width:1240px}
+:root{--bg:#0F1216;--sf:#161B21;--in:#1E252D;--bd:#2A323C;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--ink:#1b1608;--ph:#6F7B88}
+.L{--bg:#EAF0F7;--sf:#FFFFFF;--in:#F3F6FA;--bd:#C5D0DC;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--ink:#fff;--ph:#7A8896}
+#R{padding:28px;display:flex;gap:24px;align-items:flex-start}
+.ph{width:390px;background:var(--bg);border-radius:32px;padding:28px 20px;min-height:560px}
+h3{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+.f{position:relative;height:56px;border-radius:16px;background:var(--in);border:1px solid var(--bd);display:flex;align-items:center;padding:0 4px 0 16px;font-size:16px}
+.f.foc{border:1.5px solid var(--am)}.f .v{flex:1;letter-spacing:.12em}.f .v.t{letter-spacing:0}
+.e{width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center}
+.e.p{background:rgba(255,255,255,.08)}.L .e.p{background:rgba(21,32,43,.08)}
+.btn{height:54px;border-radius:27px;background:var(--am);color:var(--ink);font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:22px}
+.sheet{background:var(--sf);border-radius:28px;padding:10px 20px 24px;margin-top:40px}.sheet .h{width:40px;height:4px;border-radius:2px;background:var(--bd);margin:0 auto 14px}.sheet h2{font-size:22px;font-weight:800;margin-bottom:4px}
+.note{background:var(--sf);border-radius:20px;padding:16px 20px;font-size:14px;line-height:21px;color:var(--mu);margin-top:18px}.note b{color:var(--tx)}
+small{display:block;color:var(--mu);font-size:12px;margin-top:6px}
+</style><body><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const eye=(off,c)=>`<svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke="${c}" stroke-width=2 stroke-linecap=round stroke-linejoin=round>${off?'<path d="M3 3l18 18"/><path d="M10.6 6.2A10.5 10.5 0 0 1 12 6c5.5 0 9 6 9 6a16 16 0 0 1-3.2 3.7M6.3 6.9A15.8 15.8 0 0 0 3 12s3.5 6 9 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/>':'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'}</svg>`;
+const MU=L?'#5B6B7A':'#A3ADB8';
+const fld=(txt,shown,foc,pressed)=>`<div class="f ${foc?'foc':''}"><div class="v ${shown?'t':''}">${shown?txt:'\u2022'.repeat(txt.length)}</div><div class="e ${pressed?'p':''}">${eye(shown,MU)}</div></div>`;
+document.getElementById('R').innerHTML=`
+<div class=ph><h3>LOGIN: HIDDEN</h3><label>Username or email</label><div class=f style="color:var(--ph)">you@example.com</div><label>Password</label>${fld('Habit2026',false,true)}<div class=btn>Sign in</div><small>Eye = "show password". Field stays 56 high; icon sits inside, 4dp from the right edge.</small>
+<h3 style="margin-top:34px">LOGIN: SHOWN</h3><label>Password</label>${fld('Habit2026',true,true)}<small>Slashed eye = "hide password". Text is visible; keyboard type unchanged.</small><h3 style="margin-top:34px">PRESSED</h3>${fld('Habit2026',false,true,true)}<small>Pressed: 48 round tint behind the icon.</small></div>
+<div class=ph><h3>CREATE ACCOUNT</h3><label>Name (optional)</label><div class=f style="color:var(--ph)">Alex</div><label>Email</label><div class=f style="color:var(--ph)">you@example.com</div><label>Password</label>${fld('Habit2026',false,false)}<div class=btn>Create account</div><small>Same field, same icon.</small>
+<div class=sheet><div class=h></div><h2>Set a password</h2><label style="margin-top:6px">New password</label>${fld('Habit2026',false,true)}<div class=btn style="margin-top:18px">Save</div><small>Set password sheet: same field.</small></div></div>
+<div style="width:320px"><div class=note><b>Spec (all 3 password fields):</b> Ionicons eye-outline / eye-off-outline, 22dp, stroke follows the muted text colour (#A3ADB8 dark, #5B6B7A light), no amber. Placement: inside the field at the right end, a 48x48 round touch target centred vertically, 4dp from the right edge; the text area ends at the icon so long passwords never run under it. Field height 56, radius 16, border and padding unchanged. Tap toggles; starts hidden every time the screen opens; shows nothing extra (no label). Pressed: 48 round tint (white 8% dark, ink 8% light). Focus stays with the field when the icon is tapped (keyboard doesn't dismiss) and the cursor is kept. Accessibility: role button, label "Show password" when hidden and "Hide password" when visible, testID "password-visibility-toggle". Shown text is not announced differently. Not used on confirm-style fields; add it to any future password field.</div></div>`;
+</script>

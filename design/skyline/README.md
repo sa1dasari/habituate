@@ -312,3 +312,6 @@ Assets in `design/skyline/icons/final/`: `icon.png` (1024, opaque, full-bleed, n
 
 ### 137 Paid-user variant of the upgrade sheet (owner-approved 2026-12-19, wording only)
 When a Pro account opens the purchase sheet (board 106) from the Your plan page to switch plans, the sheet shows the eyebrow "CHANGE YOUR PLAN" and the headline "Choose your plan" instead of "FREE PLAN" and the headline with the free-plan limits; the free-plan sentence is omitted. Benefits, plan cards, CTA and footer are unchanged. No new board.
+
+### 138 Cancel plan link on Your plan (owner-approved 2026-12-19)
+`138-plan-cancel-link.png` (+ `-light`): Monthly and Yearly plans gain a quiet text link "Cancel plan" (16/700 muted, underlined, 48 touch target, centred) under the outlined "Manage in the App Store" button of board 135. It opens the same store subscription page, because Apple and Google do not allow cancelling inside an app. Under it a 12/17 muted centred note: "You keep Pro until your plan ends. Your towers stay exactly as they are." No red, no warning styling, no confirmation dialog of our own. Lifetime: no link. A plan already set to end ("Ends <date>") hides the link and the note reads "Your plan is set to end. Your towers stay exactly as they are."; the store button still lets the user renew. The footnote under the plan rows from board 135 is unchanged.

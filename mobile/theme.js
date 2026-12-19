@@ -363,9 +363,19 @@ export function buildCategoryTowerColors(categoryColors) {
 // + glyph, and anywhere else board 139's rollout reaches). Dark/light pairs
 // are the board's own values, not derived — light isn't just a darkened
 // dark, each was picked for contrast on its own background.
+// Board 139 addendum (owner-approved 2026-12-19): indigo for Ask Habituate
+// only (one concept, not shared with anything else), rose for destructive/
+// leave actions — deliberately not pure red, per the "errors and warnings
+// stay amber, never red" rule staying intact for alerts/warnings themselves.
 export const iconHues = {
-  dark: { gold: '#F2C14E', coral: '#FF8A5C', teal: '#14B8A6', blue: '#5AA9F0', amber: '#F2C14E', purple: '#A78BFA' },
-  light: { gold: '#C98A0A', coral: '#E4663A', teal: '#0F9D8E', blue: '#2F6C9C', amber: '#B45309', purple: '#7C5CD6' },
+  dark: {
+    gold: '#F2C14E', coral: '#FF8A5C', teal: '#14B8A6', blue: '#5AA9F0', amber: '#F2C14E', purple: '#A78BFA',
+    indigo: '#7C8CF8', rose: '#F2708A',
+  },
+  light: {
+    gold: '#C98A0A', coral: '#E4663A', teal: '#0F9D8E', blue: '#2F6C9C', amber: '#B45309', purple: '#7C5CD6',
+    indigo: '#4F5BD5', rose: '#C2415E',
+  },
 };
 
 /** Multiplicative channel scale (not hexShade's additive delta) — matches

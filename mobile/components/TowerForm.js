@@ -426,7 +426,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
             </View>
           </Field>
 
-          {form.trackingMode === 'COUNT' && (
+          {form.trackingMode === 'COUNT' && form.cadence === 'DAILY' && (
             <Field label="Times per day" theme={theme} sublabel="Leave at 1 for a simple check-off">
               {/* Check-off (BOOLEAN) habits are always exactly one check-in
                   per day, enforced server-side (HabitService.java) no matter
@@ -436,7 +436,18 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
                   mean more than one. min is always 1, never 0 — a habit
                   always has to land in some cadence (section 4a), so "no
                   daily target" is expressed by leaving this at the 1 floor
-                  and setting a period target below instead. */}
+                  and setting a period target below instead.
+
+                  Gated on form.cadence === 'DAILY' too (owner-reported bug,
+                  2026-12-19): raising this above 1 for a Weekly/Monthly
+                  habit silently gave it a real daily target too —
+                  hasDailyTarget (utils/cadence.js) correctly treats
+                  cadenceTarget > 1 as "this habit also has a daily target"
+                  by design, so the habit reclassified out of Weekly &
+                  Monthly into Daily the instant it was raised, with nothing
+                  on screen explaining why. A period-only habit's "amount"
+                  is entered per check-in, not through this field, so there
+                  was never a reason to show it outside the Daily cadence. */}
               <ScrubberInput
                 value={Number(form.dailyTarget) || 1}
                 onChange={(v) => setTarget('dailyTarget', v > 1 ? String(v) : '')}

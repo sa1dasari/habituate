@@ -485,27 +485,30 @@ export default function SkylineScreen({ navigation }) {
   // that; period-only classification comes from weeklyTarget/monthlyTarget
   // being set with cadenceTarget left at the default 1, same shape
   // utils/cadence.js's hasDailyTarget already expects).
-  const performAddTemplateHabit = useCallback(
+  // Throws on failure rather than swallowing the error — FoundationTemplates
+  // has its own Toast (board-standard: a modal owns its own error feedback,
+  // see CLAUDE.md section 4) and needs to catch this itself, since a toast
+  // raised in this screen's own tree is invisible behind that still-open
+  // Modal. The one other caller (PaywallSheet's onUnlocked retry below) still
+  // wants the old swallow-and-toast-here behavior, since FoundationTemplates
+  // is no longer the front-most modal by the time that retry runs.
+  const addTemplateHabit = useCallback(
     async (template) => {
-      try {
-        await createHabit({
-          name: template.name,
-          category: template.category,
-          cadenceType: 'DAILY',
-          cadenceTarget: 1,
-          weeklyTarget: template.weeklyTarget || null,
-          monthlyTarget: template.monthlyTarget || null,
-          trackingMode: 'BOOLEAN',
-          featuredGoal: false,
-          scheduledTime: '',
-          reminderEnabled: false,
-        });
-        setAddHabitVisible(null);
-      } catch (err) {
-        showToast(`Could not add habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
-      }
+      await createHabit({
+        name: template.name,
+        category: template.category,
+        cadenceType: 'DAILY',
+        cadenceTarget: 1,
+        weeklyTarget: template.weeklyTarget || null,
+        monthlyTarget: template.monthlyTarget || null,
+        trackingMode: 'BOOLEAN',
+        featuredGoal: false,
+        scheduledTime: '',
+        reminderEnabled: false,
+      });
+      setAddHabitVisible(null);
     },
-    [createHabit, showToast],
+    [createHabit],
   );
 
   // Which free-tier cap a template actually counts against — was hardcoded
@@ -522,9 +525,9 @@ export default function SkylineScreen({ navigation }) {
         setPaywallCap(cap);
         return;
       }
-      await performAddTemplateHabit(template);
+      await addTemplateHabit(template);
     },
-    [habits, isPro, performAddTemplateHabit],
+    [habits, isPro, addTemplateHabit],
   );
 
   // First run (board 34): no habits at all. Not while the very first load is
@@ -694,7 +697,7 @@ export default function SkylineScreen({ navigation }) {
           ]}
           activeIndex={view === 'daily' ? 0 : 1}
           onChange={(key) => setView(key)}
-          equalWidth={false}
+          equalWidth
           trackColor={hexToRgba(ui.background, 0.55)}
           pillColor={SKYLINE_SWITCH_PILL[effectiveMode].pill}
           onPillColor={SKYLINE_SWITCH_PILL[effectiveMode].onPill}
@@ -935,7 +938,11 @@ export default function SkylineScreen({ navigation }) {
           setPaywallCap(null);
           const template = pendingTemplate;
           setPendingTemplate(null);
-          if (template) performAddTemplateHabit(template);
+          if (template) {
+            addTemplateHabit(template).catch((err) => {
+              showToast(`Could not add habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+            });
+          }
         }}
       />
       </SafeAreaView>
@@ -971,8 +978,11 @@ const styles = StyleSheet.create({
   },
   // GlideSegmentedControl (board 131) is the track itself now — margin, not
   // inner padding, so the 12dp breathing room sits outside the pill track
-  // rather than shrinking its tap targets.
-  viewSwitch: { alignSelf: 'flex-start', marginHorizontal: 12, marginTop: 14, marginBottom: 8 },
+  // rather than shrinking its tap targets. Board 134 (owner-approved
+  // 2026-12-19): the track spans the full row like the header card above it
+  // — two equal halves (equalWidth, the pill just translates, never
+  // resizes) rather than content-width segments.
+  viewSwitch: { marginHorizontal: 12, marginTop: 14, marginBottom: 8 },
   loading: { padding: 24, fontSize: 14 },
   stage: { flex: 1, overflow: 'hidden' },
   hidden: { display: 'none' },

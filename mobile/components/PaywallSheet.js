@@ -53,7 +53,7 @@ const MONTHLY_PACKAGE_TYPE = 'MONTHLY';
  * "Your form is saved." — everything else on the sheet is identical to the
  * cap-hit boards.
  */
-export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked }) {
+export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked, initialPlan }) {
   const { colors, effectiveMode } = useAppTheme();
   const { toast, showToast, hideToast } = useToast();
   const styles = useMemo(() => makeStyles(colors, effectiveMode), [colors, effectiveMode]);
@@ -86,7 +86,10 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
 
   useEffect(() => {
     if (!visible) return undefined;
-    setSelectedPlan('yearly');
+    // YourPlanScreen (board 135) opens this sheet from a specific
+    // "CHANGE YOUR PLAN" row with that plan already chosen — every other
+    // caller omits initialPlan and keeps the original "Yearly" default.
+    setSelectedPlan(initialPlan || 'yearly');
     let cancelled = false;
     Purchases.getOfferings()
       .then((offerings) => {

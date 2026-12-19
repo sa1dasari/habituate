@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import ConfirmModal from './ConfirmModal';
+import PasswordInput from './PasswordInput';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useConfirm } from '../hooks/useConfirm';
 import { fonts, radii, shadowLg, spacing } from '../theme';
@@ -97,11 +98,11 @@ export default function SetPasswordFieldSheet({ visible, onClose, onSave, defaul
           />
 
           <Text style={styles.label}>Password</Text>
-          <TextInput
+          <PasswordInput
+            key={visible}
             style={styles.input}
             value={password}
             onChangeText={setPassword}
-            secureTextEntry
             returnKeyType="done"
             onSubmitEditing={handleSave}
             placeholder="At least 6 characters"

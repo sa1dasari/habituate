@@ -11,10 +11,12 @@ import FlameIcon from './FlameIcon';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useAuth } from '../hooks/useAuth';
+import { useEntitlement } from '../hooks/useEntitlement';
 import { useToast } from '../hooks/useToast';
 import { useGroups } from '../hooks/useGroups';
 import { COMMUNITY_ENABLED } from '../constants/featureFlags';
 import api from '../api/client';
+import { tierDisplayName } from '../utils/entitlements';
 import { navigateToTab } from '../utils/navigationRef';
 import { gradients, radii, shadow, shadowLg, spacing } from '../theme';
 
@@ -37,10 +39,11 @@ function buildShareMessage(stats, firstName) {
  * "shared with you" section, which don't apply when the viewer and the
  * subject are the same person.
  */
-export default function MyStatsModal({ visible, onClose }) {
+export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
   const { colors, typography } = useAppTheme();
   const styles = React.useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { user } = useAuth();
+  const { isPro, plan } = useEntitlement();
 
   const { toast, showToast, hideToast } = useToast();
   const [stats, setStats] = useState(null);
@@ -59,6 +62,19 @@ export default function MyStatsModal({ visible, onClose }) {
   const goTo = (tab) => {
     onClose();
     navigateToTab(tab);
+  };
+
+  // Board 136 (owner-approved 2026-12-19): the free-plan state of
+  // YourPlanScreen isn't designed yet, so a free account's tile routes to
+  // the existing paywall entry point instead of a screen that doesn't exist
+  // for it yet.
+  const handlePlanTilePress = () => {
+    onClose();
+    if (isPro) {
+      navigateToTab('YourPlan');
+    } else {
+      onOpenPaywall?.();
+    }
   };
 
   const handleShare = async () => {
@@ -263,6 +279,15 @@ export default function MyStatsModal({ visible, onClose }) {
                   label="Member since"
                   value={stats.memberSince || '—'}
                 />
+                <StatTile
+                  styles={styles}
+                  colors={colors}
+                  icon={<MaterialCommunityIcons name="crown-outline" size={20} color={colors.accent} />}
+                  label="Current plan"
+                  value={isPro ? tierDisplayName(plan?.tier) || 'Pro' : 'Free'}
+                  onPress={handlePlanTilePress}
+                  testID="stats-current-plan-tile"
+                />
               </View>
 
               <Text style={styles.consistencyLabel}>
@@ -287,7 +312,7 @@ export default function MyStatsModal({ visible, onClose }) {
 
 /** Tiles with an onPress become real buttons (e.g. "Active habits" jumps to the Today
  * tab) — "Member since" has nothing reasonable to act on, so it stays a static fact. */
-function StatTile({ icon, label, value, styles, colors, onPress, actionHint }) {
+function StatTile({ icon, label, value, styles, colors, onPress, actionHint, testID }) {
   const content = (
     <>
       <View style={styles.statTileTopRow}>
@@ -301,7 +326,11 @@ function StatTile({ icon, label, value, styles, colors, onPress, actionHint }) {
   );
 
   if (!onPress) {
-    return <View style={styles.statTile}>{content}</View>;
+    return (
+      <View style={styles.statTile} testID={testID}>
+        {content}
+      </View>
+    );
   }
 
   return (
@@ -309,7 +338,8 @@ function StatTile({ icon, label, value, styles, colors, onPress, actionHint }) {
       style={({ pressed }) => [styles.statTile, pressed && styles.statTilePressed]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${value}. ${actionHint}`}
+      accessibilityLabel={actionHint ? `${label}: ${value}. ${actionHint}` : `${label}: ${value}`}
+      testID={testID}
     >
       {content}
     </Pressable>

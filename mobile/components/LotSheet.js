@@ -6,8 +6,11 @@ import { runOnJS } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { DayGrid } from './LotTile';
+import ConfirmModal from './ConfirmModal';
 import HoldPillButton from './HoldPillButton';
 import Toast from './Toast';
+import { useConfirm } from '../hooks/useConfirm';
+import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
 import { checkInsInPeriod } from '../utils/lots';
 import { toDateKey } from '../utils/date';
@@ -207,6 +210,8 @@ function CumulativeProgressChart({ days, color, width, target, mutedColor }) {
  */
 export default function LotSheet({ visible, onClose, row, period, habit, tapToBuild, theme, onBuildDay, onRemoveCheckIn, onEdit }) {
   const { toast, showToast, hideToast } = useToast();
+  const { updateHabit } = useHabits();
+  const { request, confirm, respond } = useConfirm();
   const todayKey = toDateKey(new Date());
   const { width: windowWidth } = useWindowDimensions();
   // Full sheet width minus the scroll's own horizontal padding and the
@@ -223,6 +228,41 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
   const handleEdit = () => {
     onClose();
     onEdit?.(habit);
+  };
+
+  // Mirrors TowerSheet.js's own handleRetire exactly — same confirm copy,
+  // same full-field payload (the backend applies optional fields
+  // unconditionally on a PUT, so a sparse body would silently wipe
+  // weeklyTarget/monthlyTarget/motivation, see api/client.js's updateHabit
+  // comment) — weekly/monthly habits had no retire option at all before this.
+  const handleRetire = async () => {
+    const ok = await confirm({
+      title: 'Retire this habit?',
+      message: "It moves off your Skyline into Finished & Retired Towers. Your check-ins and run history stay saved — restore it any time to build on it again.",
+      confirmLabel: 'Retire',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    try {
+      await updateHabit(habit.id, {
+        name: habit.name,
+        category: habit.category,
+        cadenceType: habit.cadenceType,
+        cadenceTarget: habit.cadenceTarget,
+        weeklyTarget: habit.weeklyTarget,
+        monthlyTarget: habit.monthlyTarget,
+        trackingMode: habit.trackingMode,
+        featuredGoal: habit.featuredGoal,
+        scheduledTime: habit.scheduledTime,
+        reminderEnabled: habit.reminderEnabled,
+        motivation: habit.motivation,
+        topOutThresholdDays: habit.topOutThresholdDays,
+        archived: true,
+      });
+      onClose();
+    } catch (err) {
+      showToast(`Could not retire habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+    }
   };
 
   // A day before the habit even existed has nothing to backdate into —
@@ -368,16 +408,28 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
             <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
               {row.name}
             </Text>
-            <Pressable
-              onPress={handleEdit}
-              hitSlop={12}
-              style={styles.closeBtn}
-              testID="lot-sheet-edit"
-              accessibilityRole="button"
-              accessibilityLabel="Edit"
-            >
-              <MaterialCommunityIcons name="pencil-outline" size={20} color={theme.muted} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                onPress={handleEdit}
+                hitSlop={12}
+                style={styles.closeBtn}
+                testID="lot-sheet-edit"
+                accessibilityRole="button"
+                accessibilityLabel="Edit"
+              >
+                <MaterialCommunityIcons name="pencil-outline" size={20} color={theme.muted} />
+              </Pressable>
+              <Pressable
+                onPress={handleRetire}
+                hitSlop={12}
+                style={styles.closeBtn}
+                testID="lot-sheet-retire"
+                accessibilityRole="button"
+                accessibilityLabel="Retire"
+              >
+                <MaterialCommunityIcons name="archive-outline" size={20} color={theme.muted} />
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -491,6 +543,7 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
           </ScrollView>
 
           <Toast toast={toast} onHide={hideToast} />
+          <ConfirmModal request={request} onRespond={respond} />
         </SafeAreaView>
       </GestureHandlerRootView>
     </Modal>
@@ -501,6 +554,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   closeBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  headerActions: { flexDirection: 'row' },
   headerTitle: { fontFamily: fonts.bold, fontSize: 17, flex: 1, textAlign: 'center' },
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   periodNavRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },

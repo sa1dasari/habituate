@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg from 'react-native-svg';
+import GradientIcon from './GradientIcon';
 import ScrubberInput from './ScrubberInput';
 import TimePicker from './TimePicker';
 import SkylineTower from './SkylineTower';
@@ -21,7 +21,7 @@ import TowerColorPicker from './TowerColorPicker';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
 import { resolveHabitColor } from '../constants/towerColors';
-import { fonts } from '../theme';
+import { fonts, iconHues } from '../theme';
 
 const DEFAULT_TOP_OUT_THRESHOLD_DAYS = 30;
 
@@ -122,6 +122,7 @@ function formFromHabit(habit) {
 export default function TowerForm({ visible, onClose, habit, theme, towerTheme, categoryColors }) {
   const { habits, createHabit, updateHabit, deleteHabit } = useHabits();
   const { effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const { showFinishedTowers: globalShowFinishedTowers, habitOverrides, setHabitOverride } = useShowFinishedTowers();
   const { toast, showToast, hideToast } = useToast();
   const { request, confirm, respond } = useConfirm();
@@ -605,7 +606,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
               accessibilityLabel="Delete tower"
               testID="tower-form-delete"
             >
-              <MaterialCommunityIcons name="trash-can-outline" size={18} color={theme.muted} />
+              <GradientIcon name="trash-can" size={18} hue={hues.rose} />
               <Text style={[styles.deleteLabel, { color: theme.muted }]}>Delete tower</Text>
             </Pressable>
           )}

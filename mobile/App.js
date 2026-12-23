@@ -18,7 +18,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import GradientIcon from './components/GradientIcon';
 import ProfileTabIcon from './components/ProfileTabIcon';
-import { iconHues } from './theme';
+import { iconHues, skylineIconWindowColor } from './theme';
 import { HabitsProvider, useHabits } from './hooks/useHabits';
 import { FriendsProvider } from './hooks/useFriends';
 import { GroupsProvider } from './hooks/useGroups';
@@ -90,15 +90,17 @@ const Tab = createBottomTabNavigator();
 
 // Board 139 (owner-approved 2026-12-19): each tab's own gradient-icon shape
 // and concept hue — colour follows the concept the same way everywhere else
-// in the app, not a per-tab pick. Skyline reuses the app's own amber accent
-// (board 130's existing active tint); Insights/Community each get a
-// distinct concept hue so every tab reads as a different thing, not an
-// amber/muted binary. Profile isn't here — board 141 excludes it from the
-// gradient system entirely (its own ProfileTabIcon below). Insights uses
-// 'trend' (a rising trend line, board 141), not 'insights' (bars) — bars
-// are already Skyline's own glyph, so Insights needed a visually distinct one.
+// in the app, not a per-tab pick. Insights/Community each get a distinct
+// concept hue so every tab reads as a different thing, not an amber/muted
+// binary. Profile isn't here — board 141 excludes it from the gradient
+// system entirely (its own ProfileTabIcon below). Insights uses 'trend' (a
+// rising trend line, board 141), not 'insights' (bars) — bars are already
+// Skyline's own glyph, so Insights needed a visually distinct one. Skyline's
+// own `hue` is an array (board 143's one multi-colour exception, see
+// GradientIcon.js) — its three towers get three different hues instead of
+// the single amber every other active tab icon uses.
 const TAB_CONCEPTS = {
-  Today: { name: 'skyline', hue: 'amber' },
+  Today: { name: 'skyline', hue: ['coral', 'teal', 'purple'] },
   Insights: { name: 'trend', hue: 'teal' },
   Community: { name: 'community', hue: 'purple' },
 };
@@ -106,6 +108,7 @@ const TAB_CONCEPTS = {
 function Tabs() {
   const { colors, effectiveMode } = useAppTheme();
   const hues = iconHues[effectiveMode];
+  const windowColor = skylineIconWindowColor[effectiveMode];
   const { user } = useAuth();
 
   return (
@@ -123,10 +126,17 @@ function Tabs() {
         headerShown: false,
         tabBarIcon: ({ color, size, focused }) => {
           const concept = TAB_CONCEPTS[route.name];
-          return concept ? (
-            <GradientIcon name={concept.name} size={size} active={focused} hue={hues[concept.hue]} mutedColor={color} />
-          ) : (
-            <MaterialCommunityIcons name="circle-medium" size={size} color={color} />
+          if (!concept) return <MaterialCommunityIcons name="circle-medium" size={size} color={color} />;
+          const hue = Array.isArray(concept.hue) ? concept.hue.map((key) => hues[key]) : hues[concept.hue];
+          return (
+            <GradientIcon
+              name={concept.name}
+              size={size}
+              active={focused}
+              hue={hue}
+              mutedColor={color}
+              detailColor={windowColor}
+            />
           );
         },
         tabBarActiveTintColor: colors.accent,

@@ -49,7 +49,12 @@ const SHAPES = {
   // Board 142 (owner-approved 2026-12-19, replaces the earlier plain-bars
   // version): three separate towers of different heights with a gap
   // between them, plus window dots, so it reads as a skyline rather than a
-  // bar chart (which is exactly what it was being confused for).
+  // bar chart (which is exactly what it was being confused for). Board 143
+  // (owner-approved 2026-12-23) made the active state multi-colour — each
+  // rect gets its own hue via `hue` being an array (coral/teal/purple) — and
+  // turned the window dots into actual filled circles (r 0.7, opacity .92)
+  // in one light colour shared across all three towers, via the `detailColor`
+  // prop ('WINDOW' sentinel below), not per-tower like the fills are.
   skyline: {
     fill: [
       { type: 'rect', x: 2.5, y: 11, width: 5, height: 10, rx: 0.8 },
@@ -57,14 +62,14 @@ const SHAPES = {
       { type: 'rect', x: 16.5, y: 8, width: 5, height: 13, rx: 0.8 },
     ],
     detail: [
-      { type: 'path', d: 'M5 14.5h.01', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' },
-      { type: 'path', d: 'M5 18h.01', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' },
-      { type: 'path', d: 'M12 7.5h.01', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' },
-      { type: 'path', d: 'M12 11h.01', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' },
-      { type: 'path', d: 'M12 14.5h.01', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' },
-      { type: 'path', d: 'M12 18h.01', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' },
-      { type: 'path', d: 'M19 11.5h.01', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' },
-      { type: 'path', d: 'M19 15h.01', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' },
+      { type: 'circle', cx: 5, cy: 14.5, r: 0.7, fill: 'WINDOW', fillOpacity: 0.92 },
+      { type: 'circle', cx: 5, cy: 18, r: 0.7, fill: 'WINDOW', fillOpacity: 0.92 },
+      { type: 'circle', cx: 12, cy: 7.5, r: 0.7, fill: 'WINDOW', fillOpacity: 0.92 },
+      { type: 'circle', cx: 12, cy: 11, r: 0.7, fill: 'WINDOW', fillOpacity: 0.92 },
+      { type: 'circle', cx: 12, cy: 14.5, r: 0.7, fill: 'WINDOW', fillOpacity: 0.92 },
+      { type: 'circle', cx: 12, cy: 18, r: 0.7, fill: 'WINDOW', fillOpacity: 0.92 },
+      { type: 'circle', cx: 19, cy: 11.5, r: 0.7, fill: 'WINDOW', fillOpacity: 0.92 },
+      { type: 'circle', cx: 19, cy: 15, r: 0.7, fill: 'WINDOW', fillOpacity: 0.92 },
     ],
   },
   insights: {
@@ -199,6 +204,7 @@ const MDI_SHAPES = {
   'weather-partly-cloudy':
     'M12.74,5.47C15.1,6.5 16.35,9.03 15.92,11.46C17.19,12.56 18,14.19 18,16V16.17C18.31,16.06 18.65,16 19,16A3,3 0 0,1 22,19A3,3 0 0,1 19,22H6A4,4 0 0,1 2,18A4,4 0 0,1 6,14H6.27C5,12.45 4.6,10.24 5.5,8.26C6.72,5.5 9.97,4.24 12.74,5.47M11.93,7.3C10.16,6.5 8.09,7.31 7.31,9.07C6.85,10.09 6.93,11.22 7.41,12.13C8.5,10.83 10.16,10 12,10C12.7,10 13.38,10.12 14,10.34C13.94,9.06 13.18,7.86 11.93,7.3M13.55,3.64C13,3.4 12.45,3.23 11.88,3.12L14.37,1.82L15.27,4.71C14.76,4.29 14.19,3.93 13.55,3.64M6.09,4.44C5.6,4.79 5.17,5.19 4.8,5.63L4.91,2.82L7.87,3.5C7.25,3.71 6.65,4.03 6.09,4.44M18,9.71C17.91,9.12 17.78,8.55 17.59,8L19.97,9.5L17.92,11.73C18.03,11.08 18.05,10.4 18,9.71M3.04,11.3C3.11,11.9 3.24,12.47 3.43,13L1.06,11.5L3.1,9.28C3,9.93 2.97,10.61 3.04,11.3M19,18H16V16A4,4 0 0,0 12,12A4,4 0 0,0 8,16H6A2,2 0 0,0 4,18A2,2 0 0,0 6,20H19A1,1 0 0,0 20,19A1,1 0 0,0 19,18Z',
   logout: 'M17 7L15.59 8.41L18.17 11H8V13H18.17L15.59 15.58L17 17L22 12M4 5H12V3H4C2.9 3 2 3.9 2 5V19C2 20.1 2.9 21 4 21H12V19H4V5Z',
+  pencil: 'M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z',
 };
 
 Object.entries(MDI_SHAPES).forEach(([name, d]) => {
@@ -230,13 +236,18 @@ function renderShape(el, key) {
 }
 
 /** `name`: one of SHAPES' keys. `hue`: the concept's full hex (iconHues[mode].<concept>),
- * required when `active`. `mutedColor`: flat fill used when `active` is false. */
-export default function GradientIcon({ name, size = 22, active = true, hue, mutedColor = '#A3ADB8' }) {
-  const gradientId = `gi-${useId()}`;
+ * required when `active` — or an array of one hex per `shape.fill` entry for
+ * board 143's one multi-colour exception (the Skyline tab icon's three
+ * towers). `detailColor`: the shape's 'WINDOW'-sentinel detail colour
+ * (skylineIconWindowColor[mode]) — only the skyline shape uses it.
+ * `mutedColor`: flat fill used when `active` is false. */
+export default function GradientIcon({ name, size = 22, active = true, hue, mutedColor = '#A3ADB8', detailColor }) {
+  const baseId = `gi-${useId()}`;
   const shape = SHAPES[name];
   if (!shape) return null;
 
   const strokeShape = Boolean(shape.strokeShape);
+  const hues = Array.isArray(hue) ? hue : null;
 
   if (!active) {
     const groupProps = strokeShape
@@ -249,9 +260,40 @@ export default function GradientIcon({ name, size = 22, active = true, hue, mute
           renderShape(
             {
               ...el,
-              fill: el.fill === 'HUE' || el.fill === '#fff' ? mutedColor : el.fill,
-              stroke: el.stroke === 'HUE' || el.stroke === '#fff' ? mutedColor : el.stroke,
+              fill: el.fill === 'HUE' || el.fill === 'WINDOW' || el.fill === '#fff' ? mutedColor : el.fill,
+              stroke: el.stroke === 'HUE' || el.stroke === 'WINDOW' || el.stroke === '#fff' ? mutedColor : el.stroke,
             },
+            `d${i}`,
+          ),
+        )}
+      </Svg>
+    );
+  }
+
+  // Multi-colour case (board 143): one gradient per fill element instead of
+  // one shared gradient for the whole group — each rect gets its own
+  // <Defs>/fill rather than a single wrapping <G fill={url(...)}>.
+  if (hues) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Defs>
+          {hues.map((h, i) => {
+            const [top, bottom] = gradientIconStops(h);
+            return (
+              <LinearGradient key={`grad${i}`} id={`${baseId}-${i}`} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={top} />
+                <Stop offset="1" stopColor={bottom} />
+              </LinearGradient>
+            );
+          })}
+        </Defs>
+        {shape.fill.map((el, i) => {
+          const [, , edge] = gradientIconStops(hues[i] ?? hues[hues.length - 1]);
+          return renderShape({ ...el, fill: `url(#${baseId}-${i})`, stroke: edge, strokeWidth: 0.8, strokeLinejoin: 'round' }, `f${i}`);
+        })}
+        {shape.detail.map((el, i) =>
+          renderShape(
+            { ...el, fill: el.fill === 'WINDOW' ? detailColor : el.fill, stroke: el.stroke === 'WINDOW' ? detailColor : el.stroke },
             `d${i}`,
           ),
         )}
@@ -261,19 +303,26 @@ export default function GradientIcon({ name, size = 22, active = true, hue, mute
 
   const [top, bottom, edge] = gradientIconStops(hue);
   const groupProps = strokeShape
-    ? { fill: 'none', stroke: `url(#${gradientId})`, strokeWidth: 2.2 }
-    : { fill: `url(#${gradientId})`, stroke: edge, strokeWidth: 0.8, strokeLinejoin: 'round' };
+    ? { fill: 'none', stroke: `url(#${baseId})`, strokeWidth: 2.2 }
+    : { fill: `url(#${baseId})`, stroke: edge, strokeWidth: 0.8, strokeLinejoin: 'round' };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Defs>
-        <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={baseId} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={top} />
           <Stop offset="1" stopColor={bottom} />
         </LinearGradient>
       </Defs>
       <G {...groupProps}>{shape.fill.map((el, i) => renderShape(el, `f${i}`))}</G>
       {shape.detail.map((el, i) =>
-        renderShape({ ...el, fill: el.fill === 'HUE' ? hue : el.fill, stroke: el.stroke === 'HUE' ? hue : el.stroke }, `d${i}`),
+        renderShape(
+          {
+            ...el,
+            fill: el.fill === 'HUE' ? hue : el.fill === 'WINDOW' ? detailColor : el.fill,
+            stroke: el.stroke === 'HUE' ? hue : el.stroke === 'WINDOW' ? detailColor : el.stroke,
+          },
+          `d${i}`,
+        ),
       )}
     </Svg>
   );

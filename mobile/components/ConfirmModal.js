@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from './GradientIcon';
 import { useAppTheme } from '../hooks/useAppTheme';
-import { fonts, radii, shadowLg, spacing } from '../theme';
+import { fonts, iconHues, radii, shadowLg, spacing } from '../theme';
 
 /**
  * Replaces Alert.alert's destructive-confirmation pattern (title, message,
@@ -22,7 +22,8 @@ import { fonts, radii, shadowLg, spacing } from '../theme';
  * button stays disabled until the typed text matches, case-insensitively.
  */
 export default function ConfirmModal({ request, onRespond }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [typed, setTyped] = useState('');
 
@@ -49,7 +50,7 @@ export default function ConfirmModal({ request, onRespond }) {
         <Pressable style={styles.card} onPress={() => {}}>
           {request?.destructive ? (
             <View style={[styles.iconTile, { backgroundColor: colors.atRiskSoft }]}>
-              <MaterialCommunityIcons name="alert-outline" size={22} color={colors.atRisk} />
+              <GradientIcon name="alert" size={22} hue={hues.amber} />
             </View>
           ) : null}
           <Text style={styles.title}>{request?.title}</Text>

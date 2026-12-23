@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, SectionList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from './GradientIcon';
 import Toast from './Toast';
 import ConfirmModal from './ConfirmModal';
 import FinishedTowerSheet from './FinishedTowerSheet';
@@ -14,7 +15,7 @@ import { restorePayload } from '../utils/monument';
 import { categoryIcon } from '../constants/habitCategories';
 import { resolveHabitColor } from '../constants/towerColors';
 import api from '../api/client';
-import { fonts } from '../theme';
+import { fonts, iconHues } from '../theme';
 
 function dateLabel(value) {
   if (!value) return '-';
@@ -41,6 +42,7 @@ function dateLabel(value) {
  * uses for a retired habit's check-ins.
  */
 export default function ArchivedTowersSheet({ visible, onClose, theme, towerTheme, effectiveMode, categoryColors, onAskAboutTower, onAskAboutDay }) {
+  const hues = iconHues[effectiveMode];
   const { archivedHabits, updateHabit, deleteHabit } = useHabits();
   const [monumentHabitId, setMonumentHabitId] = useState(null);
   const monumentHabit = monumentHabitId ? archivedHabits.find((h) => h.id === monumentHabitId) || null : null;
@@ -290,7 +292,7 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
                   accessibilityRole="button"
                   accessibilityLabel={`Delete ${item.name}`}
                 >
-                  <MaterialCommunityIcons name="trash-can-outline" size={22} color={theme.muted} />
+                  <GradientIcon name="trash-can" size={22} hue={hues.rose} />
                 </Pressable>
               </View>
             )

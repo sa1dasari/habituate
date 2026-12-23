@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { fonts, radii, spacing } from '../theme';
+import GradientIcon from './GradientIcon';
+import { fonts, iconHues, radii, spacing } from '../theme';
 
 /**
  * Board 117 (owner-approved via design-review, 2026-12-08): shown in place
@@ -12,6 +12,7 @@ import { fonts, radii, spacing } from '../theme';
  * screen-level state either way.
  */
 export default function LoadFailedCard({ theme, mode, retrying, onRetry, testID }) {
+  const hues = iconHues[mode];
   React.useEffect(() => {
     AccessibilityInfo.announceForAccessibility?.("Couldn't load your skyline.");
   }, []);
@@ -19,7 +20,7 @@ export default function LoadFailedCard({ theme, mode, retrying, onRetry, testID 
   return (
     <View style={[styles.card, { backgroundColor: theme.surfaceLow }]} testID={testID} accessible accessibilityLabel="Couldn't load your skyline. Your towers are safe, we just couldn't reach them.">
       <View style={[styles.iconCircle, { backgroundColor: mode === 'light' ? '#FBEBD3' : '#2B2717' }]}>
-        <MaterialCommunityIcons name="cloud-off-outline" size={30} color={theme.amber} />
+        <GradientIcon name="cloud-off" size={30} hue={hues.amber} />
       </View>
       <Text style={[styles.title, { color: theme.text }]}>Couldn't load your skyline</Text>
       <Text style={[styles.body, { color: theme.muted }]}>

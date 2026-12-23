@@ -239,7 +239,9 @@ export default function ProfileScreen() {
                 return (
                   <View key={h.id} style={styles.previewTowerWrap}>
                     {h.id === flagHabitId ? (
-                      <MaterialCommunityIcons name="flag-variant" size={14} color={colors.amber || '#F2C14E'} style={styles.previewFlag} />
+                      <View style={styles.previewFlag}>
+                        <GradientIcon name="flag-variant" size={14} hue={hues.amber} />
+                      </View>
                     ) : null}
                     <View
                       style={[
@@ -414,7 +416,7 @@ export default function ProfileScreen() {
         />
 
         <Pressable style={styles.signOutBtn} onPress={handleSignOut}>
-          <MaterialCommunityIcons name="logout" size={16} color={colors.atRisk} />
+          <GradientIcon name="logout" size={16} hue={hues.rose} />
           <Text style={styles.signOutText}>Sign out</Text>
         </Pressable>
       </ScrollView>

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { G, Rect } from 'react-native-svg';
+import GradientIcon from './GradientIcon';
 import SkyBackdrop from './SkyBackdrop';
 import SkylineTower from './SkylineTower';
 import AvatarImage from './AvatarImage';
@@ -11,7 +11,7 @@ import { skyKind } from '../utils/sky';
 import { buildScene, finishedTowerIllustration } from '../utils/skylineScene';
 import { buildShareSceneHabit, buildShareSkylineHabits } from '../utils/shareCard';
 import { resolveHabitColor } from '../constants/towerColors';
-import { buildCategoryTowerColors, fonts, skyGradients, skylineTowerTheme, skylineUI, spacing, radii } from '../theme';
+import { buildCategoryTowerColors, fonts, iconHues, skyGradients, skylineTowerTheme, skylineUI, spacing, radii } from '../theme';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 
 const categoryColors = buildCategoryTowerColors(HABIT_CATEGORY_COLORS);
@@ -92,6 +92,7 @@ export default function ShareCard({
   const { skyOverride } = useSkyOverride();
   const towerTheme = skylineTowerTheme[mode];
   const ui = skylineUI[mode];
+  const hues = iconHues[mode];
   const dims = format === 'story' ? STORY : SQUARE;
   const isSkyline = subject === 'skyline';
   const isFinished = subject === 'finished';
@@ -263,7 +264,7 @@ export default function ShareCard({
           ) : null}
         </View>
         <View style={styles.footerRight}>
-          <MaterialCommunityIcons name="office-building" size={14} color={ui.amber} />
+          <GradientIcon name="office-building" size={14} hue={hues.amber} />
           <Text style={styles.wordmark} numberOfLines={1}>
             Get Habituate<Text style={styles.wordmarkDomain}> · {SHARE_INSTALL_URL_LABEL}</Text>
           </Text>

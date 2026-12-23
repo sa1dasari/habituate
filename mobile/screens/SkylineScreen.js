@@ -730,7 +730,22 @@ export default function SkylineScreen({ navigation }) {
           // touch routing in RN, so the hidden tab can't receive taps or let
           // its hold gesture fire — verified on-device, not just assumed.
           <>
-            <View style={[styles.stage, view !== 'lots' && styles.hidden]}>
+            {/* onLayout here too, not just the daily stage below — both
+                occupy the identical flex:1 slot, so whichever one is
+                actually visible (display:none applies to the other) is
+                the one that fires first and reports the real height.
+                Fixes an owner-reported bug: useSkylineView's persisted
+                'lots'/'daily' choice loads asynchronously, and on a slow
+                cold start it could flip `view` to 'lots' before the daily
+                stage ever got its first layout pass — leaving stageHeight
+                stuck at 0 (SkylineHabitSheet's unmeasuredFallback, which
+                fills the whole stage) until the user happened to switch
+                tabs and trigger a fresh layout pass on whichever stage
+                that switch made visible. */}
+            <View
+              style={[styles.stage, view !== 'lots' && styles.hidden]}
+              onLayout={(e) => setStageHeight(e.nativeEvent.layout.height)}
+            >
               <LotsView
                 rows={lots.rows}
                 habitsById={habitsById}

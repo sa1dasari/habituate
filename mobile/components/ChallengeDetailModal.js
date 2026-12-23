@@ -8,6 +8,7 @@ import InviteFriendsSheet from './InviteFriendsSheet';
 import ScrubberInput from './ScrubberInput';
 import AvatarImage from './AvatarImage';
 import FriendProfileModal from './FriendProfileModal';
+import GradientIcon from './GradientIcon';
 import LandmarkTowerGraphic from './LandmarkTowerGraphic';
 import SkyBackdrop from './SkyBackdrop';
 import HoldToBuildBar from './HoldToBuildBar';
@@ -16,7 +17,7 @@ import { useAppTheme } from '../hooks/useAppTheme';
 import { useAuth } from '../hooks/useAuth';
 import { useChallenges } from '../hooks/useChallenges';
 import { useToast } from '../hooks/useToast';
-import { radii, shadow, skyGradients, skylineTowerTheme, spacing } from '../theme';
+import { iconHues, radii, shadow, skyGradients, skylineTowerTheme, spacing } from '../theme';
 import { daysUntil, formatDeadline, formatShortDate } from '../utils/date';
 import { formatTime } from '../utils/time';
 
@@ -53,7 +54,8 @@ function cadenceLabel(challenge) {
 
 /** Detail view for one Challenge, opened by tapping its card — not the create/browse flow. */
 export default function ChallengeDetailModal({ visible, challenge, onClose }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { user } = useAuth();
   const { toggleCheckIn, addChallengeEntry, inviteToChallenge, joinChallenge, busy } = useChallenges();
@@ -142,7 +144,7 @@ export default function ChallengeDetailModal({ visible, challenge, onClose }) {
               </Pressable>
             ) : null}
             <Pressable onPress={() => setInviteVisible(true)} hitSlop={12} style={styles.closeBtn}>
-              <MaterialCommunityIcons name="account-plus-outline" size={22} color={colors.accent} />
+              <GradientIcon name="account-plus" size={22} hue={hues.purple} />
             </Pressable>
           </View>
         </View>
@@ -194,7 +196,7 @@ export default function ChallengeDetailModal({ visible, challenge, onClose }) {
 
           <View style={styles.metaRow}>
             <View style={styles.metaBadge}>
-              <MaterialCommunityIcons name="calendar-range" size={13} color={colors.textSecondary} />
+              <GradientIcon name="calendar-range" size={13} hue={hues.blue} />
               <Text style={styles.metaText}>
                 Started {formatShortDate(challenge.periodStart)} · {formatDeadline(challenge.periodEnd)}
               </Text>
@@ -208,12 +210,12 @@ export default function ChallengeDetailModal({ visible, challenge, onClose }) {
               <Text style={styles.metaText}>{VISIBILITY_LABEL[challenge.visibility] || 'Private'}</Text>
             </View>
             <View style={styles.metaBadge}>
-              <MaterialCommunityIcons name="repeat" size={13} color={colors.textSecondary} />
+              <GradientIcon name="repeat" size={13} hue={hues.blue} />
               <Text style={styles.metaText}>{cadenceLabel(challenge)}</Text>
             </View>
             {challenge.reminderTime ? (
               <View style={styles.metaBadge}>
-                <MaterialCommunityIcons name="bell-outline" size={13} color={colors.textSecondary} />
+                <GradientIcon name="bell" size={13} hue={hues.amber} />
                 <Text style={styles.metaText}>{formatTime(challenge.reminderTime)}</Text>
               </View>
             ) : null}

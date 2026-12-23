@@ -133,14 +133,15 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
 
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-  const hasPeriodTarget = Number(form.weeklyTarget) > 0 || Number(form.monthlyTarget) > 0;
-
   const setTarget = (key, value) => {
     setForm((f) => {
       const next = { ...f, [key]: value };
       const nextHasPeriodTarget = Number(next.weeklyTarget) > 0 || Number(next.monthlyTarget) > 0;
-      // See the doc comment above — clear a now-meaningless pin immediately,
-      // don't leave it stranded in state for formToPayload to clamp silently.
+      // featuredGoal has no UI to set it true anymore (the "Feature on
+      // Goals" toggle was removed — unused, see CLAUDE.md section 7's
+      // standing instruction not to leave stray wiring behind), but an
+      // older habit loaded with it already true still carries the field
+      // through this form, so still clear it once its period target is gone.
       if (!nextHasPeriodTarget) next.featuredGoal = false;
       return next;
     });
@@ -425,7 +426,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
             </View>
           </Field>
 
-          {form.trackingMode === 'COUNT' && (
+          {form.trackingMode === 'COUNT' && form.cadence === 'DAILY' && (
             <Field label="Times per day" theme={theme} sublabel="Leave at 1 for a simple check-off">
               {/* Check-off (BOOLEAN) habits are always exactly one check-in
                   per day, enforced server-side (HabitService.java) no matter
@@ -435,7 +436,18 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
                   mean more than one. min is always 1, never 0 — a habit
                   always has to land in some cadence (section 4a), so "no
                   daily target" is expressed by leaving this at the 1 floor
-                  and setting a period target below instead. */}
+                  and setting a period target below instead.
+
+                  Gated on form.cadence === 'DAILY' too (owner-reported bug,
+                  2026-12-19): raising this above 1 for a Weekly/Monthly
+                  habit silently gave it a real daily target too —
+                  hasDailyTarget (utils/cadence.js) correctly treats
+                  cadenceTarget > 1 as "this habit also has a daily target"
+                  by design, so the habit reclassified out of Weekly &
+                  Monthly into Daily the instant it was raised, with nothing
+                  on screen explaining why. A period-only habit's "amount"
+                  is entered per check-in, not through this field, so there
+                  was never a reason to show it outside the Daily cadence. */}
               <ScrubberInput
                 value={Number(form.dailyTarget) || 1}
                 onChange={(v) => setTarget('dailyTarget', v > 1 ? String(v) : '')}
@@ -487,16 +499,6 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
               testID="tower-form-monthly-target"
             />
           </Field>
-
-          {hasPeriodTarget && (
-            <Field label="Feature on Goals" theme={theme} row>
-              <Switch
-                value={form.featuredGoal}
-                onValueChange={(v) => setField('featuredGoal', v)}
-                testID="tower-form-featured-goal"
-              />
-            </Field>
-          )}
 
           <Field label="Best time (optional)" theme={theme}>
             <TimePicker value={form.scheduledTime} onChange={(v) => setField('scheduledTime', v)} />

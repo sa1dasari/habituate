@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from './GradientIcon';
 import api from '../api/client';
 import ConfirmModal from './ConfirmModal';
 import Toast from './Toast';
@@ -21,7 +22,7 @@ import { useConfirm } from '../hooks/useConfirm';
 import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
 import { generateCoachStarterQuestions } from '../utils/consistency';
-import { fonts, radii, skylineUI, spacing } from '../theme';
+import { fonts, iconHues, radii, skylineUI, spacing } from '../theme';
 
 // Small, fixed, Gen-Z-punchy reaction set — long-press any bubble (yours or
 // the AI's) to pick one. Same set the AI's own server-side heuristic picks
@@ -46,6 +47,7 @@ export default function AskHabituateModal({ visible, onClose, initialQuestion, h
   // Skyline look (design-review boards 41/42): the chat uses the skyline UI
   // palette with amber accents instead of the app's blue/green pair.
   const ui = skylineUI[effectiveMode];
+  const hues = iconHues[effectiveMode];
   const colors = useMemo(() => ({ ...ui, accent: ui.amber, safe: ui.amber, textMuted: ui.muted }), [ui]);
   const styles = useMemo(() => makeStyles(ui, typography), [ui, typography]);
   const starterQuestions = useMemo(() => generateCoachStarterQuestions(habits), [habits]);
@@ -290,7 +292,7 @@ export default function AskHabituateModal({ visible, onClose, initialQuestion, h
             {showStarters ? (
               <View style={styles.startersWrap}>
                 <View style={styles.emptyIcon}>
-                  <MaterialCommunityIcons name="weather-partly-cloudy" size={26} color={ui.amber} />
+                  <GradientIcon name="weather-partly-cloudy" size={26} hue={hues.blue} />
                 </View>
                 <Text style={styles.emptyTitle}>Ask about your own days</Text>
                 <Text style={styles.emptyBody}>
@@ -432,7 +434,7 @@ function AssistantTurn({
         <Text style={styles.replyText}>{message.content}</Text>
         {message.groundingLabel ? (
           <View style={styles.citationRow}>
-            <MaterialCommunityIcons name="calendar-month-outline" size={14} color={colors.textMuted} />
+            <GradientIcon name="calendar-month" size={14} hue={hues.blue} />
             <Text style={styles.citationText}>{message.groundingLabel}</Text>
           </View>
         ) : null}

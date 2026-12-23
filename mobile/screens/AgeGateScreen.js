@@ -3,10 +3,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DatePicker from '../components/DatePicker';
+import GradientIcon from '../components/GradientIcon';
 import api from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { useAppTheme } from '../hooks/useAppTheme';
-import { fonts, radii, spacing } from '../theme';
+import { fonts, iconHues, radii, spacing } from '../theme';
 
 /**
  * A mandatory, blocking gate shown by App.js whenever the signed-in user
@@ -18,7 +19,8 @@ import { fonts, radii, spacing } from '../theme';
  * as the only way out — no retry loop to guess a different date past it.
  */
 export default function AgeGateScreen({ onDone }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { signOut } = useAuth();
 
@@ -50,7 +52,7 @@ export default function AgeGateScreen({ onDone }) {
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.iconBadge}>
-            <MaterialCommunityIcons name="account-off-outline" size={28} color={colors.textSecondary} />
+            <GradientIcon name="account-off" size={28} hue={hues.rose} />
           </View>
           <Text style={styles.title}>You must be 16 or older</Text>
           <Text style={styles.subtitle}>
@@ -68,7 +70,7 @@ export default function AgeGateScreen({ onDone }) {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.iconBadge}>
-          <MaterialCommunityIcons name="calendar-check-outline" size={28} color={colors.accent} />
+          <GradientIcon name="calendar" size={28} hue={hues.blue} />
         </View>
         <Text style={styles.title}>Confirm your age</Text>
         <Text style={styles.subtitle}>

@@ -6,14 +6,16 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { runOnJS, useSharedValue } from 'react-native-reanimated';
 import Toast from './Toast';
+import GradientIcon from './GradientIcon';
 import HoldPillButton from './HoldPillButton';
 import { useToast } from '../hooks/useToast';
 import { useHabits } from '../hooks/useHabits';
+import { useAppTheme } from '../hooks/useAppTheme';
 import { api } from '../api/client';
 import { classifyDays } from '../utils/skylineScene';
 import { sumValueForDay } from '../utils/dayStats';
 import { cadenceTarget, isCountMode } from '../utils/cadence';
-import { fonts } from '../theme';
+import { fonts, iconHues } from '../theme';
 
 // Each real day is its own floor (board 26) rather than the live skyline
 // stage's ~60-floor tiered cap (CLAUDE.md section 4's perf budget) — that
@@ -88,6 +90,8 @@ export default function TowerInsideView({
   onAskAboutDay,
 }) {
   const { toast, showToast, hideToast } = useToast();
+  const { effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const { toggleCheckIn, addCheckIn } = useHabits();
   const [shieldDays, setShieldDays] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -504,7 +508,7 @@ export default function TowerInsideView({
             style={[styles.askRow, { borderTopColor: uiTheme.border || 'rgba(128,128,128,0.2)' }]}
             testID="tower-inside-ask"
           >
-            <MaterialCommunityIcons name="chat-processing-outline" size={20} color={uiTheme.amber || uiTheme.text} />
+            <GradientIcon name="chat-processing" size={20} hue={hues.indigo} />
             <Text style={[styles.askLabel, { color: uiTheme.amber || uiTheme.text }]}>Ask about this tower</Text>
           </Pressable>
         )}

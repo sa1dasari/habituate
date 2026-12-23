@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import Constants from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -23,7 +24,7 @@ import { useToast } from '../hooks/useToast';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { uploadFeedbackAttachment } from '../utils/uploadAttachment';
 import { COMMUNITY_ENABLED } from '../constants/featureFlags';
-import { fonts, radii, shadow, spacing } from '../theme';
+import { fonts, iconHues, radii, shadow, spacing } from '../theme';
 
 const TYPES = [
   { value: 'BUG', label: 'Bug' },
@@ -47,7 +48,8 @@ function nextAttachmentKey() {
 }
 
 export default function ReportBugScreen({ navigation }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [type, setType] = useState('BUG');
@@ -241,7 +243,7 @@ export default function ReportBugScreen({ navigation }) {
             {a.status === 'uploading' ? (
               <ActivityIndicator size="small" color={colors.accent} />
             ) : a.status === 'error' ? (
-              <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.atRisk} />
+              <GradientIcon name="alert-circle" size={18} hue={hues.amber} />
             ) : (
               <MaterialCommunityIcons name="check-circle-outline" size={18} color={colors.safe} />
             )}
@@ -252,11 +254,11 @@ export default function ReportBugScreen({ navigation }) {
         ))}
         <View style={styles.attachmentButtonsRow}>
           <Pressable style={styles.secondaryButton} onPress={handleAddPhoto} disabled={!canAddMore}>
-            <MaterialCommunityIcons name="image-plus" size={16} color={colors.textSecondary} />
+            <GradientIcon name="image-plus" size={16} hue={hues.coral} />
             <Text style={styles.secondaryButtonText}>Add Photo</Text>
           </Pressable>
           <Pressable style={styles.secondaryButton} onPress={handleAddDocument} disabled={!canAddMore}>
-            <MaterialCommunityIcons name="file-plus-outline" size={16} color={colors.textSecondary} />
+            <GradientIcon name="file-plus" size={16} hue={hues.coral} />
             <Text style={styles.secondaryButtonText}>Add Document</Text>
           </Pressable>
         </View>

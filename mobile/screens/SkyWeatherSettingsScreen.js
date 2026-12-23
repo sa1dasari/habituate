@@ -3,13 +3,14 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import * as Location from 'expo-location';
 import StackHeader from '../components/StackHeader';
 import SkyOptionSwatch from '../components/SkyOptionSwatch';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { useSkyOverride } from '../hooks/useSkyOverride';
-import { fonts, radii, shadow, skylineUI, spacing } from '../theme';
+import { fonts, iconHues, radii, shadow, skylineUI, spacing } from '../theme';
 
 // Board 110, owner-approved 2026-12-04. Display order (not SKY_KINDS' own
 // order, which has dawn/day/overcast/rain/snow/night).
@@ -40,6 +41,7 @@ const SKY_OPTIONS = [
 export default function SkyWeatherSettingsScreen({ navigation }) {
   const { colors, typography, effectiveMode } = useAppTheme();
   const ui = skylineUI[effectiveMode];
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography, ui), [colors, typography, ui]);
   const overlayInset = useTabBarOverlayInset();
   const { skyOverride, setSkyOverride } = useSkyOverride();
@@ -128,7 +130,7 @@ export default function SkyWeatherSettingsScreen({ navigation }) {
         <View style={[styles.card, styles.cardSpacing]}>
           <View style={styles.statusRow}>
             <View style={[styles.iconTile, { backgroundColor: 'rgba(124,196,245,0.18)' }]}>
-              <MaterialCommunityIcons name="weather-partly-cloudy" size={22} color="#7CC4F5" />
+              <GradientIcon name="weather-partly-cloudy" size={22} hue={hues.blue} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>Approximate location</Text>

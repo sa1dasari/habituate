@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import * as Haptics from 'expo-haptics';
 import DismissibleActivityRow from '../components/DismissibleActivityRow';
 import SharedHabitCard from '../components/SharedHabitCard';
@@ -29,12 +30,13 @@ import { useNotifications } from '../hooks/useNotifications';
 import { useRegisterScrollToTop } from '../hooks/useRegisterScrollToTop';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { useToast } from '../hooks/useToast';
-import { radii, spacing } from '../theme';
+import { iconHues, radii, spacing } from '../theme';
 
 const AVATAR_COLORS = ['#2563EB', '#7C3AED', '#0891B2', '#DB2777', '#EA580C'];
 
 export default function CommunityScreen({ navigation, route }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const scrollRef = useRegisterScrollToTop('Community');
@@ -175,7 +177,7 @@ export default function CommunityScreen({ navigation, route }) {
               accessibilityLabel="Notifications"
               onPress={() => setNotificationsVisible(true)}
             >
-              <MaterialCommunityIcons name="bell-outline" size={20} color={colors.accent} />
+              <GradientIcon name="bell" size={20} hue={hues.amber} />
               {unreadCount > 0 ? (
                 <View style={styles.notificationBadge}>
                   <Text style={styles.notificationBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
@@ -188,7 +190,7 @@ export default function CommunityScreen({ navigation, route }) {
               accessibilityLabel="Friends"
               onPress={() => setFriendsVisible(true)}
             >
-              <MaterialCommunityIcons name="account-multiple-plus-outline" size={20} color={colors.accent} />
+              <GradientIcon name="account-multiple-plus" size={20} hue={hues.purple} />
               {pendingFriendRequests.length > 0 ? (
                 <View style={styles.notificationBadge}>
                   <Text style={styles.notificationBadgeText}>
@@ -232,7 +234,7 @@ export default function CommunityScreen({ navigation, route }) {
             accessibilityLabel="Streak freezes"
             onPress={() => setFreezeInfoVisible(true)}
           >
-            <MaterialCommunityIcons name="snowflake" size={18} color={colors.frozen} />
+            <GradientIcon name="snowflake" size={18} hue={hues.blue} />
           </Pressable>
           <View style={styles.sectionActions}>
             <Pressable
@@ -262,14 +264,13 @@ export default function CommunityScreen({ navigation, route }) {
           <>
             <EmptyCard
               styles={styles}
-              iconColor={colors.textMuted}
-              icon="account-group-outline"
+              iconElement={<GradientIcon name="account-group" size={28} hue={hues.purple} />}
               title="No shared habits yet"
               body="Track a habit together with a friend and keep each other going."
               onPress={() => setCreateGroupVisible(true)}
             />
             <Pressable style={styles.friendPrompt} onPress={() => setFriendsVisible(true)}>
-              <MaterialCommunityIcons name="account-plus-outline" size={15} color={colors.accent} />
+              <GradientIcon name="account-plus" size={15} hue={hues.purple} />
               <Text style={styles.friendPromptText}>No one to share with yet? Add a friend</Text>
             </Pressable>
           </>
@@ -348,8 +349,7 @@ export default function CommunityScreen({ navigation, route }) {
         ) : challenges.length === 0 ? (
           <EmptyCard
             styles={styles}
-            iconColor={colors.textMuted}
-            icon="trophy-outline"
+            iconElement={<GradientIcon name="trophy" size={28} hue={hues.gold} />}
             title="No challenges yet"
             body="Join a public challenge, or start one for you and your friends."
             onPress={() => setChallengesModalVisible(true)}
@@ -439,10 +439,10 @@ export default function CommunityScreen({ navigation, route }) {
   );
 }
 
-function EmptyCard({ icon, iconColor, title, body, onPress, styles }) {
+function EmptyCard({ icon, iconColor, iconElement, title, body, onPress, styles }) {
   return (
     <Pressable style={styles.emptyCard} onPress={onPress}>
-      <MaterialCommunityIcons name={icon} size={28} color={iconColor} />
+      {iconElement || <MaterialCommunityIcons name={icon} size={28} color={iconColor} />}
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyBody}>{body}</Text>
     </Pressable>

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import FlameIcon from './FlameIcon';
+import GradientIcon from './GradientIcon';
 import InviteFriendsSheet from './InviteFriendsSheet';
 import CreateGroupModal from './CreateGroupModal';
 import AvatarImage from './AvatarImage';
@@ -18,7 +19,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useGroups } from '../hooks/useGroups';
 import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
-import { radii, shadow, skyGradients, spacing } from '../theme';
+import { iconHues, radii, shadow, skyGradients, spacing } from '../theme';
 
 const SKY_STRIP_HEIGHT = 230;
 
@@ -52,7 +53,8 @@ function initials(name) {
 
 /** Detail view for one Shared Habit, opened by tapping its card — not the create/manage flow. */
 export default function SharedHabitDetailModal({ visible, group, onClose }) {
-  const { colors, resolveStreakState, typography } = useAppTheme();
+  const { colors, resolveStreakState, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { user } = useAuth();
   const { inviteToGroup, nudge, busy, refresh: refreshGroups } = useGroups();
@@ -262,11 +264,11 @@ export default function SharedHabitDetailModal({ visible, group, onClose }) {
           <View style={styles.heroCard}>
             <View style={styles.heroRow}>
               <View style={styles.ruleBadge}>
-                <MaterialCommunityIcons name="account-multiple-outline" size={13} color={colors.textSecondary} />
+                <GradientIcon name="account-multiple" size={13} hue={hues.purple} />
                 <Text style={styles.ruleText}>Independent streaks</Text>
               </View>
               <View style={styles.ruleBadge}>
-                <MaterialCommunityIcons name="target" size={13} color={colors.textSecondary} />
+                <GradientIcon name="target" size={13} hue={hues.coral} />
                 <Text style={styles.ruleText}>{group.goalAlignment === 'SPLIT' ? 'Split goal' : 'Unified goal'}</Text>
               </View>
             </View>
@@ -350,7 +352,7 @@ export default function SharedHabitDetailModal({ visible, group, onClose }) {
                     accessibilityLabel={`Nudge ${label}`}
                     onPress={() => handleNudge(personUserId, label)}
                   >
-                    <MaterialCommunityIcons name="hand-wave-outline" size={16} color={colors.accent} />
+                    <GradientIcon name="hand-wave" size={16} hue={hues.coral} />
                   </Pressable>
                 ) : null}
               </View>
@@ -359,7 +361,7 @@ export default function SharedHabitDetailModal({ visible, group, onClose }) {
 
           <View style={styles.inviteSection}>
             <Pressable style={styles.secondaryButton} onPress={() => setInviteVisible(true)}>
-              <MaterialCommunityIcons name="account-plus-outline" size={16} color={colors.textSecondary} />
+              <GradientIcon name="account-plus" size={16} hue={hues.purple} />
               <Text style={styles.secondaryButtonText}>Invite a friend</Text>
             </Pressable>
           </View>

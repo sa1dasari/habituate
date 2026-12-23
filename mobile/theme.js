@@ -378,6 +378,14 @@ export const iconHues = {
   },
 };
 
+// Board 143 (owner-approved 2026-12-23): the Skyline tab icon's active state
+// is the one multi-colour exception to iconHues' "one hue per icon" rule —
+// its three towers each get their own hue (coral/teal/purple) instead of a
+// single amber gradient. The window dots stay one light colour across all
+// three, not per-tower — a separate small token pair, not part of iconHues
+// since nothing else in the icon system needs a "light detail" colour.
+export const skylineIconWindowColor = { dark: '#FFF3C4', light: '#FFFFFF' };
+
 /** Multiplicative channel scale (not hexShade's additive delta) — matches
  * board 139's generator exactly: gradient top = hue*1.28, bottom = hue*0.74,
  * edge stroke = hue*0.6. */

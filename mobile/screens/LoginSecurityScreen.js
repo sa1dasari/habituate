@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, V
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ConfirmModal from '../components/ConfirmModal';
+import GradientIcon from '../components/GradientIcon';
 import SetPasswordFieldSheet from '../components/SetPasswordFieldSheet';
 import StackHeader from '../components/StackHeader';
 import Toast from '../components/Toast';
@@ -12,7 +13,7 @@ import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { labelForProviderId } from '../utils/providerLabels';
-import { fonts, radii, shadow, spacing } from '../theme';
+import { fonts, iconHues, radii, shadow, spacing } from '../theme';
 
 // Same gap as AccountSettingsScreen.js's row list had: every row rendered
 // with the same single `colors.accent` tint. Here each row is a distinct
@@ -26,7 +27,8 @@ const PROVIDERS = [
 ];
 
 export default function LoginSecurityScreen({ navigation }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const overlayInset = useTabBarOverlayInset();
   const {
@@ -176,7 +178,7 @@ export default function LoginSecurityScreen({ navigation }) {
 
         {isPasswordAccount ? (
           <Pressable style={styles.secondaryButton} onPress={handleResetPassword}>
-            <MaterialCommunityIcons name="lock-reset" size={16} color={colors.textSecondary} />
+            <GradientIcon name="lock-reset" size={16} hue={hues.teal} />
             <Text style={styles.secondaryButtonText}>Reset password</Text>
           </Pressable>
         ) : null}
@@ -192,7 +194,7 @@ export default function LoginSecurityScreen({ navigation }) {
             <ActivityIndicator color={colors.atRisk} />
           ) : (
             <>
-              <MaterialCommunityIcons name="restore" size={16} color={colors.atRisk} />
+              <GradientIcon name="restore" size={16} hue={hues.teal} />
               <Text style={styles.deleteButtonText}>Reset everything</Text>
             </>
           )}

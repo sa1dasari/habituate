@@ -3,12 +3,13 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from './GradientIcon';
 import AvatarStack from './AvatarStack';
 import LandmarkTowerGraphic from './LandmarkTowerGraphic';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useHoldGesture } from '../hooks/useHoldGesture';
 import { useTapToBuild } from '../hooks/useTapToBuild';
-import { fonts, radii, shadow, skylineTowerTheme, spacing } from '../theme';
+import { fonts, iconHues, radii, shadow, skylineTowerTheme, spacing } from '../theme';
 import { daysUntil } from '../utils/date';
 
 const MEMBER_COLORS = ['#2563EB', '#7C3AED', '#0891B2', '#DB2777', '#EA580C'];
@@ -40,7 +41,8 @@ export default function ChallengeCard({
   onPressPerson,
   busy = false,
 }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { tapToBuild } = useTapToBuild();
   const Container = onPress ? Pressable : View;
@@ -77,7 +79,7 @@ export default function ChallengeCard({
           />
         ) : (
           <View style={styles.unjoinedTowerPlaceholder}>
-            <MaterialCommunityIcons name="office-building-outline" size={26} color={colors.textMuted} />
+            <GradientIcon name="office-building" size={26} hue={hues.amber} />
           </View>
         )}
 
@@ -87,7 +89,7 @@ export default function ChallengeCard({
               {name}
             </Text>
             <View style={styles.socialBadge} accessibilityElementsHidden importantForAccessibility="no">
-              <MaterialCommunityIcons name="account-multiple" size={11} color={colors.accent} />
+              <GradientIcon name="account-multiple" size={11} hue={hues.purple} />
             </View>
           </View>
 

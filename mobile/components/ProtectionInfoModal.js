@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from './GradientIcon';
 import api from '../api/client';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useEntitlement } from '../hooks/useEntitlement';
 import { FREE_SHIELD_BANK_LIMIT } from '../utils/entitlements';
-import { radii, shadow, spacing } from '../theme';
+import { iconHues, radii, shadow, spacing } from '../theme';
 
 // `bankLimit` was a hardcoded "3" regardless of plan — stale since the
 // Phase 8a paywall work capped the free tier at FREE_SHIELD_BANK_LIMIT (2)
@@ -44,7 +45,8 @@ const FREEZE_RULES = [
  * trimmed to its two most important rules — the earlier two-modal, four-rule-each
  * version was more than a new user needed to learn two protection mechanics at once. */
 export default function ProtectionInfoModal({ visible, onClose, initialTab = 'shield' }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const { isPro } = useEntitlement();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [tab, setTab] = useState(initialTab);
@@ -113,7 +115,7 @@ export default function ProtectionInfoModal({ visible, onClose, initialTab = 'sh
                 <ActivityIndicator color={colors.safe} />
               ) : (
                 <>
-                  <MaterialCommunityIcons name="shield-check" size={32} color={colors.safe} />
+                  <GradientIcon name="shield-check" size={32} hue={hues.teal} />
                   <Text style={[styles.countText, { color: colors.safe }]}>{available}</Text>
                   <Text style={[styles.countLabel, { color: colors.safe }]}>
                     Shield{available === 1 ? '' : 's'} banked
@@ -123,7 +125,7 @@ export default function ProtectionInfoModal({ visible, onClose, initialTab = 'sh
             </View>
           ) : (
             <View style={[styles.countCard, { backgroundColor: colors.frozenSoft }]}>
-              <MaterialCommunityIcons name="snowflake" size={32} color={colors.frozen} />
+              <GradientIcon name="snowflake" size={32} hue={hues.blue} />
               <Text
                 style={[
                   styles.countLabel,

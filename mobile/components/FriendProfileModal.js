@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import AvatarImage from './AvatarImage';
 import FlameIcon from './FlameIcon';
+import GradientIcon from './GradientIcon';
 import FriendTowerGraphic from './FriendTowerGraphic';
 import SkyBackdrop from './SkyBackdrop';
 import SharedHabitDetailModal from './SharedHabitDetailModal';
@@ -14,7 +15,7 @@ import { useGroups } from '../hooks/useGroups';
 import { useHabits } from '../hooks/useHabits';
 import { towerCapInfo } from '../utils/towerAge';
 import api from '../api/client';
-import { gradients, radii, shadow, shadowLg, skyGradients, skylineTowerTheme, spacing } from '../theme';
+import { gradients, iconHues, radii, shadow, shadowLg, skyGradients, skylineTowerTheme, spacing } from '../theme';
 
 const SKY_STRIP_HEIGHT = 190;
 const TOWER_GRAPHIC_WIDTH = 70;
@@ -32,7 +33,8 @@ const TOWER_GRAPHIC_WIDTH = 70;
  * the API's own restraint.
  */
 export default function FriendProfileModal({ visible, userId, onClose }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = React.useMemo(() => makeStyles(colors, typography), [colors, typography]);
 
   const { groups } = useGroups();
@@ -228,19 +230,19 @@ export default function FriendProfileModal({ visible, userId, onClose }) {
                   />
                   <StatTile
                     styles={styles}
-                    icon={<MaterialCommunityIcons name="trophy-outline" size={20} color={colors.accent} />}
+                    icon={<GradientIcon name="trophy" size={20} hue={hues.gold} />}
                     label="Longest streak"
                     value={`${profile.publicStats.bestLongestStreak}d`}
                   />
                   <StatTile
                     styles={styles}
-                    icon={<MaterialCommunityIcons name="target" size={20} color={colors.accent} />}
+                    icon={<GradientIcon name="target" size={20} hue={hues.coral} />}
                     label="Active habits"
                     value={String(profile.publicStats.activeHabitCount)}
                   />
                   <StatTile
                     styles={styles}
-                    icon={<MaterialCommunityIcons name="calendar-check-outline" size={20} color={colors.accent} />}
+                    icon={<GradientIcon name="calendar" size={20} hue={hues.blue} />}
                     label="Member since"
                     value={profile.publicStats.memberSince || '—'}
                   />
@@ -263,7 +265,7 @@ export default function FriendProfileModal({ visible, userId, onClose }) {
               </View>
             ) : (
               <View style={styles.privateNote}>
-                <MaterialCommunityIcons name="shield-lock-outline" size={18} color={colors.textMuted} />
+                <GradientIcon name="shield-lock" size={18} hue={hues.teal} />
                 <Text style={styles.privateNoteText}>
                   {profile.displayName || 'This person'} keeps their stats private. You can still see any Shared
                   Habit streak you're both part of below.
@@ -294,7 +296,7 @@ export default function FriendProfileModal({ visible, userId, onClose }) {
                     accessibilityLabel={resolvable ? `View ${group.groupName} shared habit` : undefined}
                   >
                     <View style={styles.groupIcon}>
-                      <MaterialCommunityIcons name="account-multiple-outline" size={16} color={colors.accent} />
+                      <GradientIcon name="account-multiple" size={16} hue={hues.purple} />
                     </View>
                     <Text style={styles.groupName} numberOfLines={1}>
                       {group.groupName}

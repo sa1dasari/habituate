@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import { useAppTheme } from '../hooks/useAppTheme';
-import { fonts, spacing } from '../theme';
+import { fonts, iconHues, spacing } from '../theme';
 
 /**
  * Lean-v1 stand-in for the real CommunityScreen (SKYLINE.md Phase 8a,
@@ -13,13 +13,14 @@ import { fonts, spacing } from '../theme';
  * via COMMUNITY_ENABLED in App.js; CommunityScreen itself is untouched.
  */
 export default function CommunityComingSoonScreen() {
-  const { colors } = useAppTheme();
+  const { colors, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.content}>
-        <MaterialCommunityIcons name="account-group-outline" size={48} color={colors.textMuted} />
+        <GradientIcon name="account-group" size={48} hue={hues.purple} />
         <Text style={styles.title}>Community is on its way</Text>
         <Text style={styles.body}>
           Building together and raising landmarks with friends are coming in a future update. For now, focus on your

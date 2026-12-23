@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -39,7 +40,7 @@ import { usePushPromptDone } from '../hooks/PushPromptContext';
 import AvatarImage from '../components/AvatarImage';
 import MyStatsModal from '../components/MyStatsModal';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
-import { buildCategoryTowerColors, fonts, skyGradients, skylineTowerTheme, skylineUI } from '../theme';
+import { buildCategoryTowerColors, fonts, iconHues, skyGradients, skylineTowerTheme, skylineUI } from '../theme';
 import { buildScene } from '../utils/skylineScene';
 import { buildLots } from '../utils/lots';
 import { toSceneHabit, toLotHabit } from '../utils/skylineAdapter';
@@ -115,6 +116,7 @@ export default function SkylineScreen({ navigation }) {
   const { user } = useAuth();
   const { isPro } = useEntitlement();
   const { effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const { tapToBuild } = useTapToBuild();
   const { windowCount } = useWindowCount();
   const { toast, showToast, hideToast } = useToast();
@@ -649,7 +651,7 @@ export default function SkylineScreen({ navigation }) {
             onPress={() => setArchivedTowersVisible(true)}
             testID="skyline-archived-towers-icon"
           >
-            <MaterialCommunityIcons name="archive-outline" size={20} color={HEADER_TITLE_COLOR} />
+            <GradientIcon name="archive" size={20} hue={hues.gold} />
           </Pressable>
           {COACH_ENABLED && (
           <Pressable
@@ -665,7 +667,7 @@ export default function SkylineScreen({ navigation }) {
               setChatVisible(true);
             }}
           >
-            <MaterialCommunityIcons name="chat-processing-outline" size={20} color={HEADER_TITLE_COLOR} />
+            <GradientIcon name="chat-processing" size={20} hue={hues.indigo} />
           </Pressable>
           )}
           <Pressable

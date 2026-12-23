@@ -1,7 +1,8 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { fonts } from '../theme';
+import GradientIcon from './GradientIcon';
+import { useAppTheme } from '../hooks/useAppTheme';
+import { fonts, iconHues } from '../theme';
 
 /**
  * Bottom sheet for the two cap notices (design-review boards 52 and 55): a
@@ -27,6 +28,8 @@ export default function TopOutNoticeSheet({
   theme,
   testID,
 }) {
+  const { effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const dismiss = onDismiss || onSecondary;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={dismiss}>
@@ -34,7 +37,7 @@ export default function TopOutNoticeSheet({
         <Pressable style={[styles.sheet, { backgroundColor: theme.surfaceHigh }]} onPress={() => {}} testID={testID}>
           <View style={[styles.handle, { backgroundColor: theme.muted }]} />
           <View style={[styles.iconTile, { backgroundColor: `${theme.amber}26` }]}>
-            <MaterialCommunityIcons name="crown-outline" size={30} color={theme.amber} />
+            <GradientIcon name="crown" size={30} hue={hues.amber} />
           </View>
           <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
           <Text style={[styles.body, { color: theme.muted }]}>{body}</Text>

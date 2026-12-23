@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import StackHeader from '../components/StackHeader';
 import Toast from '../components/Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -10,7 +11,7 @@ import { useToast } from '../hooks/useToast';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { buildExportData, shareExport, toCsv, toJson } from '../utils/dataExport';
 import api from '../api/client';
-import { fonts, radii, shadow, spacing } from '../theme';
+import { fonts, iconHues, radii, shadow, spacing } from '../theme';
 
 // Hosted on GitHub Pages (docs/privacy.html on main) — habituate.app itself
 // was never a registered/live domain, so the old URL here 404'd. Swap this
@@ -18,7 +19,8 @@ import { fonts, radii, shadow, spacing } from '../theme';
 const PRIVACY_POLICY_URL = 'https://sa1dasari.github.io/habituate/privacy.html';
 
 export default function PrivacyScreen({ navigation }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { habits } = useHabits();
   const { toast, showToast, hideToast } = useToast();
@@ -97,7 +99,7 @@ export default function PrivacyScreen({ navigation }) {
 
         <Pressable style={styles.row} onPress={handleOpenPolicy}>
           <View style={styles.rowIcon}>
-            <MaterialCommunityIcons name="file-document-outline" size={18} color={colors.accent} />
+            <GradientIcon name="file-document" size={18} hue={hues.teal} />
           </View>
           <Text style={styles.rowLabel}>Privacy Policy</Text>
           <MaterialCommunityIcons name="open-in-new" size={18} color={colors.textMuted} />
@@ -139,7 +141,7 @@ export default function PrivacyScreen({ navigation }) {
             {exporting === 'json' ? (
               <ActivityIndicator size="small" color={colors.textSecondary} />
             ) : (
-              <MaterialCommunityIcons name="code-json" size={16} color={colors.textSecondary} />
+              <GradientIcon name="code-json" size={16} hue={hues.teal} />
             )}
             <Text style={styles.secondaryButtonText}>Export JSON</Text>
           </Pressable>
@@ -147,7 +149,7 @@ export default function PrivacyScreen({ navigation }) {
             {exporting === 'csv' ? (
               <ActivityIndicator size="small" color={colors.textSecondary} />
             ) : (
-              <MaterialCommunityIcons name="table" size={16} color={colors.textSecondary} />
+              <GradientIcon name="table" size={16} hue={hues.teal} />
             )}
             <Text style={styles.secondaryButtonText}>Export CSV</Text>
           </Pressable>

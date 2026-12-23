@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import StackHeader from '../components/StackHeader';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useNotificationSwipePrefs } from '../hooks/useNotificationSwipePrefs';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
-import { fonts, radii, shadow, spacing } from '../theme';
+import { fonts, iconHues, radii, shadow, spacing } from '../theme';
 
 const STATUS_LABELS = {
   granted: 'Allowed',
@@ -34,7 +35,8 @@ const SWIPE_OPTIONS = [
 ];
 
 export default function NotificationSettingsScreen({ navigation }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [status, setStatus] = useState(null);
@@ -62,7 +64,7 @@ export default function NotificationSettingsScreen({ navigation }) {
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <View style={styles.row}>
           <View style={styles.rowIcon}>
-            <MaterialCommunityIcons name="bell-outline" size={18} color={colors.accent} />
+            <GradientIcon name="bell" size={18} hue={hues.amber} />
           </View>
           <View style={styles.rowInfo}>
             <Text style={styles.rowLabel}>Push notifications</Text>

@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:#05070A;color:var(--tx);width:1000px}
+:root{--bg:#0F1216;--sf:#1B2129;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--bd:#2F3944;--co:#FF8A5C;--cod:#7A4627;--cell:#2F3640;--ink:#1b1608}
+.L{--bg:#EAF0F7;--sf:#FFFFFF;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--bd:#C5D0DC;--co:#E4663A;--cod:#F6C9B4;--cell:#DDE5EE;--ink:#fff}.L body{background:#C9D3DF}
+#R{padding:28px;display:flex;gap:24px;align-items:flex-start}
+.ph{width:390px;height:1180px;background:var(--bg);border-radius:32px;position:relative;overflow:hidden;border:1px solid var(--bd);padding:20px 20px}
+.hd{display:flex;align-items:center;height:48px}.hd .x{width:48px;height:48px;display:flex;align-items:center;justify-content:center}.hd .t{flex:1;text-align:center;font-size:20px;font-weight:800}
+.wn{display:flex;justify-content:space-between;align-items:center;margin:10px 0 14px;font-size:16px;color:var(--mu);font-weight:600}.wn span:first-child,.wn span:last-child{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.card{background:var(--sf);border-radius:24px;padding:16px}
+.dy{display:flex;justify-content:space-between}.d{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--mu);width:44px}.d i{width:44px;height:44px;border-radius:10px;background:var(--cell);display:block}.d i.f{background:var(--cod)}.d i.t{box-shadow:0 0 0 2px var(--co)}
+.ct{font-size:13px;font-weight:800;color:var(--mu);letter-spacing:.06em;margin-bottom:10px}
+.bt{display:flex;flex-direction:column;align-items:center;margin:22px 0 4px;gap:10px;font-size:15px;color:var(--mu)}.pill{height:48px;padding:0 28px;border-radius:24px;background:var(--sf);font-weight:800;font-size:17px;display:flex;align-items:center;color:var(--tx)}
+.sec{font-size:13px;font-weight:800;color:var(--mu);letter-spacing:.06em;margin:22px 0 8px}
+.ci{padding:12px 0;border-bottom:1px solid var(--bd)}.ci b{font-size:17px;font-weight:700}.ci .r{display:flex;justify-content:space-between;color:var(--mu);font-size:16px;margin-top:6px;padding-left:10px}.ci .r em{font-style:normal;color:var(--am);font-weight:700;font-size:16px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.ol{height:48px;border:1.5px solid var(--bd);font-weight:700;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.note{width:340px;background:var(--sf);border-radius:20px;padding:16px 20px;font-size:14px;line-height:21px;color:var(--mu)}.note b{color:var(--tx)}
+</style><body><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const X=L?'#15202B':'#F2F4F6',MU=L?'#5B6B7A':'#A3ADB8',CO=L?'#E4663A':'#FF8A5C',DD=L?'#C5D0DC':'#5B6670';
+const ic=(p,c,s=26)=>`<svg width=${s} height=${s} viewBox="0 0 24 24" fill=none stroke="${c}" stroke-width=2 stroke-linecap=round stroke-linejoin=round>${p}</svg>`;
+const RO=L?['#C2415E','#E0788F','#8E2B43']:['#F2708A','#FFA3B5','#B04560'];const trash=`<svg width=26 height=26 viewBox="0 0 24 24"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${RO[1]}"/><stop offset="1" stop-color="${RO[2]}"/></linearGradient></defs><path d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M9,8H11V17H9V8M13,8H15V17H13V8Z" fill="url(#tg)" stroke="${RO[2]}" stroke-width=".4"/></svg>`;const BL=L?['#2F6C9C','#6FA6D6','#1F4E78']:['#5AA9F0','#9CCBFA','#3A7FC0'];const pencil=`<svg width=26 height=26 viewBox="0 0 24 24"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${BL[1]}"/><stop offset="1" stop-color="${BL[2]}"/></linearGradient></defs><path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z" fill="url(#pg)" stroke="${BL[2]}" stroke-width=".4"/></svg>`;const days=[['14','f t'],['15',''],['16',''],['17','f'],['18','f'],['19',''],['20','']];
+// chart: x positions 7, y: 1,1,1,2,3,3,3 target 3
+const W=310,H=210,xs=[0,1,2,3,4,5,6].map(i=>20+i*(W-40)/6),y=v=>H-34-(v/3)*(H-80);
+const vals=[1,1,1,2,3,3,3];const lbl=['14','15','16','17','18','19','20'];
+const pts=xs.map((x,i)=>`${x},${y(vals[i])}`).join(' ');
+const chart=`<svg width=${W} height=${H}><line x1=14 x2=${W-14} y1=${y(3)} y2=${y(3)} stroke="${MU}" stroke-dasharray="4 4" opacity=".6"/><text x=${W-16} y=${y(3)-8} text-anchor="end" font-family="Nunito" font-size="12" fill="${MU}">target 3</text><polyline points="${pts}" fill="none" stroke="${CO}" stroke-width="3" stroke-linejoin="round"/>${xs.map((x,i)=>`<circle cx=${x} cy=${y(vals[i])} r=4 fill="${CO}"/><text x=${x} y=${y(vals[i])+(vals[i]===3?22:-10)} text-anchor="middle" font-family="Nunito" font-weight="700" font-size="12" fill="${CO}">${vals[i]}</text>`).join('')}${xs.map((x,i)=>`<text x=${x} y=${H-8} text-anchor="middle" font-family="Nunito" font-size="12" fill="${MU}">${lbl[i]}</text>`).join('')}</svg>`;
+document.getElementById('R').innerHTML=`<div class=ph>
+<div class=hd><div class=x>${ic('<path d="M6 6l12 12M18 6L6 18"/>',X)}</div><div style="width:48px"></div><div class=t>Morning walk</div><div class=x>${pencil}</div><div class=x>${trash}</div></div>
+<div class=wn><span>${ic('<path d="M15 18l-6-6 6-6"/>',X)}</span><span>Week of Dec 14 · 3/3</span><span>${ic('<path d="M9 6l6 6-6 6"/>',X)}</span></div>
+<div class="card"><div class=dy>${days.map(d=>`<div class=d><i class="${d[1]}"></i>${d[0]}</div>`).join('')}</div></div>
+<div class="card" style="margin-top:16px"><div class=ct>PROGRESS TOWARD TARGET</div>${chart}</div>
+<div class=bt>Building for Mon, Dec 14<div class=pill>\u2713 Built</div></div>
+<div class=sec>CHECK-INS \u2014 WEEK OF DEC 14</div>
+<div class=ci><b>Fri, Dec 18</b><div class=r>1:32 PM<em>Remove</em></div></div><div class=ci><b>Thu, Dec 17</b><div class=r>1:32 PM<em>Remove</em></div></div><div class=ci><b>Mon, Dec 14</b><div class=r>1:32 PM<em>Remove</em></div></div>
+</div>
+<div class=note><b>Spec (replaces the bottom-sheet lot boards 17, 19 and 27):</b> this full page is the current layout for a weekly or monthly habit, drawn from the live screen. Header: close X at the left, the title truly centred (a 48 spacer balances the two right icons), and two 48 touch targets at the right: Edit (pencil, blue gradient) and Retire (trash can, rose gradient), both gradient icons per board 139 (owner decision). Retire keeps the same confirm as the tower sheet; its words say it retires the habit into a monument, since a trash can can read as delete. Accessibility labels \"Edit\" and \"Retire\". No buttons are added at the end of the page. Also drawn as intended (both are wrong in the live build): the chart's first and last day labels are complete (14 and 20), and the \"target 3\" label sits clear of the line and point values. Remove stays amber; the Built state is a quiet pill, never red.</div>`;
+</script>

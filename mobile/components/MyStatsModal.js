@@ -180,11 +180,7 @@ export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
             accessibilityRole="button"
             accessibilityLabel="Share my stats"
           >
-            <MaterialCommunityIcons
-              name="share-variant-outline"
-              size={20}
-              color={stats ? colors.accent : colors.textMuted}
-            />
+            <GradientIcon name="share-variant" size={20} active={!!stats} hue={hues.blue} mutedColor={colors.textMuted} />
           </Pressable>
         </View>
 
@@ -194,7 +190,7 @@ export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
           </View>
         ) : error ? (
           <View style={styles.loaderWrap}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={28} color={colors.textMuted} />
+            <GradientIcon name="alert-circle" size={28} hue={hues.amber} />
             <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : stats ? (
@@ -269,7 +265,7 @@ export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
                   <StatTile
                     styles={styles}
                     colors={colors}
-                    icon={<MaterialCommunityIcons name="account-group-outline" size={20} color={colors.accent} />}
+                    icon={<GradientIcon name="account-group" size={20} hue={hues.purple} />}
                     label="Best shared-habit streak"
                     value={`${bestGroupStreak}d`}
                   />

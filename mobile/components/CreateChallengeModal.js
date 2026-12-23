@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ConfirmModal from './ConfirmModal';
+import GradientIcon from './GradientIcon';
 import ScrubberInput from './ScrubberInput';
 import TimePicker from './TimePicker';
 import Toast from './Toast';
@@ -11,7 +12,7 @@ import { useChallenges } from '../hooks/useChallenges';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { toDateKey } from '../utils/date';
-import { radii, spacing } from '../theme';
+import { iconHues, radii, spacing } from '../theme';
 
 const MAX_LENGTH_DAYS = 365;
 const MAX_TARGET_DAYS = 365;
@@ -66,7 +67,8 @@ function daysBetween(fromKey, toKey) {
 /** Dedicated create/edit flow. Pass `challenge` to edit an existing one (reached from its
  * detail modal, creator-only) — omit it for the "+ Create" flow, never reached via Browse. */
 export default function CreateChallengeModal({ visible, onClose, onDeleted, challenge = null }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { busy, createChallenge: createChallengeAction, updateChallenge, deleteChallenge } = useChallenges();
   const isEditing = !!challenge;
@@ -412,7 +414,7 @@ export default function CreateChallengeModal({ visible, onClose, onDeleted, chal
 
             {isEditing ? (
               <Pressable style={styles.deleteButton} disabled={busy} onPress={handleDelete} accessibilityRole="button" accessibilityLabel="Delete challenge" testID="challenge-form-delete">
-                <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.atRisk} />
+                <GradientIcon name="trash-can" size={16} hue={hues.rose} />
                 <Text style={styles.deleteButtonText}>Delete challenge</Text>
               </Pressable>
             ) : null}

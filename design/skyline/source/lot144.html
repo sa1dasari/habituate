@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:var(--bg);color:var(--tx);width:1000px}
+:root{--bg:#0F1216;--sf:#161B21;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--bd:#2F3944;--co:#FF8A5C;--ink:#1b1608;--cell:#2A333D}
+.L{--bg:#EAF0F7;--sf:#FFFFFF;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--bd:#C5D0DC;--co:#E4663A;--ink:#fff;--cell:#DDE5EE}
+#R{padding:28px;display:flex;gap:24px;align-items:flex-start}
+.ph{width:390px;height:760px;background:var(--bg);border-radius:32px;position:relative;overflow:hidden;border:1px solid var(--bd)}
+.sh{position:absolute;left:0;right:0;bottom:0;top:90px;background:var(--sf);border-radius:28px 28px 0 0;padding:10px 20px}
+.h{width:40px;height:4px;border-radius:2px;background:var(--bd);margin:0 auto 14px}
+h2{font-size:22px;font-weight:800}.sub{color:var(--mu);font-size:14px;margin-top:2px}
+.wk{margin-top:14px;border:1.5px solid var(--co);border-radius:20px;padding:12px;display:flex;justify-content:space-between}
+.d{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--mu)}.d i{width:40px;height:44px;border-radius:12px;background:var(--cell);display:block}.d i.f{background:var(--co)}.d i.e{background:none;border:1.5px dashed var(--bd)}
+.sec{font-size:12px;font-weight:800;color:var(--mu);letter-spacing:.06em;margin:16px 0 6px}
+.btn{height:54px;border-radius:27px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:12px}
+.pr{background:var(--co);color:var(--ink)}.ol{height:48px;border:1.5px solid var(--bd);font-weight:700;color:var(--tx);border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.note{width:330px;background:var(--sf);border-radius:20px;padding:16px 20px;font-size:14px;line-height:21px;color:var(--mu)}.note b{color:var(--tx)}
+</style><body><div id=R>
+<div class=ph><div class=sh><div class=h></div><h2>Gym</h2><div class=sub>Week of Nov 9 · 1 of 3 so far</div>
+<div class=wk>${'x'}</div></div></div></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const days=[['M',9,'f'],['T',10,''],['W',11,''],['T',12,'e'],['F',13,'e'],['S',14,'e'],['S',15,'e']];
+document.getElementById('R').innerHTML=`<div class=ph><div class=sh><div class=h></div><h2>Gym</h2><div class=sub>Week of Nov 9 · 1 of 3 so far</div>
+<div class=wk>${days.map(d=>`<div class=d>${d[0]}<i class="${d[2]}"></i>${d[1]}</div>`).join('')}</div>
+<div class=sec>CHECK-INS THIS WEEK</div><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:18px">Mon, Nov 9</b><div class=sub>7:10 am</div></div><span class=sub>Remove</span></div>
+<div class="btn pr">Hold to build</div><div class="ol" style="margin-top:10px">Add for another day</div>
+<div class=g><div class=ol>Edit</div><div class=ol>Retire</div></div></div></div>
+<div class=note><b>Spec:</b> the lot sheet (boards 17 to 19) gets the same action buttons as the tower sheet (board 03): below "Add for another day", a 2-column grid of 48 outlined pills, "Edit" and "Retire", same size, radius, border and type as board 03's grid. The sheet header stays exactly as drawn on boards 17 to 19 (title and subtitle only, no icons). Retire uses the existing confirm flow (same title, body and labels as the tower sheet). Applies to weekly and monthly lot sheets. The earlier header pencil and archive icons are removed.</div>`;
+</script>

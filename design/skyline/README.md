@@ -333,3 +333,6 @@ Two new hues: indigo (dark #7C8CF8 / light #4F5BD5), used only for Ask Habituate
 
 ### 143 Skyline tab icon: three tower colours when active (owner-approved 2026-12-23)
 `143-skyline-icon-three-colours.png` (+ `-light`): supersedes the single amber gradient of board 142 for the ACTIVE state. The three towers use three different category-palette hues, left to right coral (#FF8A5C dark / #E4663A light), teal (#14B8A6 / #0F9D8E) and purple (#A78BFA / #7C5CD6), each with the board 139 gradient (top hue x1.28, bottom x0.74, edge x0.6) as filled shapes with the 142 geometry. Window dots stay one light colour on all three (#FFF3C4 dark, white light). Inactive stays the flat muted single-colour outline of board 142. Pill and tap pop unchanged. Source: `source/sky143.html`.
+
+### 144 Lot sheet Edit and Retire buttons (DRAFT, NOT APPROVED, 2026-12-23)
+`144-lot-sheet-edit-retire.png` (+ `-light`): proposal to give the weekly and monthly lot sheets (boards 17 to 19) Edit and Retire as a 2-column grid of 48 outlined pills under "Add for another day", like the tower sheet (board 03), replacing the undesigned header pencil and archive icons. The owner said "wait", so this is not approved and has not been sent to the developer. Source: `source/lot144.html`.

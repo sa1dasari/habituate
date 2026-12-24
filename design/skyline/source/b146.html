@@ -1,0 +1,45 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:#0A0D11;color:#F2F4F6;width:1360px}
+:root{--bg:#0F1216;--sf:#161B21;--in:#1E252D;--bd:#2A323C;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--ink:#1b1608;--on:#10B981}
+.L{background:#DDE5EE;--bg:#EAF0F7;--sf:#FFFFFF;--in:#F3F6FA;--bd:#C5D0DC;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--ink:#fff;--on:#0F9F6E;color:#15202B}
+h1{font-size:20px;font-weight:800;padding:28px 28px 0}
+#R{padding:28px;display:flex;gap:24px;align-items:flex-start}.col{width:390px}
+.cap{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:10px}
+.ph{position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;background:var(--bg);padding:24px 20px}
+.top{display:flex;align-items:center;gap:12px;height:44px;margin-bottom:18px}.top .x{width:44px;height:44px;border-radius:22px;background:var(--in);display:flex;align-items:center;justify-content:center}.top h2{flex:1;text-align:center;font-size:18px;font-weight:800;margin-right:44px}
+.sec{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--mu);margin:18px 0 6px}
+.row{display:flex;align-items:center;gap:12px;min-height:64px;border-bottom:1px solid var(--bd)}
+.th{width:34px;height:44px;border-radius:4px;background:linear-gradient(90deg,#7a4a38,#5a3426);flex:none;opacity:.8}
+.th.n{width:44px;height:44px;border-radius:14px;background:var(--in);display:flex;align-items:center;justify-content:center}
+.nm{flex:1}.nm b{display:block;font-size:16px;font-weight:800}.nm span{font-size:12.5px;color:var(--mu)}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--bd);position:relative;flex:none}.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff}
+.sw.on{background:var(--on)}.sw.on:after{left:23px}
+.swt{display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;font-size:10.5px;color:var(--mu);flex:none}
+.chev{width:20px;color:var(--mu);font-size:22px;text-align:center;flex:none}
+.rs{font-size:14px;font-weight:800;color:var(--am);padding:0 6px}
+.cp{font-size:13px;line-height:19px;color:var(--mu);margin-top:14px}
+.toast{position:absolute;top:18px;left:20px;right:20px;background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.note{font-size:12.5px;line-height:19px;color:var(--mu);margin-top:12px}.note b{color:var(--tx)}
+.sch{background:var(--sf);border-radius:20px;padding:16px;margin-top:14px}.sch h4{font-size:14px;font-weight:800;margin-bottom:10px}
+.sk{display:flex;align-items:flex-end;gap:10px;height:150px;border-bottom:2px solid var(--bd);padding:0 10px}
+.sk i{display:block;width:40px;border-radius:3px 3px 0 0}.f{background:#7a4a38;opacity:.4}.cu{background:#FF8A5B}.gone{border:1.5px dashed var(--bd);background:none}
+.lb{display:flex;gap:10px;font-size:11px;color:var(--mu);padding:6px 10px 0}.lb span{width:40px;text-align:center}
+</style><body><h1>146 · Retired and finished list: per-tower skyline switch, retired towers off the skyline</h1><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const MU=L?'#5B6B7A':'#A3ADB8';
+const X=`<svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke="${MU}" stroke-width=2.4 stroke-linecap=round><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+const AR=`<svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke="${MU}" stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect x=3 y=4 width=18 height=4 rx=1 /><path d="M5 8v11h14V8M10 12h4"/></svg>`;
+const TR=`<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke="${MU}" stroke-width=2 stroke-linecap=round><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>`;
+const fin=(n,s,sw)=>`<div class=row><div class=th></div><div class=nm><b>${n}</b><span>${s}</span></div>${sw}<div class=chev>›</div></div>`;
+const SW=(on,l)=>`<div class=swt><div class="sw ${on?'on':''}"></div>${l}</div>`;
+const ret=(n,s)=>`<div class=row><div class="th n">${AR}</div><div class=nm><b>${n}</b><span>${s}</span></div><div class=rs>Restore</div>${TR}</div>`;
+const head=`<div class=top><div class=x>${X}</div><h2>Retired and finished</h2></div>`;
+const list=(finRows,retRows,toast)=>`<div class=ph>${toast||''}${head}<div class=sec>FINISHED TOWERS</div>${finRows}<div class=cp>Each habit's latest finished tower can stand faded behind its current one. Switch it off to hide it from your skyline. Older finished towers stay here.</div><div class=sec>RETIRED TOWERS</div>${retRows}<div class=cp>Retired towers don't stand on your skyline. Restore one to build on it again.</div></div>`;
+const FR=fin('Push ups','Topped out Oct 12 · 30 days',SW(1,'On skyline'))+fin('Read 10 minutes','Topped out Sep 3 · 30 days',SW(0,'Hidden'))+fin('Push ups','Topped out Aug 18 · 21 days',`<div class=swt>Stays here</div>`);
+const RR=ret('Drink water','Retired Nov 3 · 41 days')+ret('Meditate','Retired Oct 9 · 12 days');
+const sk=(a)=>`<div class=sk>${a}</div>`;
+document.getElementById('R').innerHTML=
+`<div class=col><div class=cap>A · THE LIST</div>${list(FR,RR)}<div class=note><b>Finished towers</b> get a per-tower switch (50 by 30 track, 44dp tap row): green when the tower stands on the skyline, grey when hidden, labelled below. Only the latest finished tower of a habit can stand; older ones read "Stays here" and have no switch. Tapping the row still opens board 56. <b>Retired towers</b> lose the monument: rows show "Retired Nov 3 · 41 days", Restore and delete, and are not tappable (board 51 is gone).</div></div>`+
+`<div class=col><div class=cap>B · AFTER RESTORE</div>${list(FR,ret('Meditate','Retired Oct 9 · 12 days'),'<div class=toast>Drink water is on your skyline again.</div>')}<div class=note><b>Restore</b> makes the habit active at once: the row leaves the list and a toast confirms. Same toast pattern as board 121.</div></div>`+
+`<div class=col><div class=cap>C · SKYLINE COMPOSITION</div><div class=ph><div class=sch><h4>One habit, three finished towers</h4>${sk('<i class=gone style="height:100px"></i><i class=gone style="height:110px"></i><i class=f style="height:120px"></i><i class=cu style="height:60px"></i>')}<div class=lb><span>Aug</span><span>Sep</span><span>Oct</span><span>Now</span></div><div class=cp style="margin-top:8px">Only the latest finished tower (Oct) fades behind the current one. Older ones leave the skyline and the lot closes up; nothing takes their place. They stay in the list.</div></div><div class=sch><h4>Switch off the latest one</h4>${sk('<i class=gone style="height:120px"></i><i class=cu style="height:60px"></i>')}<div class=lb><span>Oct</span><span>Now</span></div><div class=cp style="margin-top:8px">Hidden from the skyline, still in the list. Switching it back on brings it back, and the older ones do not return in its place.</div></div></div><div class=note><b>Composition.</b> Board 21 is unchanged: it already draws one faded tower behind the new one. The "latest two" rule is replaced by "latest one". The dashed outlines here are explanatory only, nothing is drawn on the real skyline.</div></div>`;
+</script>

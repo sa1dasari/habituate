@@ -27,7 +27,7 @@ function buildShareMessage(stats, firstName) {
     bits.push(`🏆 ${stats.bestLongestStreak}-day best ever`);
   }
   bits.push(`📊 ${stats.consistencyPercent30d}% consistent this month`);
-  return `${firstName ? `${firstName} is` : "I'm"} building better habits with Habituate — ${bits.join(' · ')}.`;
+  return `${firstName ? `${firstName} is` : "I'm"} building better habits with Habituate: ${bits.join(' · ')}.`;
 }
 
 /**
@@ -111,7 +111,7 @@ export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
       try {
         await Share.share({ message: buildShareMessage(stats, firstName) });
       } catch (fallbackErr) {
-        showToast(fallbackErr instanceof Error ? fallbackErr.message : "Couldn't share — try again.", 'error');
+        showToast(fallbackErr instanceof Error ? fallbackErr.message : "Couldn't share: try again.", 'error');
       }
     }
   };
@@ -275,7 +275,7 @@ export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
                   colors={colors}
                   icon={<GradientIcon name="calendar" size={20} hue={hues.blue} />}
                   label="Member since"
-                  value={stats.memberSince || '—'}
+                  value={stats.memberSince || '–'}
                 />
                 <StatTile
                   styles={styles}

@@ -89,7 +89,7 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
     try {
       const base64 = await shareCardRef.current?.capture?.();
       if (!base64) {
-        showToast("Couldn't build the share image — try again.", 'error');
+        showToast("Couldn't build the share image: try again.", 'error');
         return;
       }
       // A data: URI (the old approach here) isn't a real file — Android's
@@ -113,7 +113,7 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
         dialogTitle: subject === 'skyline' ? 'Share your skyline' : 'Share your tower',
       });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't share — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't share: try again.", 'error');
     }
   };
 

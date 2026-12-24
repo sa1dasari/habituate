@@ -126,7 +126,7 @@ export default function CommunityScreen({ navigation, route }) {
       if (challenge.trackingMode === 'COUNT') await addChallengeEntry(challenge.id, 1);
       else await toggleCheckIn(challenge);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't update today's log — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't update today's log: try again.", 'error');
     }
   };
 
@@ -138,7 +138,7 @@ export default function CommunityScreen({ navigation, route }) {
     try {
       await toggleCheer(item);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't update that — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't update that: try again.", 'error');
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -152,7 +152,7 @@ export default function CommunityScreen({ navigation, route }) {
     try {
       await dismissActivity(item);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't dismiss that — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't dismiss that: try again.", 'error');
     }
   };
 

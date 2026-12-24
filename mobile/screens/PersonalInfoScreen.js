@@ -52,7 +52,7 @@ export default function PersonalInfoScreen({ navigation }) {
         if (!cancelled) setProfile(p);
       })
       .catch(() => {
-        if (!cancelled) showToast("Couldn't load your profile — try again.", 'error');
+        if (!cancelled) showToast("Couldn't load your profile: try again.", 'error');
       })
       .finally(() => {
         if (!cancelled) setLoadingProfile(false);
@@ -120,7 +120,7 @@ export default function PersonalInfoScreen({ navigation }) {
       await updatePhotoURL(downloadUrl);
       setPhotoURL(downloadUrl);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't upload photo — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't upload photo: something went wrong.", 'error');
     } finally {
       setUploadingPhoto(false);
     }
@@ -249,8 +249,8 @@ export default function PersonalInfoScreen({ navigation }) {
         readOnly
         readOnlyValue={
           deviceTimeZone
-            ? `Automatic — currently ${deviceTimeZone}, based on your device. This decides which day your check-ins count toward.`
-            : 'Automatic — based on your device. This decides which day your check-ins count toward.'
+            ? `Automatic: currently ${deviceTimeZone}, based on your device. This decides which day your check-ins count toward.`
+            : 'Automatic: based on your device. This decides which day your check-ins count toward.'
         }
       />
       <Toast toast={toast} onHide={hideToast} />

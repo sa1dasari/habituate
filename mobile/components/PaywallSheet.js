@@ -142,7 +142,7 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
     setBusy(true);
     try {
       if (!selectedPkg) {
-        showToast("That plan isn't available right now — try again later.", 'error');
+        showToast("That plan isn't available right now: try again later.", 'error');
         return;
       }
       const { customerInfo } = await Purchases.purchasePackage(selectedPkg);
@@ -152,7 +152,7 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
       }
     } catch (err) {
       if (!err?.userCancelled) {
-        showToast(err instanceof Error ? err.message : "Couldn't complete the purchase — try again.", 'error');
+        showToast(err instanceof Error ? err.message : "Couldn't complete the purchase: try again.", 'error');
       }
     } finally {
       setBusy(false);
@@ -170,7 +170,7 @@ export default function PaywallSheet({ visible, onClose, cap, counts, onUnlocked
         showToast('No previous purchase found.');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't restore purchases — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't restore purchases: try again.", 'error');
     } finally {
       setBusy(false);
     }

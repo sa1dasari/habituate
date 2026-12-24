@@ -38,10 +38,10 @@ export default function InviteFriendsSheet({ visible, onClose, onInvite, busy = 
       // The toast renders inside this same Modal, so closing it immediately
       // would hide the toast along with it before anyone could read it —
       // show the confirmation first, close shortly after.
-      showToast(`Invite sent — ${label} will see it next time they open Habituate.`, 'success');
+      showToast(`Invite sent: ${label} will see it next time they open Habituate.`, 'success');
       setTimeout(onClose, 900);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't send invite — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't send invite: try again.", 'error');
     }
   };
 

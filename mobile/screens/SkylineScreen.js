@@ -328,7 +328,7 @@ export default function SkylineScreen({ navigation }) {
         }
         setHasBuiltOnce(true);
       } catch (err) {
-        showToast(`Could not update check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+        showToast(`Could not update check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
       }
     },
     [habitsById, addCheckIn, toggleCheckIn, showToast, celebrate],
@@ -583,7 +583,7 @@ export default function SkylineScreen({ navigation }) {
       await topOutHabit(w.habit.id);
     } catch (err) {
       // The sheet is a Modal, so a toast would sit behind it; close it first.
-      showToast(`Could not top out — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not top out: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     } finally {
       notices.markWarned(w.habit);
       setNoticeBusy(false);
@@ -958,7 +958,7 @@ export default function SkylineScreen({ navigation }) {
           setPendingTemplate(null);
           if (template) {
             addTemplateHabit(template).catch((err) => {
-              showToast(`Could not add habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+              showToast(`Could not add habit: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
             });
           }
         }}

@@ -355,7 +355,7 @@ export default function TowerSheet({
     try {
       await toggleShield(habit.id);
     } catch (err) {
-      showToast(`Could not update Shield Day — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not update Shield Day: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -375,7 +375,7 @@ export default function TowerSheet({
       // visibility the app doesn't have; showing retired towers on the
       // live scene is bundled into the deferred v2 3D rebuild (SKYLINE.md
       // section 14 item 22), not v1.
-      message: "It moves off your Skyline into Finished & Retired Towers. Your check-ins and run history stay saved — restore it any time to build on it again.",
+      message: "It moves off your Skyline into Finished & Retired Towers. Your check-ins and run history stay saved: restore it any time to build on it again.",
       confirmLabel: 'Retire',
       cancelLabel: 'Keep it',
     });
@@ -398,14 +398,14 @@ export default function TowerSheet({
       });
       onClose();
     } catch (err) {
-      showToast(`Could not retire habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not retire habit: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
   const handleTopOut = async () => {
     const ok = await confirm({
       title: 'Top out this tower?',
-      message: 'The current tower gets a gold cap and fades behind a new one. Your run keeps going — nothing resets.',
+      message: 'The current tower gets a gold cap and fades behind a new one. Your run keeps going: nothing resets.',
       confirmLabel: 'Top out',
     });
     if (!ok) return;
@@ -413,7 +413,7 @@ export default function TowerSheet({
       await topOutHabit(habit.id);
       onClose();
     } catch (err) {
-      showToast(`Could not top out — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not top out: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -440,7 +440,7 @@ export default function TowerSheet({
         await toggleCheckIn(habit.id, selectedDateKey);
       }
     } catch (err) {
-      showToast(`Could not update check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not update check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -448,7 +448,7 @@ export default function TowerSheet({
     try {
       await removeCheckIn(habit.id, checkInId);
     } catch (err) {
-      showToast(`Could not remove check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not remove check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -466,14 +466,14 @@ export default function TowerSheet({
     try {
       await addCheckIn(habit.id, 1);
     } catch (err) {
-      showToast(`Could not log progress — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not log progress: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
   const handleStepperRemove = async () => {
     try {
       await removeLastCheckIn(habit.id);
     } catch (err) {
-      showToast(`Could not undo — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not undo: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
   const handleAddAmount = async () => {
@@ -483,7 +483,7 @@ export default function TowerSheet({
       await addCheckIn(habit.id, Math.round(amount));
       setAmountInput('');
     } catch (err) {
-      showToast(`Could not log progress — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not log progress: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 

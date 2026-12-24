@@ -255,7 +255,7 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
   const handleRetire = async () => {
     const ok = await confirm({
       title: 'Retire this habit?',
-      message: 'It becomes a grey monument in Finished & Retired Towers. Your check-ins and run history stay saved — restore it any time to build on it again.',
+      message: 'It becomes a grey monument in Finished & Retired Towers. Your check-ins and run history stay saved: restore it any time to build on it again.',
       confirmLabel: 'Retire',
       cancelLabel: 'Keep it',
     });
@@ -278,7 +278,7 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
       });
       onClose();
     } catch (err) {
-      showToast(`Could not retire habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not retire habit: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -397,7 +397,7 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
     try {
       await onBuildDay(row.habitId, selectedDateKey);
     } catch (err) {
-      showToast(`Could not update check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not update check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -405,7 +405,7 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
     try {
       await onRemoveCheckIn(row.habitId, checkInId);
     } catch (err) {
-      showToast(`Could not remove check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not remove check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -542,7 +542,7 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
             </View>
 
             <Text style={[styles.sectionTitle, { color: theme.muted }]}>
-              CHECK-INS — {viewedPeriod.label.toUpperCase()}
+              CHECK-INS: {viewedPeriod.label.toUpperCase()}
             </Text>
             {groupedEntries.length === 0 ? (
               <Text style={[styles.emptyEntries, { color: theme.muted }]}>No check-ins logged for {viewedPeriod.label}.</Text>

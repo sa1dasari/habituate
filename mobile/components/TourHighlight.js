@@ -30,7 +30,6 @@ const COLORS = {
     border: '#2F3944',
     dot: '#3A4552',
     nextText: '#1B1608',
-    backdrop: 'rgba(7,9,12,0.74)',
   },
   light: {
     surface: '#FFFFFF',
@@ -40,7 +39,6 @@ const COLORS = {
     border: '#C5D0DC',
     dot: '#C5D0DC',
     nextText: '#FFFFFF',
-    backdrop: 'rgba(21,32,43,0.5)',
   },
 };
 
@@ -51,11 +49,11 @@ const COLORS = {
  * screen is behind it.
  */
 export default function TourHighlight() {
-  const { effectiveMode } = useAppTheme();
+  const { effectiveMode, colors: themeColors } = useAppTheme();
   const colors = COLORS[effectiveMode] || COLORS.dark;
   const insets = useSafeAreaInsets();
   const { active, currentStep, stepIndex, totalSteps, next, back, skip } = useOnboardingTour();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const styles = useMemo(() => makeStyles(colors, themeColors), [colors, themeColors]);
 
   if (!active || !currentStep) return null;
 
@@ -141,10 +139,10 @@ export default function TourHighlight() {
   );
 }
 
-function makeStyles(colors) {
+function makeStyles(colors, themeColors) {
   return StyleSheet.create({
     backdrop: {
-      backgroundColor: colors.backdrop,
+      backgroundColor: themeColors.backdrop,
       alignItems: 'center',
       justifyContent: 'center',
       padding: spacing.lg,

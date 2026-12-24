@@ -115,7 +115,7 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
     try {
       await handleRestore(habit);
     } catch (err) {
-      showToast(`Could not restore tower — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not restore tower: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -131,7 +131,7 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
     try {
       await deleteHabit(habit.id);
     } catch (err) {
-      showToast(`Could not delete tower — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not delete tower: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 

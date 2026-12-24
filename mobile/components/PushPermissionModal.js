@@ -18,7 +18,7 @@ export default function PushPermissionModal({ visible, onAllow, onDismiss }) {
       iconColor="#F2C14E"
       iconBg="rgba(242,193,78,0.16)"
       title="Stay on track"
-      message="Get a gentle reminder right when it's time for a habit — no spam, just the nudges you set up yourself. You can turn any of this off later in Notification Settings."
+      message="Get a gentle reminder right when it's time for a habit: no spam, just the nudges you set up yourself. You can turn any of this off later in Notification Settings."
       dismissLabel="Not now"
       allowLabel="Allow notifications"
       testID="push-explainer"

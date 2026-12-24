@@ -102,7 +102,7 @@ function makeStyles(colors, typography) {
     flex: { flex: 1 },
     backdrop: {
       flex: 1,
-      backgroundColor: 'rgba(8, 10, 16, 0.5)',
+      backgroundColor: colors.backdrop,
       alignItems: 'center',
       justifyContent: 'center',
       padding: spacing.xl,

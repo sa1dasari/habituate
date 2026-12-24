@@ -60,7 +60,7 @@ export default function PrivacyScreen({ navigation }) {
       await api.updateProfileVisibility(next);
     } catch (err) {
       setProfileVisibility(previous);
-      showToast(err instanceof Error ? err.message : "Couldn't update that — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't update that: something went wrong.", 'error');
     } finally {
       setVisibilitySaving(false);
     }
@@ -76,7 +76,7 @@ export default function PrivacyScreen({ navigation }) {
         await shareExport(toCsv(data), 'habituate-checkins.csv', 'text/csv');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't export — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't export: something went wrong.", 'error');
     } finally {
       setExporting(null);
     }
@@ -84,7 +84,7 @@ export default function PrivacyScreen({ navigation }) {
 
   const handleOpenPolicy = () => {
     Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
-      showToast("Couldn't open that — try again in a moment.", 'error');
+      showToast("Couldn't open that: try again in a moment.", 'error');
     });
   };
 

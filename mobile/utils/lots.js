@@ -150,10 +150,10 @@ export function checkInsInPeriod(checkIns, period) {
 function periodCaption(valueTotal, target, { verbose = false, isCurrent = false } = {}) {
   if (verbose) {
     const base = `${valueTotal} of ${target}`;
-    return valueTotal > target ? `${base} — exceeded` : base;
+    return valueTotal > target ? `${base}: exceeded` : base;
   }
   const base = `${valueTotal}/${target}`;
-  if (valueTotal > target) return `${base} — exceeded`;
+  if (valueTotal > target) return `${base}: exceeded`;
   if (isCurrent && valueTotal < target) return `${base} now`;
   return base;
 }

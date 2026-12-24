@@ -28,7 +28,7 @@ const SWIPE_OPTIONS = [
     key: 'mail',
     deleteOnLeft: true,
     title: 'Delete on the left',
-    subtitle: 'Swipe left for Delete, swipe right for Mark as read — like iOS Mail.',
+    subtitle: 'Swipe left for Delete, swipe right for Mark as read: like iOS Mail.',
     leftIcon: 'trash-can-outline',
     rightIcon: 'check',
   },
@@ -81,7 +81,7 @@ export default function NotificationSettingsScreen({ navigation }) {
         </Pressable>
 
         <Text style={styles.note}>
-          Reminders are set per-habit — open any habit's settings to turn its reminder on or off.
+          Reminders are set per-habit: open any habit's settings to turn its reminder on or off.
         </Text>
 
         <Text style={styles.sectionLabel}>Notification swipe actions</Text>

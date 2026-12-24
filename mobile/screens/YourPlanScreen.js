@@ -80,7 +80,7 @@ export default function YourPlanScreen({ navigation }) {
   const handleManage = () => {
     const url = plan?.managementURL || STORE_MANAGEMENT_FALLBACK_URL;
     Linking.openURL(url).catch(() => {
-      showToast("Couldn't open subscription settings — try again later.", 'error');
+      showToast("Couldn't open subscription settings: try again later.", 'error');
     });
   };
 

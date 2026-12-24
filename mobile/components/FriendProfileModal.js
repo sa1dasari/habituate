@@ -244,7 +244,7 @@ export default function FriendProfileModal({ visible, userId, onClose }) {
                     styles={styles}
                     icon={<GradientIcon name="calendar" size={20} hue={hues.blue} />}
                     label="Member since"
-                    value={profile.publicStats.memberSince || '—'}
+                    value={profile.publicStats.memberSince || '–'}
                   />
                 </View>
 

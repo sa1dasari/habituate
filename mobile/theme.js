@@ -3,6 +3,12 @@ export const lightColors = {
   surface: '#FFFFFF',
   border: '#E5E7EB',
 
+  // Shared full-screen dim behind any staged-focus popup (tour, ConfirmModal,
+  // the check-in celebration) — one token so none of them read as a weaker
+  // or stronger dim than the others. Strong enough that nothing behind it
+  // (a bright accent button, a lit floor) reads as "highlighted".
+  backdrop: 'rgba(21,32,43,0.7)',
+
   textPrimary: '#111827',
   textSecondary: '#6B7280',
   textMuted: '#9CA3AF',
@@ -31,6 +37,9 @@ export const darkColors = {
   background: '#0B0F17',
   surface: '#161B26',
   border: '#262D3B',
+
+  // See lightColors.backdrop — same shared staged-focus dim, dark variant.
+  backdrop: 'rgba(7,9,12,0.85)',
 
   textPrimary: '#F3F4F6',
   textSecondary: '#9CA3AF',

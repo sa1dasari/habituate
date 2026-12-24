@@ -112,7 +112,7 @@ export default function MonumentSheet({ visible, habit, onClose, onRestore, them
       onClose();
     } catch (err) {
       // Stay open so Restore can be retried.
-      showToast(`Could not restore tower — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not restore tower: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     } finally {
       setBusy(false);
     }

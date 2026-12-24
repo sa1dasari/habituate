@@ -89,14 +89,14 @@ export default function LoginSecurityScreen({ navigation }) {
       await sendPasswordReset();
       showToast('Check your inbox for the password reset link.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't send it — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't send it: something went wrong.", 'error');
     }
   };
 
   const handleDeleteAccount = async () => {
     const ok = await confirm({
       title: 'Delete account?',
-      message: "This permanently deletes your account and everything in it — habits, check-ins, goals, and shared groups or challenges you created. This can't be undone.",
+      message: "This permanently deletes your account and everything in it: habits, check-ins, goals, and shared groups or challenges you created. This can't be undone.",
       confirmLabel: 'Delete',
       confirmPhrase: 'DELETE',
       destructive: true,
@@ -106,7 +106,7 @@ export default function LoginSecurityScreen({ navigation }) {
       await deleteAccount();
       await signOut();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't delete account — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't delete account: something went wrong.", 'error');
     }
   };
 
@@ -124,7 +124,7 @@ export default function LoginSecurityScreen({ navigation }) {
       await resetAccount();
       await signOut();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't reset — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't reset: something went wrong.", 'error');
     }
   };
 

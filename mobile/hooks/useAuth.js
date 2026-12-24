@@ -312,7 +312,7 @@ export function AuthProvider({ children }) {
       await unlink(auth.currentUser, providerId);
       setUser({ ...auth.currentUser });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not unlink that sign-in method — try again.');
+      setError(err instanceof Error ? err.message : 'Could not unlink that sign-in method: try again.');
     } finally {
       setLinking(false);
     }
@@ -523,19 +523,19 @@ function friendlyErrorFor(providerType) {
 function friendlyError(err) {
   switch (err.code) {
     case 'auth/invalid-email':
-      return 'That email address doesn\'t look right — double-check it.';
+      return 'That email address doesn\'t look right: double-check it.';
     case 'auth/user-not-found':
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
-      return 'Email or password didn\'t match — give it another try.';
+      return 'Email or password didn\'t match: give it another try.';
     case 'auth/email-already-in-use':
       return 'An account with that email already exists. Try signing in instead.';
     case 'auth/weak-password':
       return 'Password needs to be at least 6 characters.';
     case 'auth/too-many-requests':
-      return 'Too many attempts — take a short break and try again.';
+      return 'Too many attempts: take a short break and try again.';
     case 'auth/network-request-failed':
-      return 'Network issue — check your connection and try again.';
+      return 'Network issue: check your connection and try again.';
     default:
       return 'Something went wrong. Please try again.';
   }
@@ -554,9 +554,9 @@ function friendlyError(err) {
 function friendlyGoogleError(err) {
   switch (err.code) {
     case 'auth/too-many-requests':
-      return 'Too many attempts — take a short break and try again.';
+      return 'Too many attempts: take a short break and try again.';
     case 'auth/network-request-failed':
-      return 'Network issue — check your connection and try again.';
+      return 'Network issue: check your connection and try again.';
     case 'auth/user-disabled':
       return 'This account has been disabled.';
   }
@@ -565,7 +565,7 @@ function friendlyGoogleError(err) {
       case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
         return 'Google Play Services isn\'t available or needs an update on this device.';
       case statusCodes.IN_PROGRESS:
-        return 'A sign-in is already in progress — wait a moment and try again.';
+        return 'A sign-in is already in progress: wait a moment and try again.';
       case statusCodes.SIGN_IN_REQUIRED:
         return 'Please sign in with Google again.';
     }
@@ -578,9 +578,9 @@ function friendlyGoogleError(err) {
 function friendlyFacebookError(err) {
   switch (err.code) {
     case 'auth/too-many-requests':
-      return 'Too many attempts — take a short break and try again.';
+      return 'Too many attempts: take a short break and try again.';
     case 'auth/network-request-failed':
-      return 'Network issue — check your connection and try again.';
+      return 'Network issue: check your connection and try again.';
     case 'auth/user-disabled':
       return 'This account has been disabled.';
   }
@@ -592,9 +592,9 @@ function friendlyFacebookError(err) {
 function friendlyAppleError(err) {
   switch (err.code) {
     case 'auth/too-many-requests':
-      return 'Too many attempts — take a short break and try again.';
+      return 'Too many attempts: take a short break and try again.';
     case 'auth/network-request-failed':
-      return 'Network issue — check your connection and try again.';
+      return 'Network issue: check your connection and try again.';
     case 'auth/user-disabled':
       return 'This account has been disabled.';
   }

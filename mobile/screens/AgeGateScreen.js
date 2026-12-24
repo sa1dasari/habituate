@@ -41,7 +41,7 @@ export default function AgeGateScreen({ onDone }) {
         setBlocked(true);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong — try again.');
+      setError(err instanceof Error ? err.message : 'Something went wrong: try again.');
     } finally {
       setSubmitting(false);
     }

@@ -11,7 +11,7 @@ Decisions already made by the owner:
 - Check-in is a hold of about 1 second. A "Tap to build" setting under Accessibility is the fallback.
 - A daily-cadence tower tops out in two ways (revised 2026-11-17, owner): the user can top it out any day before the tower's cap, and the tower tops out on its own once it has stood the cap in the owner's local calendar days. The cap is per habit, set at creation or edit — default 30 days, maximum 35 (it was a minimum age for a manual top-out, 2026-11-10 `SKYLINE-ADDENDUM.md` decision 2, and before that a fixed ~60 days). The old tower is finished and no longer under construction, and a new tower starts for the same habit; the run carries over. Weekly/monthly-target habits never top out — see the next bullet.
 - Revised 2026-11-10 (`SKYLINE-ADDENDUM.md`): the Skyline tab has two views behind a segmented switch, not one — **Daily** (towers, as originally designed) and **Weekly and monthly** (lots: houses-on-pads for a weekly target, nested rings for a monthly target >1, a single pad for a monthly target of 1). It is not a fifth tab. A habit lives in whichever view matches its cadence. See section 4a.
-- Retired (archived) habits stay as grey monuments (daily view) or a grey "Retired" list (weekly/monthly view — they don't top out or monument the same way).
+- Retired (archived) habits never appear on the live Skyline, daily or weekly/monthly (revised 2026-12-24, owner — scraps the earlier "grey monument on the skyline" plan entirely). A retired tower is reachable only from the Finished & Retired Towers list; restoring it from there makes it active again. This is separate from a topped-out (finished) tower, which still shows faded behind its habit's current tower — see section 6, revised the same day to cap that at one, not two.
 - The sky follows the user's local time and weather.
 - Existing models are reused. Terminology and form layouts change.
 - The Habits tab is removed. Today is renamed Skyline.
@@ -107,19 +107,20 @@ Goal: the user builds their first floor within 60 seconds of choosing a username
 
 ## 6. Tower lifecycle and data
 
-States: active (crane on top), topped out (gold cap and flag), monument (grey, retired), empty lot (plus sign).
+States: active (crane on top), topped out (gold cap and flag), empty lot (plus sign). There is no "monument" state on the live Skyline (revised 2026-12-24 — see section 1 and the Retire note below); a retired tower only exists in the Finished & Retired Towers list.
 
 Top out (daily-cadence towers only, revised 2026-11-10 — weekly/monthly habits never top out, see section 4a):
 - Revised 2026-11-17 (owner): no minimum age for a manual top-out — a "Top out now" button is always on the tower sheet. Each tower also tops out on its own at its cap (the per-habit "Top out after" field, default 30, max 35, on both create and edit), and a one-time pop-up three days before the cap offers the choice. Automatic top-out is a scheduled job (hourly, plus a startup catch-up that closes an overdue tower once, at the most recent cap boundary), judged in the owner's stored timezone. An automatic top-out shows an announcement once. Existing caps above 35 were clamped to 35 on first run.
 - Topping out does not reset the run, shields, group membership or widgets. The habit keeps one row.
 - Data model, CONFIRMED by the owner 2026-11-10 (`SKYLINE-ADDENDUM.md` decision 6): keep one `Habit` row and add a `habit_towers` table with `id`, `habit_id`, `user_id`, `started_at`, `topped_out_at` (nullable), `best_run_in_segment`. The active segment has no `topped_out_at`. Check-ins are not duplicated. A segment owns the check-ins whose `occurredAt` falls between its start and end. The per-habit top-out threshold lives on the `Habit` row itself, not per-segment.
 - Add the entity, repository, service methods and a `POST /api/habits/{id}/top-out` endpoint with ownership checks and tests. `ddl-auto=update` creates the table. Backfill one open segment per existing habit lazily on first read, not in a migration.
-- Fuller result spec, confirmed 2026-11-10 (`SKYLINE-ADDENDUM.md` section 3): topping out gives the old tower a gold cap and flag, drops it to about 40% opacity, and keeps it visible — show at most the latest two faded towers behind a habit's current one; older ones fold into a count on the tower sheet ("3 earlier towers"). See the compositing note below.
-- Visual, captured 2026-11-09 (`concept_screens/topped_out_tower_fades_behind_new_tower.png`), refined 2026-11-10 with the ~40%-opacity/two-tower-max detail above: a topped-out segment and its active successor share one horizontal slot, not two — the old tower renders behind, desaturated (muted brown, not the vivid category color) and at ~40% opacity, with all-dark windows per section 4's window rule, offset back-left; the new tower renders in front at full opacity and category color, offset forward-right, with its own crane. The two overlap at the base. This is a compositing change to `SkylineTower`/`buildScene` (up to three tower renders per habit slot — two faded plus the active one — instead of one) — not attempted in Phase 2, since Phase 2's adapter has no segment data yet (every habit renders as a single `active` tower).
+- Fuller result spec, confirmed 2026-11-10 (`SKYLINE-ADDENDUM.md` section 3), cap revised 2026-12-24 (owner): topping out gives the old tower a gold cap and flag, drops it to about 40% opacity, and keeps it visible — show at most the single latest faded tower behind a habit's current one (was "latest two"), with a per-tower show/hide control on the Finished & Retired Towers list; older ones fold into a count on the tower sheet ("3 earlier towers"). See the compositing note below.
+- Visual, captured 2026-11-09 (`concept_screens/topped_out_tower_fades_behind_new_tower.png`), refined 2026-11-10 with the ~40%-opacity detail above, cap revised 2026-12-24 to one tower (was two): a topped-out segment and its active successor share one horizontal slot, not two — the old tower renders behind, desaturated (muted brown, not the vivid category color) and at ~40% opacity, with all-dark windows per section 4's window rule, offset back-left; the new tower renders in front at full opacity and category color, offset forward-right, with its own crane. The two overlap at the base. This is a compositing change to `SkylineTower`/`buildScene` (up to two tower renders per habit slot — one faded plus the active one — instead of one) — not attempted in Phase 2, since Phase 2's adapter has no segment data yet (every habit renders as a single `active` tower).
 
 Retire:
-- Retire is the existing archive. A retired habit shows as a grey monument at its final height. It no longer takes check-ins.
-- Restore (unarchive) stays available from the monument's sheet if the existing app already offers it. Check the code.
+- Retire is the existing archive. It no longer takes check-ins.
+- Revised 2026-12-24 (owner): a retired habit does not show on the live Skyline at all — the earlier "grey monument at its final height" plan is scrapped. It's reachable only from the Finished & Retired Towers list, which still shows every retired tower ever (full history kept, nothing deleted) with its own count.
+- Restore (unarchive) stays available from that list and makes the habit active on the Skyline again immediately.
 
 ## 7. Sky and weather
 
@@ -136,7 +137,7 @@ Sky kinds: dawn, day, overcast, rain, snow, night.
 
 `utils/skylineScene.js` exports `buildScene(habits, options)`. It returns plain data. No React, no I/O, no dates read from the clock. The caller passes `today`.
 
-Input per habit: id, name, category, color, check-in days (set of day strings), shield days, due-day rule, current run length, best run (start and end), state (active, topped out, monument), start date. Options: width, today, reduceMotion, theme.
+Input per habit: id, name, category, color, check-in days (set of day strings), shield days, due-day rule, current run length, best run (start and end), state (active, topped out — no "monument" state, revised 2026-12-24, see section 1 and section 6's Retire note), start date. Options: width, today, reduceMotion, theme.
 
 Output: a flat list of shapes `{ id, kind, points|d, fill, stroke, opacity, towerId, floorIndex }` plus a hit-test list (tower id with bounding box) and per-tower accessibility labels.
 

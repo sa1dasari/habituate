@@ -190,7 +190,7 @@ export default function ChallengeDetailModal({ visible, challenge, onClose }) {
             </View>
             <View style={styles.tile}>
               <Text style={styles.tileLabel}>Days left</Text>
-              <Text style={styles.tileValue}>{daysLeft != null ? daysLeft : '—'}</Text>
+              <Text style={styles.tileValue}>{daysLeft != null ? daysLeft : '–'}</Text>
             </View>
           </View>
 

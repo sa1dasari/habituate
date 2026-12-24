@@ -58,7 +58,7 @@ export default function InsightsDetailScreen({ navigation, route }) {
           .getShieldedDates(h.id)
           .then((dates) => [h.id, dates || []])
           .catch((err) => {
-            if (!cancelled) showToast(`Could not load Shield Days — ${err.message}`, 'error');
+            if (!cancelled) showToast(`Could not load Shield Days: ${err.message}`, 'error');
             return [h.id, []];
           })
       )

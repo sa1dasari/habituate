@@ -132,7 +132,7 @@ export default function TowerInsideView({
         if (!cancelled) setShieldDays(dates || []);
       })
       .catch((err) => {
-        if (!cancelled) showToast(`Could not load Shield Days — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+        if (!cancelled) showToast(`Could not load Shield Days: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -268,7 +268,7 @@ export default function TowerInsideView({
         await toggleCheckIn(habit.id, selected.day);
       }
     } catch (err) {
-      showToast(`Could not update check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not update check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 

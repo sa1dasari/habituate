@@ -63,7 +63,7 @@ export default function SetPasswordFieldSheet({ visible, onClose, onSave, defaul
       await onSave(email.trim(), password);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save — try again.");
+      setError(err instanceof Error ? err.message : "Couldn't save: try again.");
     } finally {
       setSaving(false);
     }

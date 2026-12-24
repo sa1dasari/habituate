@@ -82,7 +82,7 @@ export default function UsernameFieldSheet({ visible, onClose, value, onSaved })
       onSaved(normalized);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save — try again.");
+      setError(err instanceof Error ? err.message : "Couldn't save: try again.");
     } finally {
       setSaving(false);
     }

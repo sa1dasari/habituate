@@ -33,9 +33,9 @@ export default function ChallengesManageModal({ visible, onClose }) {
   const handleJoin = async (challengeId) => {
     try {
       await joinChallenge(challengeId);
-      showToast('Joined — good luck!', 'success');
+      showToast('Joined: good luck!', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't join — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't join: try again.", 'error');
     }
   };
 

@@ -65,7 +65,7 @@ export default function PersonalInfoFieldSheet({
       await onSave(draft.trim());
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save — try again.");
+      setError(err instanceof Error ? err.message : "Couldn't save: try again.");
     } finally {
       setSaving(false);
     }

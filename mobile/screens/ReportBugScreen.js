@@ -157,7 +157,7 @@ export default function ReportBugScreen({ navigation }) {
       // would unmount it before anyone could read it.
       setTimeout(() => navigation.goBack(), 900);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't send it — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't send it: something went wrong.", 'error');
     } finally {
       setSubmitting(false);
     }

@@ -24,7 +24,7 @@ const GOAL_ALIGNMENT_OPTIONS = [
 ];
 
 const TRACKING_MODE_OPTIONS = [
-  { value: 'COOPERATIVE', label: 'Cooperative streak', hint: 'One shared streak — breaks for everyone if anyone misses' },
+  { value: 'COOPERATIVE', label: 'Cooperative streak', hint: 'One shared streak: breaks for everyone if anyone misses' },
   { value: 'INDEPENDENT', label: 'Independent streaks', hint: "Everyone keeps their own streak, visible to each other" },
 ];
 
@@ -48,7 +48,7 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
   const handleDelete = async () => {
     const ok = await confirm({
       title: 'Delete this shared habit?',
-      message: `This deletes "${group?.name}" for every member, not just you — there's no undo.`,
+      message: `This deletes "${group?.name}" for every member, not just you: there's no undo.`,
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -57,7 +57,7 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
       await deleteGroup(group.id);
       onDeleted ? onDeleted() : onClose();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't delete — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't delete: try again.", 'error');
     }
   };
 
@@ -169,7 +169,7 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
           {isEditing ? null : (
             <>
               <Text style={styles.helperText}>
-                Pick one of your own habits — friends you invite will link their own habit to the same group.
+                Pick one of your own habits: friends you invite will link their own habit to the same group.
               </Text>
 
               {habits.length === 0 ? (

@@ -67,9 +67,9 @@ export default function GroupsManageModal({ visible, onClose }) {
     try {
       await sendRequest(trimmed);
       setEmail('');
-      showToast("Request sent — they'll see it next time they open Habituate.", 'success');
+      showToast("Request sent: they'll see it next time they open Habituate.", 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't send request — check the email and try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't send request: check the email and try again.", 'error');
     }
   };
 
@@ -77,7 +77,7 @@ export default function GroupsManageModal({ visible, onClose }) {
     try {
       await (accept ? acceptRequest(requestId) : declineRequest(requestId));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Something went wrong — try again.', 'error');
+      showToast(err instanceof Error ? err.message : 'Something went wrong: try again.', 'error');
       return;
     }
     if (accept) {
@@ -91,9 +91,9 @@ export default function GroupsManageModal({ visible, onClose }) {
     try {
       await acceptInvite(groupId, habitId);
       setAcceptingInviteId(null);
-      showToast('Joined — you’re in.', 'success');
+      showToast('Joined: you’re in.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't join — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't join: try again.", 'error');
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -103,9 +103,9 @@ export default function GroupsManageModal({ visible, onClose }) {
     try {
       await inviteToGroup(groupId, friendUserId);
       setInvitingGroupId(null);
-      showToast(`Invite sent — ${label} will see it next time they open Habituate.`, 'success');
+      showToast(`Invite sent: ${label} will see it next time they open Habituate.`, 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't send invite — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't send invite: try again.", 'error');
     }
   };
 

@@ -125,9 +125,9 @@ export default function SharedHabitDetailModal({ visible, group, onClose }) {
     try {
       await nudge(group.id, targetUserId);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      showToast(`Nudge sent — ${label} will get a reminder.`, 'success');
+      showToast(`Nudge sent: ${label} will get a reminder.`, 'success');
     } catch (err) {
-      showToast(err?.message || "Couldn't send nudge — try again.", 'error');
+      showToast(err?.message || "Couldn't send nudge: try again.", 'error');
     }
   };
 
@@ -273,7 +273,7 @@ export default function SharedHabitDetailModal({ visible, group, onClose }) {
               </View>
             </View>
             <Text style={styles.longestStreak}>
-              {group.visibilityLevel === 'STATUS_ONLY' ? 'Status only — amounts hidden from groupmates' : 'Full details visible to groupmates'}
+              {group.visibilityLevel === 'STATUS_ONLY' ? 'Status only: amounts hidden from groupmates' : 'Full details visible to groupmates'}
             </Text>
 
             {group.myHabitId ? (

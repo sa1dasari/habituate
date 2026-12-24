@@ -81,7 +81,7 @@ export default function AddFriendModal({ visible, onClose }) {
         setResults(found || []);
       } catch (err) {
         setResults([]);
-        showToast(err instanceof Error ? err.message : "Couldn't search right now — try again.", 'error');
+        showToast(err instanceof Error ? err.message : "Couldn't search right now: try again.", 'error');
       } finally {
         setSearching(false);
       }
@@ -95,7 +95,7 @@ export default function AddFriendModal({ visible, onClose }) {
       setSentTo((current) => new Set(current).add(username));
       showToast(`Request sent to @${username}`, 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't send that — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't send that: try again.", 'error');
     }
   };
 
@@ -108,10 +108,10 @@ export default function AddFriendModal({ visible, onClose }) {
     try {
       await sendRequest(trimmed);
       setEmail('');
-      showToast("Request sent — they'll see it next time they open Habituate.", 'success');
+      showToast("Request sent: they'll see it next time they open Habituate.", 'success');
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : "Couldn't send that — check the email is right and that an account exists for it.",
+        err instanceof Error ? err.message : "Couldn't send that: check the email is right and that an account exists for it.",
         'error'
       );
     }
@@ -121,7 +121,7 @@ export default function AddFriendModal({ visible, onClose }) {
     try {
       await (accept ? acceptRequest(request.id) : declineRequest(request.id));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Something went wrong — try again.', 'error');
+      showToast(err instanceof Error ? err.message : 'Something went wrong: try again.', 'error');
       return;
     }
     // Accepting a new friend is a bigger moment than declining, which stays neutral —

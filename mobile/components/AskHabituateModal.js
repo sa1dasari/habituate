@@ -120,7 +120,7 @@ export default function AskHabituateModal({ visible, onClose, initialQuestion, h
       scrollToEnd();
     } catch (err) {
       showToast(
-        `Ask Habituate couldn't reply — ${err instanceof Error ? err.message : 'Something went wrong — try again.'}`,
+        `Ask Habituate couldn't reply: ${err instanceof Error ? err.message : 'Something went wrong: try again.'}`,
         'error'
       );
     } finally {
@@ -143,7 +143,7 @@ export default function AskHabituateModal({ visible, onClose, initialQuestion, h
       updateMessage(updated);
     } catch (err) {
       updateMessage(previous);
-      showToast(`Couldn't react — ${err instanceof Error ? err.message : 'Try again in a moment.'}`, 'error');
+      showToast(`Couldn't react: ${err instanceof Error ? err.message : 'Try again in a moment.'}`, 'error');
     }
   };
 
@@ -159,7 +159,7 @@ export default function AskHabituateModal({ visible, onClose, initialQuestion, h
       await refreshHabits();
     } catch (err) {
       const fallback = message.proposalType === 'CREATE_HABIT' ? "Couldn't create that" : "Couldn't apply that";
-      showToast(`${fallback} — ${err instanceof Error ? err.message : 'Try again in a moment.'}`, 'error');
+      showToast(`${fallback}: ${err instanceof Error ? err.message : 'Try again in a moment.'}`, 'error');
     } finally {
       setBusyMessageId(null);
     }
@@ -171,7 +171,7 @@ export default function AskHabituateModal({ visible, onClose, initialQuestion, h
       const updated = await api.rejectCoachProposal(message.id);
       updateMessage(updated);
     } catch (err) {
-      showToast(`Couldn't update that — ${err instanceof Error ? err.message : 'Try again in a moment.'}`, 'error');
+      showToast(`Couldn't update that: ${err instanceof Error ? err.message : 'Try again in a moment.'}`, 'error');
     } finally {
       setBusyMessageId(null);
     }
@@ -189,7 +189,7 @@ export default function AskHabituateModal({ visible, onClose, initialQuestion, h
       await api.clearCoachMessages();
       setMessages([]);
     } catch (err) {
-      showToast(`Couldn't clear conversation — ${err instanceof Error ? err.message : 'Try again in a moment.'}`, 'error');
+      showToast(`Couldn't clear conversation: ${err instanceof Error ? err.message : 'Try again in a moment.'}`, 'error');
     }
   };
 

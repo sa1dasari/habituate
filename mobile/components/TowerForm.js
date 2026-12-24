@@ -258,7 +258,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
       onClose();
     } catch (err) {
       showToast(
-        `${isEditing ? 'Could not save changes' : 'Could not lay the foundation'} — ${err instanceof Error ? err.message : 'Unknown error'}`,
+        `${isEditing ? 'Could not save changes' : 'Could not lay the foundation'}: ${err instanceof Error ? err.message : 'Unknown error'}`,
         'error',
       );
     } finally {
@@ -279,7 +279,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
       await deleteHabit(form.id);
       onClose();
     } catch (err) {
-      showToast(`Could not delete tower — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not delete tower: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -542,6 +542,8 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
               min={1}
               max={35}
               label="days"
+              large
+              defaultValue={DEFAULT_TOP_OUT_THRESHOLD_DAYS}
             />
           </Field>
 

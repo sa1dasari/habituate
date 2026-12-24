@@ -17,12 +17,12 @@ function shieldRules(bankLimit) {
     {
       icon: 'calendar-check-outline',
       title: 'Earning a Shield',
-      body: `Every time any habit's streak crosses a multiple of 7 days, you earn one Shield — banked up to ${bankLimit} at a time.`,
+      body: `Every time any habit's streak crosses a multiple of 7 days, you earn one Shield: banked up to ${bankLimit} at a time.`,
     },
     {
       icon: 'shield-sync-outline',
       title: 'Automatic protection',
-      body: "If you miss a day and have a Shield banked, it's spent automatically overnight to protect that habit's streak — no action needed.",
+      body: "If you miss a day and have a Shield banked, it's spent automatically overnight to protect that habit's streak: no action needed.",
     },
   ];
 }
@@ -36,7 +36,7 @@ const FREEZE_RULES = [
   {
     icon: 'snowflake',
     title: 'Automatic protection',
-    body: "If a day doesn't qualify, your group's streak isn't reset right away — a freeze is applied automatically overnight if one's still available, and the day shows as frozen instead of broken.",
+    body: "If a day doesn't qualify, your group's streak isn't reset right away: a freeze is applied automatically overnight if one's still available, and the day shows as frozen instead of broken.",
   },
 ];
 

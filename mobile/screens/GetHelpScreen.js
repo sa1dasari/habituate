@@ -20,12 +20,12 @@ function faqs(shieldBankLimit) {
   return [
     {
       question: 'How do Shield Days work?',
-      answer: `Every time a habit's streak crosses a multiple of 7 days, you earn one Shield Day — banked up to ${shieldBankLimit} at a time. If you miss a day and have one banked, it's spent automatically overnight to protect that habit's streak — no action needed.`,
+      answer: `Every time a habit's streak crosses a multiple of 7 days, you earn one Shield Day: banked up to ${shieldBankLimit} at a time. If you miss a day and have one banked, it's spent automatically overnight to protect that habit's streak: no action needed.`,
     },
     {
       question: 'Can I undo a check-in?',
       answer:
-        'Not by tapping or holding again — check-ins are undo-free by design. To remove one, open the tower (or lot, for a weekly or monthly habit) and use its "Add for another day" list, where each recent day has its own Remove option.',
+        'Not by tapping or holding again: check-ins are undo-free by design. To remove one, open the tower (or lot, for a weekly or monthly habit) and use its "Add for another day" list, where each recent day has its own Remove option.',
     },
     {
       question: 'How do I get my data out?',
@@ -34,7 +34,7 @@ function faqs(shieldBankLimit) {
     {
       question: 'What happens when a tower tops out?',
       answer:
-        "A tower tops out once it reaches the cap you set for it — or any time before that, if you choose to top it out early. It fades behind a new tower, keeping its best run, and a fresh tower starts in front. Nothing about your run or streak is reset or lost.",
+        "A tower tops out once it reaches the cap you set for it: or any time before that, if you choose to top it out early. It fades behind a new tower, keeping its best run, and a fresh tower starts in front. Nothing about your run or streak is reset or lost.",
     },
   ];
 }
@@ -51,7 +51,7 @@ export default function GetHelpScreen({ navigation }) {
 
   const handleContact = () => {
     Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Habituate%20help`).catch(() => {
-      showToast(`Couldn't open email — reach us directly at ${SUPPORT_EMAIL}.`, 'error');
+      showToast(`Couldn't open email: reach us directly at ${SUPPORT_EMAIL}.`, 'error');
     });
   };
 

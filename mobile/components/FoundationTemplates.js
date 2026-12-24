@@ -123,7 +123,7 @@ export default function FoundationTemplates({ visible, onClose, onSelectTemplate
     try {
       await onSelectTemplate(template);
     } catch (err) {
-      showToast(`Could not add habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not add habit: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     } finally {
       setSubmitting(false);
     }

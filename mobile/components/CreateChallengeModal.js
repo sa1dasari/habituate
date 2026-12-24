@@ -78,7 +78,7 @@ export default function CreateChallengeModal({ visible, onClose, onDeleted, chal
   const handleDelete = async () => {
     const ok = await confirm({
       title: 'Delete this challenge?',
-      message: `This deletes "${challenge?.name}" for every participant, not just you — there's no undo.`,
+      message: `This deletes "${challenge?.name}" for every participant, not just you: there's no undo.`,
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -87,7 +87,7 @@ export default function CreateChallengeModal({ visible, onClose, onDeleted, chal
       await deleteChallenge(challenge.id);
       onDeleted ? onDeleted() : onClose();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't delete — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't delete: try again.", 'error');
     }
   };
 

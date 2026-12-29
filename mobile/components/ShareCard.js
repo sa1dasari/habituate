@@ -8,7 +8,7 @@ import AvatarImage from './AvatarImage';
 import { useWeatherSky } from '../hooks/useWeatherSky';
 import { useSkyOverride } from '../hooks/useSkyOverride';
 import { skyKind } from '../utils/sky';
-import { buildScene, finishedTowerIllustration, BASE_Y } from '../utils/skylineScene';
+import { buildScene, finishedTowerIllustration, BASE_Y, X0, STEP, TOWER_W, DX } from '../utils/skylineScene';
 import { buildShareSkylineHabits } from '../utils/shareCard';
 import { toSceneHabit } from '../utils/skylineAdapter';
 import { resolveHabitColor } from '../constants/towerColors';
@@ -153,7 +153,7 @@ export default function ShareCard({
 
   const empty = { shapes: [], crop: null };
 
-  const { shapes, crop, run, floors, stood, bestRun, labelTargets } = useMemo(() => {
+  const { shapes, towerGroups, crop, run, floors, stood, bestRun, labelTargets, step } = useMemo(() => {
     if (isFinished) {
       if (!row) return { ...empty, run: 0, floors: 0, stood: 0, bestRun: 0 };
       // categoryColors here is this module's own full {dark,light} map (line 16), unlike
@@ -190,8 +190,8 @@ export default function ShareCard({
       );
       if (!sceneHabits.length) return { ...empty, run: 0, floors: 0 };
       const scene = buildScene(sceneHabits, { today, theme: towerTheme });
-      const shapes = scene.shapes;
       const targets = scene.hitTargets;
+      const n = targets.length;
       const topPad = 20;
       // Board 150: names wrap to up to 2 lines now instead of one truncated
       // line, so the ground strip below each tower needs roughly double the
@@ -201,38 +201,112 @@ export default function ShareCard({
       // crop fixes the scale that converts between the two. Unverified
       // against the board's exact pixel figures.
       const groundPad = 32;
-      const sidePad = format === 'story' ? 60 : 30;
+      // Board 151: replaces the old fixed sidePad (30 Square/60 Story) —
+      // towers now spread to use the card's own width instead of leaving
+      // it blank on both sides, so the margin is a small constant rather
+      // than a format-dependent pad.
+      const margin = 18;
+      const towerFullW = TOWER_W + DX; // 46 — matches each hitTarget's own width
+
+      // Board 151's "cardW" is a scene-unit budget, not a pixel one: the
+      // tower area's real pixel box (derived analytically from the same
+      // band/footer/Story-safe-zone constants makeStyles uses below, so it
+      // doesn't need onLayout to exist yet) converted back through the
+      // scale height alone would impose, i.e. "how wide could the crop be
+      // and still exactly fill this pixel width once scaled to fill the
+      // pixel height." Height is purely data-driven (tallest real tower)
+      // and never depends on spacing, so it's computed off the tab's own
+      // untouched positions before any repositioning below.
+      const isStoryFmt = format === 'story';
+      const bandHeightPx = dims.height * BAND_HEIGHT_FRACTION;
+      const layoutTop = isStoryFmt ? dims.height * STORY_SAFE_TOP : 0;
+      const layoutBottom = isStoryFmt ? dims.height * (1 - STORY_SAFE_BOTTOM) + FOOTER_H : FOOTER_H;
+      const towerAreaWidthPx = dims.width;
+      const towerAreaHeightPx = dims.height - layoutTop - layoutBottom - bandHeightPx;
+      const minY0 = Math.min(...targets.map((t) => t.y));
+      const maxY0 = Math.max(...targets.map((t) => t.y + t.height));
+      const cropHeight0 = maxY0 - minY0 + topPad + groundPad;
+      const scaleFromHeight = towerAreaHeightPx / cropHeight0;
+      const cardWScene = towerAreaWidthPx / scaleFromHeight;
+
+      // Step = (cardW - 2 margins - one tower's width) / (gaps between n
+      // towers), capped so 3-4 towers don't scatter, floored at the tab's
+      // own native spacing so towers never compress tighter than the tab
+      // itself draws them — past that floor, the existing min(widthScale,
+      // heightScale) below naturally shrinks the whole card uniformly to
+      // fit, which is what "scale the whole row uniformly" amounts to here.
+      const idealStep = n > 1 ? (cardWScene - margin * 2 - towerFullW) / (n - 1) : 0;
+      const step = n > 1 ? Math.min(84, Math.max(STEP, idealStep)) : 0;
+
+      // Re-position each tower from the tab's own fixed STEP spacing to
+      // this card's step — a per-tower translate only; the tower's own art
+      // (width/height/floors/crane) is never touched, still exactly what
+      // buildScene drew for the real habit.
+      const dxByTower = new Map();
+      targets.forEach((t, i) => {
+        const oldX = X0 + i * STEP;
+        const newX = margin + i * step;
+        dxByTower.set(t.towerId, newX - oldX);
+      });
+      const shapesByTower = new Map();
+      scene.shapes.forEach((s) => {
+        if (!shapesByTower.has(s.towerId)) shapesByTower.set(s.towerId, []);
+        shapesByTower.get(s.towerId).push(s);
+      });
+      const towerGroups = [];
+      shapesByTower.forEach((shapeList, towerId) => {
+        towerGroups.push({ towerId, dx: dxByTower.get(towerId) || 0, shapes: shapeList });
+      });
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      targets.forEach((t) => {
+        const dx = dxByTower.get(t.towerId) || 0;
+        minX = Math.min(minX, t.x + dx);
+        maxX = Math.max(maxX, t.x + t.width + dx);
+        minY = Math.min(minY, t.y);
+        maxY = Math.max(maxY, t.y + t.height);
+      });
       // Closed (faded finished) segments never get a hitTarget (a hold must
       // only ever land on the live segment) — board 147 needs the crop to
       // include them anyway, or a finished tower taller/further back than
-      // its active successor gets clipped at the top/side.
-      const closedBox = shapesBoundingBox(shapes, (id) => id.includes('-closed'));
-      const minX = Math.min(...targets.map((t) => t.x), closedBox ? closedBox.minX : Infinity);
-      const maxX = Math.max(...targets.map((t) => t.x + t.width), closedBox ? closedBox.maxX : -Infinity);
-      const minY = Math.min(...targets.map((t) => t.y), closedBox ? closedBox.minY : Infinity);
-      const maxY = Math.max(...targets.map((t) => t.y + t.height), closedBox ? closedBox.maxY : -Infinity);
+      // its active successor gets clipped at the top/side. Each one moves
+      // with its own tower's dx, read per-tower since they're no longer at
+      // a single shared offset.
+      towerGroups.forEach((g) => {
+        const closedBox = shapesBoundingBox(g.shapes, (id) => id.includes('-closed'));
+        if (closedBox) {
+          minX = Math.min(minX, closedBox.minX + g.dx);
+          maxX = Math.max(maxX, closedBox.maxX + g.dx);
+          minY = Math.min(minY, closedBox.minY);
+          maxY = Math.max(maxY, closedBox.maxY);
+        }
+      });
       // Board 150: one name label per active tower, in the same order as
-      // `targets`/`habits` (buildScene pushes one hitTarget per habit,
-      // in input order) — never per closed segment, which has none. The
-      // full name is kept (no manual truncation) — the label Text's own
+      // `targets`/`habits` (buildScene pushes one hitTarget per habit, in
+      // input order) — never per closed segment, which has none. The full
+      // name is kept (no manual truncation) — the label Text's own
       // numberOfLines={2} wraps at word breaks and only ellipsizes if a
-      // word still overflows the 2nd line, per the board's spec.
+      // word still overflows the 2nd line.
       const labelTargets = targets.map((t, i) => ({
-        x: t.x + t.width / 2,
+        x: t.x + t.width / 2 + (dxByTower.get(t.towerId) || 0),
         name: habits?.[i]?.name || '',
       }));
       return {
-        shapes,
+        towerGroups,
         crop: {
-          x: minX - sidePad,
+          x: minX - margin,
           y: minY - topPad,
-          width: maxX - minX + sidePad * 2,
+          width: maxX - minX + margin * 2,
           height: maxY - minY + topPad + groundPad,
         },
         run: bestRun,
         floors: floorsBuilt,
         towersStanding,
         labelTargets,
+        step,
       };
     }
     if (!habit) return { ...empty, run: 0, floors: 0 };
@@ -272,18 +346,18 @@ export default function ShareCard({
     const scale = Math.min(towerAreaSize.width / crop.width, towerAreaSize.height / crop.height);
     const offsetX = (towerAreaSize.width - crop.width * scale) / 2;
     const offsetY = (towerAreaSize.height - crop.height * scale) / 2;
-    // Board 150: "as wide as the tower's slot (card width ÷ tower count,
-    // minus 4)" — the card's full width, not the crop's, since the slot is
-    // a fraction of the whole share image rather than of however much of
-    // it the scaled-down scene happens to occupy.
-    const slotWidth = Math.max(0, dims.width / towersStanding - 4);
+    // Board 151: "Name slot = step - 4" — step is the scene-unit spacing
+    // chosen above (board 151), converted to on-screen px by the same
+    // scale the towers themselves are drawn at, so the slot always matches
+    // the real gap between towers rather than a card-width/count estimate.
+    const slotWidth = Math.max(0, (step || 0) * scale - 4);
     return labelTargets.map((t) => ({
       name: t.name,
       left: offsetX + (t.x - crop.x) * scale - slotWidth / 2,
       top: offsetY + (BASE_Y - crop.y) * scale,
       width: slotWidth,
     }));
-  }, [isSkyline, showTowerNames, crop, labelTargets, towerAreaSize, towersStanding, dims.width]);
+  }, [isSkyline, showTowerNames, crop, labelTargets, towerAreaSize, towersStanding, step]);
 
   return (
     <View style={[styles.card, format === 'story' ? styles.cardStory : styles.cardSquare]}>
@@ -318,7 +392,14 @@ export default function ShareCard({
             {crop ? (
               <Svg width="100%" height="100%" viewBox={`${crop.x} ${crop.y} ${crop.width} ${crop.height}`}>
                 <G>
-                  <SkylineTower shapes={shapes} />
+                  {/* Board 151: each tower is its own translated group —
+                      the tower's own art is never redrawn, only repositioned
+                      to this card's own (possibly wider) spacing. */}
+                  {(towerGroups || []).map((g) => (
+                    <G key={g.towerId} transform={`translate(${g.dx}, 0)`}>
+                      <SkylineTower shapes={g.shapes} />
+                    </G>
+                  ))}
                 </G>
               </Svg>
             ) : null}

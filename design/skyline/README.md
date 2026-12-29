@@ -356,3 +356,6 @@ Bar rules: the green progress bar appears only when one check-in does not finish
 
 ### 150 Share cards: the real Skyline-tab towers, real history, wrapped names (APPROVED by the owner 2026-12-29)
 Both share cards draw the tab's own scene (`buildScene` output, same theme), cropped and scaled: no redesign, no clean-run synthesis, no toggle. Open floors are the tab's wireframe outlines, Shield Days the glass floor, flag/crane kept. Whole-skyline keeps the board 149 header band; tower names wrap to at most 2 lines (cut with "…" only if line 2 still overflows), 8-tower cap unchanged. Stats unchanged (current run, floors built = lit and dark floors only).
+
+### 151 Share skyline: towers spread to fill the card (APPROVED by the owner 2026-12-29)
+Whole-skyline share card only. Tower art unchanged (board 150). Replaces the fixed sidePad (30 Square, 60 Story). Step = (card width - 2x18 margin - 46 tower width) / (towers - 1), capped at 84. If below the tab's own step of 52 (8 towers), the whole row scales down uniformly to fit, never overlapping. Cluster centred. Name slot = step - 4, centred, max 2 lines. Known tight case: 8 towers on Story (step about 33, long names cut). Header band, footer and Story 14%/80% safe area as boards 149/150.

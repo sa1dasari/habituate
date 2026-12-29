@@ -144,12 +144,14 @@ export function toSceneHabit(habit, categoryColors, mode = 'dark', showFinishedT
     shieldDays: [],
     currentRun: habit.streak || 0,
     bestRun,
-    // Archived/topped-out towers are Phase 3 (tower sheet, monument state) —
-    // every habit reaching this adapter is rendered as 'active' for now.
+    // A retired habit never reaches this adapter at all (SKYLINE.md section
+    // 1, revised 2026-12-24 — no "monument" state on the live Skyline); every
+    // habit here is rendered as 'active'.
     state: 'active',
-    // Phase 3d compositing (SKYLINE.md section 6): up to the 2 most
-    // recently closed segments, oldest first — buildScene renders each as
-    // a faded block behind the active tower, closest (most recent) last.
+    // Phase 3d compositing (SKYLINE.md section 6, cap revised 2026-12-24
+    // from 2 to 1 — owner decision): up to the 1 most recently closed
+    // segment — buildScene renders it as a faded block behind the active
+    // tower.
     // Absent/empty for the overwhelming common case (a habit that's never
     // topped out), which keeps buildScene's additive-only guard exact: no
     // closedSegments means byte-identical output to before this phase.

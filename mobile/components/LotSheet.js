@@ -248,14 +248,15 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
   // backend applies optional fields unconditionally on a PUT, so a sparse
   // body would silently wipe weeklyTarget/monthlyTarget/motivation, see
   // api/client.js's updateHabit comment) — weekly/monthly habits had no
-  // retire option at all before this. Board 144 (owner-approved
-  // 2026-12-23): the confirm copy spells out "becomes a grey monument"
-  // explicitly here — this header's Retire icon is a trash can (board
-  // 139's rose gradient), which reads as delete without that reassurance.
+  // retire option at all before this. Board 144's "becomes a grey monument"
+  // copy (2026-12-23) is stale as of the next day's owner decision (board
+  // 146, 2026-12-24): a retired habit never stands on the Skyline at all
+  // anymore, grey monument or otherwise — wording now matches TowerSheet.js's
+  // own handleRetire exactly.
   const handleRetire = async () => {
     const ok = await confirm({
       title: 'Retire this habit?',
-      message: 'It becomes a grey monument in Finished & Retired Towers. Your check-ins and run history stay saved: restore it any time to build on it again.',
+      message: 'It moves off your Skyline into Finished & Retired Towers. Your check-ins and run history stay saved: restore it any time to build on it again.',
       confirmLabel: 'Retire',
       cancelLabel: 'Keep it',
     });

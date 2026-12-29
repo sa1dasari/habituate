@@ -24,10 +24,15 @@ function dateLabel(value) {
 
 /**
  * Bottom sheet for one finished tower (board 56): a closed segment of a
- * still-active habit, as opposed to a retired one's monument (MonumentSheet).
- * `row` is a FinishedTowerResponse shape (segmentId, habitId, habitName,
- * category, color, floorCount, bestRunInSegment, startedAt, toppedOutAt,
- * autoToppedOut). Opens only from the Retired and finished list (board 58) —
+ * still-active habit — a retired habit has no sheet of its own anymore
+ * (board 51/MonumentSheet removed 2026-12-24, owner decision). `row` is a
+ * FinishedTowerResponse shape (segmentId, habitId, habitName, category,
+ * color, floorCount, bestRunInSegment, startedAt, toppedOutAt,
+ * autoToppedOut) plus `isLatest` (set by the caller — ArchivedTowersSheet.js
+ * compares this segment against its habit's first/latest one), which hides
+ * the "show on skyline" toggle and adjusts the note for an older segment,
+ * since only a habit's latest finished tower can ever stand on the skyline
+ * (board 146). Opens only from the Retired and finished list (board 58) —
  * a faded tower on the live skyline is not itself tappable (owner decision
  * 2026-11-18, `skylineScene.js`'s closedSegmentShapes never adds a hit
  * target), so this is the one entry point.
@@ -101,6 +106,12 @@ export default function FinishedTowerSheet({ visible, row, onClose, theme, tower
 
   const shown = isVisibleForHabit(displayRow.habitId);
   const toggleLabel = `${shown ? 'Hide' : 'Show'} finished towers for ${displayRow.habitName}`;
+  // Only a habit's latest finished tower can ever stand on the skyline
+  // (board 146, owner decision 2026-12-24) — the toggle and "stays on your
+  // skyline" copy below only make sense for that one. `isLatest` is set by
+  // ArchivedTowersSheet.js's row onPress; defaults true so any other future
+  // caller isn't silently stripped of the control.
+  const isLatest = displayRow.isLatest !== false;
 
   return (
     <>
@@ -170,7 +181,9 @@ export default function FinishedTowerSheet({ visible, row, onClose, theme, tower
           </View>
 
           <Text style={[styles.note, { color: theme.muted }]}>
-            This tower stays on your skyline behind the new one. Your run carried over to the new tower.
+            {isLatest
+              ? 'This tower stays on your skyline behind the new one. Your run carried over to the new tower.'
+              : "This tower stays here — only your habit's latest finished tower appears on the skyline."}
           </Text>
 
           <Pressable
@@ -184,15 +197,17 @@ export default function FinishedTowerSheet({ visible, row, onClose, theme, tower
             <Text style={styles.seeInsideText}>See inside</Text>
           </Pressable>
 
-          <Pressable
-            onPress={() => setHabitOverride(displayRow.habitId, !shown)}
-            style={[styles.toggleButton, { borderColor: theme.muted }]}
-            testID="finished-tower-toggle-habit"
-            accessibilityRole="button"
-            accessibilityLabel={toggleLabel}
-          >
-            <Text style={[styles.link, { color: theme.text }]}>{toggleLabel}</Text>
-          </Pressable>
+          {isLatest && (
+            <Pressable
+              onPress={() => setHabitOverride(displayRow.habitId, !shown)}
+              style={[styles.toggleButton, { borderColor: theme.muted }]}
+              testID="finished-tower-toggle-habit"
+              accessibilityRole="button"
+              accessibilityLabel={toggleLabel}
+            >
+              <Text style={[styles.link, { color: theme.text }]}>{toggleLabel}</Text>
+            </Pressable>
+          )}
 
           <Pressable onPress={onClose} style={styles.linkRow} testID="finished-tower-sheet-close" accessibilityRole="button" accessibilityLabel="Close">
             <Text style={[styles.link, { color: theme.muted }]}>Close</Text>

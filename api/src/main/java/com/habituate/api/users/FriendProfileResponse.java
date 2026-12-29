@@ -44,8 +44,8 @@ public record FriendProfileResponse(
      * fallback is keyed on category. floorCount/currentRun follow the same calendar-days-stood
      * rule the owner's own skyline uses — floorCount is effectively "days since this habit (or
      * its current segment) started," the one date-shaped number this view still carries.
-     * closedSegmentFloorCounts is up to the 2 most recently finished towers' own heights (board
-     * 43: "finished towers shown faded behind the current one, up to two"), oldest first, same
+     * closedSegmentFloorCounts is up to the 1 most recently finished tower's own height (board
+     * 43's "up to two" revised 2026-12-24 to one — owner decision), oldest first, same
      * cap as HabitResponse.recentClosedSegments. */
     public record FriendTower(
             String color,

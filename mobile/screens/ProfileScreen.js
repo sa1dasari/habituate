@@ -260,7 +260,7 @@ export default function ProfileScreen() {
           <View style={styles.statsRow}>
             <StatChip value={habits.length} label="building" styles={styles} />
             <StatChip value={finishedCount ?? 0} label="finished" styles={styles} />
-            <StatChip value={archivedHabits.length} label="monument" styles={styles} />
+            <StatChip value={archivedHabits.length} label="retired" styles={styles} />
             <StatChip value={bestRun ?? 0} label="best run" styles={styles} />
           </View>
           {!isPro ? (

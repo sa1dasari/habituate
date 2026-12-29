@@ -9,7 +9,6 @@ const theme = {
   windowLit: '#ffe',
   windowDark: '#642',
   tierLine: '#333',
-  monumentOverlay: 'rgba(0,0,0,0.5)',
   craneColor: '#444',
   flagColor: '#f00',
   ledgeColor: '#fff',
@@ -124,14 +123,6 @@ describe('buildScene', () => {
     // Only 2 due days -> at most 2 individual floor groups (6 shapes: 3 faces x 2).
     const floorFronts = scene.shapes.filter((s) => /h1-f\d+-front$/.test(s.id));
     expect(floorFronts).toHaveLength(2);
-  });
-
-  test('monument state draws an overlay instead of a crane or flag', () => {
-    const habit = dailyHabit({ state: 'monument' });
-    const scene = buildScene([habit], { today: TODAY, theme });
-    expect(scene.shapes.find((s) => s.id === 'h1-monument-overlay')).toBeTruthy();
-    expect(scene.shapes.find((s) => s.id === 'h1-crane')).toBeFalsy();
-    expect(scene.shapes.find((s) => s.id === 'h1-flag')).toBeFalsy();
   });
 
   test('topped_out state draws a flag, not a crane', () => {

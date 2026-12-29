@@ -137,7 +137,15 @@ export default function ShareCard({
     setTowerAreaSize((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
   }, []);
 
-  const styles = useMemo(() => makeStyles(ui, dims, panelHeight), [ui, dims, panelHeight]);
+  // The 14%-80% safe-zone clarification was given for the whole-skyline
+  // card specifically — the single-tower Story layout (chipStory/
+  // towerWrapStory) already has its own, separately-tuned top/bottom
+  // numbers from board 80/81, so this only applies to the skyline branch
+  // to avoid moving the footer into those existing towerWrapStory bounds.
+  const styles = useMemo(
+    () => makeStyles(ui, dims, panelHeight, format === 'story' && subject === 'skyline'),
+    [ui, dims, panelHeight, format, subject],
+  );
 
   const today = useMemo(() => new Date(), []);
   // skyOverride is checked after the hook call, not short-circuited before
@@ -409,11 +417,19 @@ const PANEL_H_FALLBACK = 90;
 // Story (and, per the board, eventually Clip) rather than two more numbers
 // to keep in sync.
 const BAND_HEIGHT_FRACTION = 78 / 350;
+const FOOTER_H = 44;
+// Design-review clarification on board 149 (2026-12-29): Stories/Reels
+// cover the top ~14% and bottom ~20% of the frame with their own UI, so a
+// Story card's band/tower-names/footer must stay inside that 14%-80%
+// window — Square has no such viewer chrome and keeps the plain layout.
+const STORY_SAFE_TOP = 0.14;
+const STORY_SAFE_BOTTOM = 0.8;
 
-function makeStyles(ui, dims, panelHeight) {
+function makeStyles(ui, dims, panelHeight, isStory) {
   const scale = dims.width / EXPORT_WIDTH;
   const PANEL_H = panelHeight != null ? panelHeight : PANEL_H_FALLBACK * scale;
   const PANEL_CLEAR = PANEL_CLEAR_EXPORT * scale;
+  const storyBottomMargin = dims.height * (1 - STORY_SAFE_BOTTOM);
   return StyleSheet.create({
     card: {
       width: dims.width,
@@ -452,10 +468,14 @@ function makeStyles(ui, dims, panelHeight) {
     // overlap the towers since they're never in the same stacking position.
     skylineLayout: {
       position: 'absolute',
-      top: 0,
+      // Story: sky shows through the top 14% (viewer chrome), and the
+      // tower area clears both the story-safe bottom margin and the
+      // footer bar sitting just above it. Square: unaffected, top 0 /
+      // clears only the footer.
+      top: isStory ? dims.height * STORY_SAFE_TOP : 0,
       left: 0,
       right: 0,
-      bottom: 44, // clears the footer bar
+      bottom: isStory ? storyBottomMargin + FOOTER_H : FOOTER_H,
     },
     skylineBand: {
       height: dims.height * BAND_HEIGHT_FRACTION,
@@ -530,8 +550,11 @@ function makeStyles(ui, dims, panelHeight) {
       position: 'absolute',
       left: 0,
       right: 0,
-      bottom: 0,
-      height: 44,
+      // Story: lifted so its bottom edge lands on the 80% safe line
+      // instead of the viewer-chrome-covered true bottom (board 149
+      // clarification); Square keeps the plain flush-bottom bar.
+      bottom: isStory ? storyBottomMargin : 0,
+      height: FOOTER_H,
       backgroundColor: ui.background,
       flexDirection: 'row',
       alignItems: 'center',

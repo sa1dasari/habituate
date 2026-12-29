@@ -18,6 +18,10 @@ import { fonts, iconHues, radii, shadow, spacing } from '../theme';
 // was never a registered/live domain, so the old URL here 404'd. Swap this
 // to a real habituate.app URL if that domain is ever actually stood up.
 const PRIVACY_POLICY_URL = 'https://sa1dasari.github.io/habituate/privacy.html';
+// Same hosting as the policy above (docs/terms.html on main) — required by
+// both stores alongside the privacy policy once sign-in and purchases are
+// live.
+const TERMS_URL = 'https://sa1dasari.github.io/habituate/terms.html';
 
 export default function PrivacyScreen({ navigation }) {
   const { colors, typography, effectiveMode } = useAppTheme();
@@ -89,6 +93,12 @@ export default function PrivacyScreen({ navigation }) {
     });
   };
 
+  const handleOpenTerms = () => {
+    Linking.openURL(TERMS_URL).catch(() => {
+      showToast("Couldn't open that: try again in a moment.", 'error');
+    });
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Privacy" onBack={() => navigation.goBack()} />
@@ -103,6 +113,14 @@ export default function PrivacyScreen({ navigation }) {
             <GradientIcon name="file-document" size={18} hue={hues.teal} />
           </View>
           <Text style={styles.rowLabel}>Privacy Policy</Text>
+          <MaterialCommunityIcons name="open-in-new" size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable style={[styles.row, styles.rowSpaced]} onPress={handleOpenTerms}>
+          <View style={styles.rowIcon}>
+            <GradientIcon name="file-document-outline" size={18} hue={hues.teal} />
+          </View>
+          <Text style={styles.rowLabel}>Terms & Conditions</Text>
           <MaterialCommunityIcons name="open-in-new" size={18} color={colors.textMuted} />
         </Pressable>
 
@@ -184,6 +202,7 @@ function makeStyles(colors, typography) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    rowSpaced: { marginTop: spacing.sm },
     rowLabel: { flex: 1, fontFamily: fonts.semiBold, fontSize: 14, color: colors.textPrimary },
     optionText: { flex: 1 },
     optionHint: { ...typography.meta, marginTop: 2 },

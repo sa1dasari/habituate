@@ -118,7 +118,12 @@ export default function PrivacyScreen({ navigation }) {
 
         <Pressable style={[styles.row, styles.rowSpaced]} onPress={handleOpenTerms}>
           <View style={styles.rowIcon}>
-            <GradientIcon name="file-document-outline" size={18} hue={hues.teal} />
+            {/* GradientIcon is a hand-ported fixed shape set, not a live
+                MaterialCommunityIcons wrapper — "file-document-outline" isn't
+                one of its keys, so it rendered nothing. "file-document" is
+                the only document glyph available; a different hue (blue vs.
+                the Privacy Policy row's teal) tells the two rows apart. */}
+            <GradientIcon name="file-document" size={18} hue={hues.blue} />
           </View>
           <Text style={styles.rowLabel}>Terms & Conditions</Text>
           <MaterialCommunityIcons name="open-in-new" size={18} color={colors.textMuted} />

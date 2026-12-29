@@ -42,6 +42,21 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- SKYLINE.md Phase 8 launch readiness, owner-approved 2026-12-29:
+             versioned migrations alongside (not yet instead of) ddl-auto=update
+             — see application.properties for why ddl-auto isn't flipped off
+             yet. flyway-database-postgresql is a separate artifact as of
+             Flyway 10 (the version Spring Boot 3.3.3's BOM manages); both
+             are left unversioned so the parent BOM keeps them in lockstep. -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
         <!-- Email notifications when a user submits feedback (Account Settings > Report a Bug/Suggestion) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

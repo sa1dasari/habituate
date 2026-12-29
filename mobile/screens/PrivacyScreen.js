@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import GradientIcon from '../components/GradientIcon';
 import StackHeader from '../components/StackHeader';
+import ToggleSwitch from '../components/ToggleSwitch';
 import Toast from '../components/Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useHabits } from '../hooks/useHabits';
@@ -124,12 +125,12 @@ export default function PrivacyScreen({ navigation }) {
           {visibilityLoading ? (
             <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : (
-            <Switch
+            <ToggleSwitch
               value={isPublic}
               onValueChange={handleToggleVisibility}
               disabled={visibilitySaving}
-              trackColor={{ false: colors.border, true: colors.accentSoft }}
-              thumbColor={isPublic ? colors.accent : '#FFFFFF'}
+              accessibilityLabel={isPublic ? 'Public profile' : 'Private profile'}
+              testID="privacy-visibility-switch"
             />
           )}
         </View>

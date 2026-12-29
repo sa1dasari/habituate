@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg from 'react-native-svg';
 import GradientIcon from './GradientIcon';
+import ToggleSwitch from './ToggleSwitch';
 import ScrubberInput from './ScrubberInput';
 import TimePicker from './TimePicker';
 import SkylineTower from './SkylineTower';
@@ -507,10 +508,11 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
 
           {!!form.scheduledTime && (
             <Field label="Remind me" theme={theme} row>
-              <Switch
+              <ToggleSwitch
                 value={form.reminderEnabled}
                 onValueChange={(v) => setField('reminderEnabled', v)}
                 testID="tower-form-reminder"
+                accessibilityLabel="Remind me"
               />
             </Field>
           )}
@@ -561,7 +563,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
               }
             >
               <View style={styles.finishedTowerRow}>
-                <Switch
+                <ToggleSwitch
                   value={
                     habitOverrides[String(form.id)] === undefined
                       ? globalShowFinishedTowers
@@ -569,7 +571,6 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
                   }
                   onValueChange={(v) => setHabitOverride(form.id, v)}
                   accessibilityLabel="Show this tower when finished"
-                  accessibilityRole="switch"
                   testID="tower-form-show-finished"
                 />
                 {habitOverrides[String(form.id)] !== undefined && (

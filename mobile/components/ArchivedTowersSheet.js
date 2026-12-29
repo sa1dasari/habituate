@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, SectionList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, SectionList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import GradientIcon from './GradientIcon';
 import Toast from './Toast';
 import ConfirmModal from './ConfirmModal';
 import FinishedTowerSheet from './FinishedTowerSheet';
+import ToggleSwitch from './ToggleSwitch';
 import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
 import { useHabits } from '../hooks/useHabits';
@@ -27,52 +28,23 @@ function daysSince(value) {
 }
 
 /**
- * Board 146: a 50x30 track + circular thumb, green "On skyline" when the
- * habit's latest finished tower stands on the live Skyline, grey "Hidden"
- * when not — with a squash/bounce press animation (owner request,
- * 2026-12-24) on top of the color/position change. Small and single-use
- * enough to keep local to this file rather than a new shared component;
- * extract if a second caller shows up.
+ * Board 146's "On skyline"/"Hidden" caption under the shared switch (board
+ * 148) — amber, not the green this file originally shipped with: green was
+ * never a default anywhere, so this header switch uses the same amber every
+ * other switch in the app does.
  */
 function SkylineSwitch({ value, onPress, theme, testID, accessibilityLabel }) {
-  const squash = useRef(new Animated.Value(1)).current;
-  const handlePress = () => {
-    Animated.sequence([
-      Animated.timing(squash, { toValue: 0.8, duration: 70, useNativeDriver: true }),
-      Animated.spring(squash, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }),
-    ]).start();
-    onPress();
-  };
   return (
-    <Pressable
-      onPress={handlePress}
-      style={switchStyles.wrap}
-      hitSlop={6}
-      testID={testID}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
-      accessibilityLabel={accessibilityLabel}
-    >
-      <Animated.View
-        style={[
-          switchStyles.track,
-          { backgroundColor: value ? '#10B981' : 'rgba(128,128,128,0.35)', transform: [{ scaleX: squash }] },
-        ]}
-      >
-        <View style={[switchStyles.thumb, value ? switchStyles.thumbOn : switchStyles.thumbOff]} />
-      </Animated.View>
+    <View style={switchStyles.wrap}>
+      <ToggleSwitch value={value} onValueChange={onPress} testID={testID} accessibilityLabel={accessibilityLabel} />
       <Text style={[switchStyles.label, { color: theme.muted }]}>{value ? 'On skyline' : 'Hidden'}</Text>
-    </Pressable>
+    </View>
   );
 }
 
 const switchStyles = StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44 },
-  track: { width: 50, height: 30, borderRadius: 15, padding: 3, justifyContent: 'center' },
-  thumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },
-  thumbOn: { alignSelf: 'flex-end' },
-  thumbOff: { alignSelf: 'flex-start' },
-  label: { fontSize: 11, marginTop: 2 },
+  wrap: { alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 11, marginTop: -4 },
 });
 
 /**

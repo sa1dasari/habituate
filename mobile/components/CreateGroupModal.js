@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ConfirmModal from './ConfirmModal';
 import GradientIcon from './GradientIcon';
+import ToggleSwitch from './ToggleSwitch';
 import ScrubberInput from './ScrubberInput';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -278,11 +279,11 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
               <Text style={styles.optionLabel}>Allow nudges</Text>
               <Text style={styles.optionHint}>Let groupmates send a reminder push if you haven't checked in</Text>
             </View>
-            <Switch
+            <ToggleSwitch
               value={nudgesEnabled}
               onValueChange={setNudgesEnabled}
-              trackColor={{ false: colors.border, true: colors.accentSoft }}
-              thumbColor={nudgesEnabled ? colors.accent : '#FFFFFF'}
+              accessibilityLabel="Allow nudges"
+              testID="create-group-nudges-switch"
             />
           </View>
 

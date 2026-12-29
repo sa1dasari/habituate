@@ -272,10 +272,13 @@ export default function TowerSheet({
   // The mini tower illustration: a real buildScene render of this one
   // habit, cropped to its own bounding box (scene.hitTargets[0]) — the
   // same box/floor-top math the main skyline/hold-gesture preview already
-  // use, not a hand-measured guess.
+  // use, not a hand-measured guess. `showFinishedTowers` forced false (owner
+  // decision 2026-12-29): this detail page shows only the current tower,
+  // never a faded finished one behind it, regardless of the global/per-habit
+  // show-finished-towers setting.
   const sceneHabit = useMemo(() => {
     if (!displayHabit || !categoryColors) return null;
-    return { ...toSceneHabit(displayHabit, categoryColors, effectiveMode), shieldDays: shieldDates };
+    return { ...toSceneHabit(displayHabit, categoryColors, effectiveMode, false), shieldDays: shieldDates };
   }, [displayHabit, categoryColors, shieldDates, effectiveMode]);
   const miniScene = useMemo(() => {
     if (!sceneHabit || !towerTheme) return null;
@@ -320,7 +323,6 @@ export default function TowerSheet({
 
   const currentRun = displayHabit.streak || 0;
   const bestRun = displayHabit.longestStreak || 0;
-  const closedSegmentCount = displayHabit.closedSegmentCount || 0;
   const floorCount = sceneHabit ? classifyDays(sceneHabit, todayKey).length : displayHabit.checkIns?.length || 0;
 
   // Habit age drives the tall-tower layout (the drawn tower still spans the
@@ -783,12 +785,6 @@ export default function TowerSheet({
                   </View>
                 </View>
 
-                {closedSegmentCount > 0 && (
-                  <Text style={[styles.earlierTowers, { color: theme.muted }]}>
-                    {closedSegmentCount} earlier {closedSegmentCount === 1 ? 'tower' : 'towers'} behind this one
-                  </Text>
-                )}
-
                 {repairCard}
                 {amountCard}
                 {topOutCard(false)}
@@ -821,12 +817,6 @@ export default function TowerSheet({
                   <Text style={[styles.runSubtext, { color: theme.muted }]}>
                     Today's floor will make it {currentRun + 1}.
                   </Text>
-
-                  {closedSegmentCount > 0 && (
-                    <Text style={[styles.earlierTowers, { color: theme.muted }]}>
-                      {closedSegmentCount} earlier {closedSegmentCount === 1 ? 'tower' : 'towers'} behind this one
-                    </Text>
-                  )}
 
                   {repairCard}
                   {amountCard}
@@ -1006,7 +996,6 @@ const styles = StyleSheet.create({
   windowPip: { width: 8, height: 4, borderRadius: 1 },
   glassSwatch: { width: 18, height: 14, borderRadius: 3, borderWidth: 1, opacity: 0.9, alignItems: 'center', justifyContent: 'center' },
   openSwatch: { width: 18, height: 14, borderRadius: 3, borderWidth: 1.2 },
-  earlierTowers: { fontFamily: fonts.regular, fontSize: 12, marginBottom: 16 },
   topOutCard: {
     flexDirection: 'row',
     alignItems: 'center',

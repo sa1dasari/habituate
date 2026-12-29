@@ -10,9 +10,13 @@ import { toDateKey } from './date';
  * on top of this (rather than a separate drawing routine) is what makes the
  * card actually match the in-app tower's look (window pips, best-run ledge,
  * gold cap/flag) instead of a hand-drawn approximation.
+ *
+ * `showFinishedTowers` (board 147) threads straight into toSceneHabit's own
+ * same-named parameter — when false, closedSegments comes back empty and no
+ * faded tower is ever composed behind this one.
  */
-export function buildShareSceneHabit(habit, categoryColors, mode, today = new Date()) {
-  const sceneHabit = toSceneHabit(habit, categoryColors, mode);
+export function buildShareSceneHabit(habit, categoryColors, mode, today = new Date(), showFinishedTowers = true) {
+  const sceneHabit = toSceneHabit(habit, categoryColors, mode, showFinishedTowers);
   const run = Math.max(sceneHabit.currentRun, 1);
 
   const checkInDays = [];
@@ -39,11 +43,19 @@ export function buildShareSceneHabit(habit, categoryColors, mode, today = new Da
  * Aggregate stats mirror the board's own copy: "N towers standing", the best
  * current run across them, and total floors across all of them.
  */
-export function buildShareSkylineHabits(habits, categoryColors, mode, today = new Date()) {
+export function buildShareSkylineHabits(habits, categoryColors, mode, today = new Date(), showFinishedTowers = true) {
   const list = habits || [];
-  const sceneHabits = list.map((h) => buildShareSceneHabit(h, categoryColors, mode, today));
+  const sceneHabits = list.map((h) => buildShareSceneHabit(h, categoryColors, mode, today, showFinishedTowers));
   const towersStanding = list.length;
   const bestRun = sceneHabits.reduce((max, h) => Math.max(max, h.currentRun), 0);
   const floorsBuilt = list.reduce((sum, h) => sum + (h.checkIns || []).length, 0);
   return { sceneHabits, towersStanding, bestRun, floorsBuilt };
+}
+
+/** Board 149: a tower-name label under each tower on the whole-skyline
+ * share card shortens past 7 characters, plus "…" ("Drink water" -> "Drink
+ * w…"). Never truncates a name that already fits. */
+export function truncateTowerName(name) {
+  const str = name || '';
+  return str.length > 7 ? `${str.slice(0, 7)}…` : str;
 }

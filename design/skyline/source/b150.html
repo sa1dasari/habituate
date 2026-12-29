@@ -1,0 +1,41 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:#0A0D11;color:#F2F4F6;width:1960px}
+:root{--bg:#0F1216;--sf:#161B21;--in:#1E252D;--bd:#2A323C;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E}
+.L{background:#DDE5EE;--bg:#EAF0F7;--sf:#FFFFFF;--in:#F3F6FA;--bd:#C5D0DC;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;color:#15202B}
+h1{font-size:20px;font-weight:800;padding:28px 28px 0}#R{padding:28px;display:flex;gap:28px;align-items:flex-start}.col{width:420px}
+.cap{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:10px}
+.card{width:420px;height:420px;border-radius:22px;overflow:hidden;position:relative;color:#F2F4F6;background:linear-gradient(#0B1030,#1B2260 70%,#2A2F73)}
+.note{font-size:12.5px;line-height:19px;color:var(--mu);margin-top:12px}.note b{color:var(--tx)}
+.lbl{position:absolute;font-size:10.5px;font-weight:700;line-height:12.5px;color:#C9CFE8;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.spec{background:var(--sf);border-radius:22px;padding:20px;width:420px}.spec h4{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:14px}
+.row{display:flex;gap:18px;align-items:flex-start;margin-bottom:16px}.slot{width:64px;border:1px dashed var(--mu);padding:2px;position:relative}
+.slot .t{font-size:12.5px;font-weight:700;line-height:15px;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--tx)}
+.row small{font-size:12px;color:var(--mu);line-height:17px;flex:1}
+</style><body><h1>150 · Share cards: the real Skyline-tab towers, real history, wrapped names</h1><div id=R></div>
+<script>document.write('<script src="real-'+(location.search.includes('light')?'light':'dark')+'.js"><\/script>')</script>
+<script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const STARS=Array.from({length:45},(_,i)=>`<circle cx="${(i*89)%420}" cy="${(i*53)%300}" r="${i%5?1:1.7}" fill="#fff" opacity=".7"/>`).join('');
+function paint(sc,vb){return `<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMax meet" width="PW" height="PH" style="position:absolute;left:LX;top:TY">`+sc.shapes.map(s=>`<path d="${s.d}" fill="${s.fill||'none'}" ${s.stroke?`stroke="${s.stroke}" stroke-width="${s.sw||1}"`:''} ${s.dash?`stroke-dasharray="${s.dash}"`:''} ${s.op!=null?`opacity="${s.op}"`:''}/>`).join('')+`</svg>`;}
+function crop(sc,padX,padTop){const mx=Math.min(...sc.hit.map(t=>t.x)),Mx=Math.max(...sc.hit.map(t=>t.x+t.w)),my=Math.min(...sc.hit.map(t=>t.y));return {mx,Mx,my,vb:[mx-padX,my-padTop,Mx-mx+padX*2,REAL.C.BASE_Y+3-(my-padTop)]};}
+// single tower card (board 80 layout: tower left, stats panel right)
+const o=crop(REAL.one,12,8);const h1=300;const sc1=h1/o.vb[3];const w1=o.vb[2]*sc1;
+const c1=`<div class=card><svg width=420 height=420 style="position:absolute;inset:0">${STARS}<rect x=0 y=360 width=420 height=60 fill="#0A0D1F"/></svg>`+paint(REAL.one,o.vb).replace('PW',w1).replace('PH',h1).replace('LX','34px').replace('TY','62px')+`
+<div style="position:absolute;right:16px;top:76px;width:172px;background:rgba(10,12,28,.82);border-radius:20px;padding:14px 16px"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3ADB8">TOWER</div><div style="font-size:20px;font-weight:800;line-height:23px;margin-top:2px">Read 10 minutes</div><div style="font-size:34px;font-weight:800;line-height:40px;margin-top:6px">9 <span style="font-size:14px;font-weight:700">day run</span></div><div style="font-size:12.5px;color:#A3ADB8;margin-top:2px">17 floors built</div></div>
+<div style="position:absolute;left:18px;bottom:14px;font-size:13px;font-weight:700">@sawan</div><div style="position:absolute;right:18px;bottom:14px;font-size:13px;font-weight:800;color:#F2C14E">Habituate</div></div>`;
+// skyline card (board 149 header band + names)
+const k=crop(REAL.sky,6,4);const AW=420,AH=348-96,sc2=Math.min(AW/k.vb[2],AH/k.vb[3]);const w2=k.vb[2]*sc2,h2=k.vb[3]*sc2,left2=(AW-w2)/2;
+let lb='';REAL.sky.hit.forEach((t,i)=>{const cx=left2+(t.x+REAL.C.TOWER_W/2+REAL.C.DX/2-k.vb[0])*sc2;lb+=`<div class=lbl style="left:${cx-34}px;top:352px;width:68px">${REAL.names[i]}</div>`;});
+const c2=`<div class=card><svg width=420 height=420 style="position:absolute;inset:0">${STARS}<rect x=0 y=348 width=420 height=72 fill="#0A0D1F"/></svg>`+paint(REAL.sky,k.vb).replace('PW',w2).replace('PH',h2).replace('LX',left2+'px').replace('TY',(348-h2)+'px')+`
+<div style="position:absolute;left:0;right:0;top:0;height:92px;background:rgba(10,12,28,.88);padding:14px 18px"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3ADB8">SKYLINE</div><div style="display:flex;align-items:baseline;gap:10px;margin-top:2px"><span style="font-size:23px;font-weight:800">5 towers standing</span><span style="font-size:14px;font-weight:700">9 day best run</span></div><div style="font-size:13px;color:#A3ADB8">60 floors built</div></div>${lb}
+<div style="position:absolute;left:18px;bottom:8px;font-size:12px;font-weight:700">@sawan</div><div style="position:absolute;right:18px;bottom:8px;font-size:12px;font-weight:800;color:#F2C14E">Habituate</div></div>`;
+const spec=`<div class=spec><h4>NAME LABEL SPEC</h4>
+<div class=row><div class=slot><div class=t>Read</div></div><small><b>1 line</b> when it fits.</small></div>
+<div class=row><div class=slot><div class=t>Drink water</div></div><small><b>Wraps to 2 lines</b> at word breaks, centered.</small></div>
+<div class=row><div class=slot><div class=t>Write 300 words daily</div></div><small><b>Hard cap of 2 lines.</b> Only if it still does not fit in 2 lines is the second line cut with "…". Never a 3rd line.</small></div>
+<small style="display:block;margin-top:6px"><b>Box:</b> as wide as the tower's slot (card width ÷ tower count, minus 4), up to 2 lines of about 12.5 line height. It sits 4 below the ground line. The ground strip grows by one line and the tower area gives up that much; the header band does not change. The limit stays at 8 towers (owner), so at 8 towers the slot is narrow and names wrap more.</small></div>`;
+document.getElementById('R').innerHTML=
+`<div class=col><div class=cap>A · THIS TOWER</div>${c1}<div class=note><b>The real tower, as drawn on the Skyline tab.</b> This picture is produced by the app's own scene builder (utils/skylineScene.js buildScene) with the app's own tower theme, so floors, windows, open-floor outlines, Shield Day glass and the crane are exactly what the tab draws. No redesign. Layout as board 80: tower left, stats panel right. Always the real history.</div></div>`+
+`<div class=col><div class=cap>B · WHOLE SKYLINE</div>${c2}<div class=note><b>Same towers as the tab.</b> The share card crops and scales the tab's own scene (same spacing, widths, floors and crane) below the board 149 header band, with the 2-line names under each tower. Nothing about the tower art is redrawn for sharing. At 5 towers the scene is narrower than the card, so it is centred on the sky.</div></div>`+
+`<div class=col><div class=cap>C · NAME LABELS</div>${spec}</div>`;
+</script>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, SectionList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -144,22 +144,36 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
     }));
   }, [finishedTowers]);
 
-  useEffect(() => {
-    if (!visible) return undefined;
+  const loadFinishedTowers = useCallback(() => {
     let cancelled = false;
-    setFinishedTowers(null);
     api
       .listFinishedTowers()
       .then((list) => {
         if (!cancelled) setFinishedTowers(list || []);
       })
       .catch(() => {
-        if (!cancelled) setFinishedTowers([]);
+        if (!cancelled) setFinishedTowers((prev) => prev ?? []);
       });
     return () => {
       cancelled = true;
     };
-  }, [visible]);
+  }, []);
+
+  // This sheet is always mounted (SkylineScreen renders it unconditionally,
+  // just hidden via the Modal's own `visible` prop below) — prefetch once on
+  // mount so the very first open doesn't have to wait on a round trip at
+  // all, owner-reported 2026-12-29 ("taking some time to load... make it
+  // instantaneous").
+  useEffect(() => loadFinishedTowers(), [loadFinishedTowers]);
+
+  // A silent refresh on every real open, to catch a tower that topped out
+  // while the sheet was closed — deliberately doesn't blank `finishedTowers`
+  // first (unlike the old version of this effect), so a reopen shows the
+  // previous list instantly while this fetch runs in the background.
+  useEffect(() => {
+    if (!visible) return undefined;
+    return loadFinishedTowers();
+  }, [visible, loadFinishedTowers]);
 
   // Full-field PUT, see utils/monument.js's restorePayload. Throws on
   // failure — restoreFromRow below is the only caller and handles both the

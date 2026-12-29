@@ -6,7 +6,6 @@ import com.habituate.api.checkins.CheckIn;
 import com.habituate.api.checkins.CheckInRepository;
 import com.habituate.api.coach.CoachMessageRepository;
 import com.habituate.api.feedback.FeedbackRepository;
-import com.habituate.api.goals.GoalRepository;
 import com.habituate.api.groups.ActivityDismissalRepository;
 import com.habituate.api.groups.Challenge;
 import com.habituate.api.groups.ChallengeCheckInRepository;
@@ -53,7 +52,6 @@ public class UserProfileService {
     private final ChallengeCheckInRepository challengeCheckInRepository;
     private final CheckInRepository checkInRepository;
     private final HabitRepository habitRepository;
-    private final GoalRepository goalRepository;
     private final CoachMessageRepository coachMessageRepository;
     private final PushTokenRepository pushTokenRepository;
     private final FeedbackRepository feedbackRepository;
@@ -73,7 +71,6 @@ public class UserProfileService {
                                ChallengeCheckInRepository challengeCheckInRepository,
                                CheckInRepository checkInRepository,
                                HabitRepository habitRepository,
-                               GoalRepository goalRepository,
                                CoachMessageRepository coachMessageRepository,
                                PushTokenRepository pushTokenRepository,
                                FeedbackRepository feedbackRepository,
@@ -92,7 +89,6 @@ public class UserProfileService {
         this.challengeCheckInRepository = challengeCheckInRepository;
         this.checkInRepository = checkInRepository;
         this.habitRepository = habitRepository;
-        this.goalRepository = goalRepository;
         this.coachMessageRepository = coachMessageRepository;
         this.pushTokenRepository = pushTokenRepository;
         this.feedbackRepository = feedbackRepository;
@@ -346,7 +342,6 @@ public class UserProfileService {
         habitRepository.deleteByUserId(userId);
         streakFreezeRepository.deleteByUserId(userId); // personal Shield Day freezes
         shieldAwardRepository.deleteByUserId(userId);
-        goalRepository.deleteByUserId(userId);
         coachMessageRepository.deleteByUserId(userId);
         pushTokenRepository.deleteByUserId(userId);
         feedbackRepository.deleteByUserId(userId);

@@ -128,7 +128,6 @@ Package by feature. Each feature owns its controller, service, repository, entit
 |---|---|
 | `habits` | habit CRUD, check-ins, `StreakCalculator`, shield awards, personal freeze scheduler, towers (top-out segments, see `SKYLINE.md` section 6) |
 | `checkins` | check-in entity, repository, request and response DTOs |
-| `goals` | freeform goals, period progress and rollover |
 | `groups` | friendships, shared habits, group streaks, challenges, activity feed, cheers |
 | `coach` | Ask Habituate: context builder, prompts, Anthropic client, proposals, reactions |
 | `notifications` | in-app notifications, Expo push, reminder and period-summary schedulers |

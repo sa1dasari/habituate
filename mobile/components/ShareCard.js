@@ -9,7 +9,8 @@ import { useWeatherSky } from '../hooks/useWeatherSky';
 import { useSkyOverride } from '../hooks/useSkyOverride';
 import { skyKind } from '../utils/sky';
 import { buildScene, finishedTowerIllustration, BASE_Y } from '../utils/skylineScene';
-import { buildShareSceneHabit, buildShareSkylineHabits, truncateTowerName } from '../utils/shareCard';
+import { buildShareSkylineHabits } from '../utils/shareCard';
+import { toSceneHabit } from '../utils/skylineAdapter';
 import { resolveHabitColor } from '../constants/towerColors';
 import { buildCategoryTowerColors, fonts, iconHues, skyGradients, skylineTowerTheme, skylineUI, spacing, radii } from '../theme';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
@@ -33,16 +34,11 @@ const SHARE_INSTALL_URL_LABEL = 'habituate.app';
 const SQUARE = { width: 320, height: 320 };
 const STORY = { width: 320, height: 569 }; // 320 * 16/9
 
-// Lifecycle shapes (crane mast, topped-out flag) are a mid-construction
-// signal that doesn't belong on a celebratory share snapshot — board 80/81
-// show a plain flat cap on the ACTIVE tower. A closed segment's own gold
-// cap+flag (utils/skylineScene.js's closedSegmentShapes, id pattern
-// `${habitId}-closedN-flag`/`-closedN-top`) must stay — board 147 draws it
-// deliberately faded behind the current tower — so this only strips a bare
-// `-flag`/`-crane` suffix, never one that also contains `-closed`.
-function stripLifecycleShapes(shapes) {
-  return shapes.filter((s) => s.id.includes('-closed') || (!s.id.endsWith('-crane') && !s.id.endsWith('-flag')));
-}
+// Board 150 (owner-approved 2026-12-29, supersedes board 80/81's choice to
+// strip the crane/flag for a "celebratory" plain cap): both share cards now
+// draw the real tower exactly as the Skyline tab does, lifecycle shapes
+// included — a tower mid-construction shows its crane on a share card the
+// same way it does in-app, because "no redesign" means no redesign.
 
 // Board 147 (owner decision 2026-12-29): CityBackdrop — the dim, distant
 // city-silhouette decoration boards 80/81 originally added for a single
@@ -82,14 +78,15 @@ function shapesBoundingBox(shapes, idPredicate) {
 }
 
 /**
- * The actual shareable artwork (boards 80/81/83/84) for either a single
+ * The actual shareable artwork (boards 80/81/83/84/150) for either a single
  * tower (`subject="tower"`, default — pass `habit`) or the whole skyline
  * (`subject="skyline"` — pass `habits`, the full active daily-habit list).
- * Reuses buildScene/SkylineTower on synthesized gap-free runs
- * (utils/shareCard.js) so this matches the in-app towers' real rendering
- * (window pips, best-run ledge) rather than a hand-drawn approximation, and
- * follows the Skyline tab's own sky/weather rule rather than a fixed
- * "always night" sky.
+ * Board 150: both run the real habit through the same toSceneHabit/
+ * buildScene/SkylineTower pipeline the Skyline tab itself uses — real floor
+ * history (open floors, Shield Days, lifecycle shapes included), not a
+ * synthesized clean run — so this is the tab's own tower, cropped and
+ * scaled, not a hand-drawn approximation. Follows the Skyline tab's own
+ * sky/weather rule rather than a fixed "always night" sky.
  */
 export default function ShareCard({
   habit,
@@ -189,15 +186,21 @@ export default function ShareCard({
         habits,
         categoryColors[mode],
         mode,
-        today,
         showFinishedTowers,
       );
       if (!sceneHabits.length) return { ...empty, run: 0, floors: 0 };
       const scene = buildScene(sceneHabits, { today, theme: towerTheme });
-      const shapes = stripLifecycleShapes(scene.shapes);
+      const shapes = scene.shapes;
       const targets = scene.hitTargets;
       const topPad = 20;
-      const groundPad = 16;
+      // Board 150: names wrap to up to 2 lines now instead of one truncated
+      // line, so the ground strip below each tower needs roughly double the
+      // clearance it did under board 149 — approximated here as scene-space
+      // padding (same units as topPad/sidePad above) rather than measured
+      // pixels, since the label's own height is only known after this same
+      // crop fixes the scale that converts between the two. Unverified
+      // against the board's exact pixel figures.
+      const groundPad = 32;
       const sidePad = format === 'story' ? 60 : 30;
       // Closed (faded finished) segments never get a hitTarget (a hold must
       // only ever land on the live segment) — board 147 needs the crop to
@@ -208,12 +211,15 @@ export default function ShareCard({
       const maxX = Math.max(...targets.map((t) => t.x + t.width), closedBox ? closedBox.maxX : -Infinity);
       const minY = Math.min(...targets.map((t) => t.y), closedBox ? closedBox.minY : Infinity);
       const maxY = Math.max(...targets.map((t) => t.y + t.height), closedBox ? closedBox.maxY : -Infinity);
-      // Board 149: one name label per active tower, in the same order as
+      // Board 150: one name label per active tower, in the same order as
       // `targets`/`habits` (buildScene pushes one hitTarget per habit,
-      // in input order) — never per closed segment, which has none.
+      // in input order) — never per closed segment, which has none. The
+      // full name is kept (no manual truncation) — the label Text's own
+      // numberOfLines={2} wraps at word breaks and only ellipsizes if a
+      // word still overflows the 2nd line, per the board's spec.
       const labelTargets = targets.map((t, i) => ({
         x: t.x + t.width / 2,
-        name: truncateTowerName(habits?.[i]?.name),
+        name: habits?.[i]?.name || '',
       }));
       return {
         shapes,
@@ -230,11 +236,11 @@ export default function ShareCard({
       };
     }
     if (!habit) return { ...empty, run: 0, floors: 0 };
-    const sceneHabit = buildShareSceneHabit(habit, categoryColors[mode], mode, today, showFinishedTowers);
+    const sceneHabit = toSceneHabit(habit, categoryColors[mode], mode, showFinishedTowers);
     const scene = buildScene([sceneHabit], { today, theme: towerTheme });
     const target = scene.hitTargets[0];
-    if (!target) return { ...empty, shapes: stripLifecycleShapes(scene.shapes), run: 0, floors: 0 };
-    const shapes = stripLifecycleShapes(scene.shapes);
+    if (!target) return { ...empty, shapes: scene.shapes, run: 0, floors: 0 };
+    const shapes = scene.shapes;
     const topPad = 20;
     const groundPad = 16;
     const sidePad = format === 'story' ? 90 : 140;
@@ -258,20 +264,26 @@ export default function ShareCard({
 
   const towersStanding = isSkyline ? (habits || []).length : 0;
 
-  // Board 149: show names for up to 8 towers (ShareSheet.js disables the
-  // toggle itself past that, with its own hint — this is a second,
+  // Board 149/150: show names for up to 8 towers (ShareSheet.js disables
+  // the toggle itself past that, with its own hint — this is a second,
   // cheaper backstop in case a caller ever passes the prop directly).
   const nameLabels = useMemo(() => {
     if (!isSkyline || !showTowerNames || !crop || !labelTargets || !towerAreaSize || towersStanding > 8) return null;
     const scale = Math.min(towerAreaSize.width / crop.width, towerAreaSize.height / crop.height);
     const offsetX = (towerAreaSize.width - crop.width * scale) / 2;
     const offsetY = (towerAreaSize.height - crop.height * scale) / 2;
+    // Board 150: "as wide as the tower's slot (card width ÷ tower count,
+    // minus 4)" — the card's full width, not the crop's, since the slot is
+    // a fraction of the whole share image rather than of however much of
+    // it the scaled-down scene happens to occupy.
+    const slotWidth = Math.max(0, dims.width / towersStanding - 4);
     return labelTargets.map((t) => ({
       name: t.name,
-      left: offsetX + (t.x - crop.x) * scale,
+      left: offsetX + (t.x - crop.x) * scale - slotWidth / 2,
       top: offsetY + (BASE_Y - crop.y) * scale,
+      width: slotWidth,
     }));
-  }, [isSkyline, showTowerNames, crop, labelTargets, towerAreaSize, towersStanding]);
+  }, [isSkyline, showTowerNames, crop, labelTargets, towerAreaSize, towersStanding, dims.width]);
 
   return (
     <View style={[styles.card, format === 'story' ? styles.cardStory : styles.cardSquare]}>
@@ -312,10 +324,14 @@ export default function ShareCard({
             ) : null}
             {nameLabels
               ? nameLabels.map((l) => (
+                  // Board 150: wraps to at most 2 lines at word breaks, and
+                  // only ellipsizes if a word still overflows line 2 — RN's
+                  // own numberOfLines + default tail ellipsizing does this
+                  // without any manual truncation of the name.
                   <Text
                     key={l.name + l.left}
-                    style={[styles.towerNameLabel, { left: l.left, top: l.top }]}
-                    numberOfLines={1}
+                    style={[styles.towerNameLabel, { left: l.left, top: l.top, width: l.width }]}
+                    numberOfLines={2}
                   >
                     {l.name}
                   </Text>
@@ -498,17 +514,16 @@ function makeStyles(ui, dims, panelHeight, isStory) {
       flex: 1,
       position: 'relative',
     },
-    // Board 149: ~9px at preview scale, fixed regardless of how much the
-    // towers themselves shrink to fit — a 50-wide box centered on each
-    // tower's own x (via the negative margin) rather than a true CSS
-    // percentage transform, which RN doesn't support everywhere.
+    // Board 150: ~9px at preview scale, fixed regardless of how much the
+    // towers themselves shrink to fit. Width is set per-label (card width
+    // ÷ tower count, minus 4 — the "slot") and `left` already accounts for
+    // centering that slot under the tower, so no negative margin here.
     towerNameLabel: {
       position: 'absolute',
-      width: 50,
-      marginLeft: -25,
       textAlign: 'center',
       fontFamily: fonts.semiBold,
       fontSize: 9,
+      lineHeight: 11,
       color: ui.text,
     },
     chipSquare: {

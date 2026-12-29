@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import StackHeader from '../components/StackHeader';
+import ToggleSwitch from '../components/ToggleSwitch';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useTapToBuild } from '../hooks/useTapToBuild';
 import { WINDOW_COUNT_OPTIONS, useWindowCount } from '../hooks/useWindowCount';
@@ -64,11 +65,11 @@ export default function AccessibilityScreen({ navigation }) {
                 Build a skyline floor with a quick tap instead of a one-second hold.
               </Text>
             </View>
-            <Switch
+            <ToggleSwitch
               value={tapToBuild}
               onValueChange={setTapToBuild}
               accessibilityLabel="Tap to build"
-              accessibilityRole="switch"
+              testID="accessibility-tap-to-build-switch"
             />
           </View>
         </View>

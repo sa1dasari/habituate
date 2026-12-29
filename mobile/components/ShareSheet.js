@@ -8,9 +8,11 @@ import * as Sharing from 'expo-sharing';
 import GlideSegmentedControl from './GlideSegmentedControl';
 import ShareCard from './ShareCard';
 import Toast from './Toast';
+import ToggleSwitch from './ToggleSwitch';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useAuth } from '../hooks/useAuth';
 import { useHabits } from '../hooks/useHabits';
+import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
 import { useToast } from '../hooks/useToast';
 import { hasDailyTarget } from '../utils/cadence';
 import api from '../api/client';
@@ -48,6 +50,7 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
   const { colors } = useAppTheme();
   const { user } = useAuth();
   const { habits } = useHabits();
+  const { showFinishedTowers: appWideShowFinishedTowers } = useShowFinishedTowers();
   const { toast, showToast, hideToast } = useToast();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -55,6 +58,14 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
   const [subject, setSubject] = useState(row ? 'finished' : habit ? 'tower' : 'skyline');
   const [format, setFormat] = useState('square');
   const [showUsername, setShowUsername] = useState(true);
+  // Board 147: this share only, never persisted — initialised from the
+  // app-wide setting each time the sheet opens (below), but changing it
+  // here doesn't write back to useShowFinishedTowers.
+  const [showFinishedTowers, setShowFinishedTowers] = useState(appWideShowFinishedTowers);
+  // Board 149: per-share only, defaulted on, not tied to any app-wide
+  // setting (there isn't one for this) — only offered for the whole-skyline
+  // subject, and only below the 8-tower cap past which labels never render.
+  const [showTowerNames, setShowTowerNames] = useState(true);
   const [username, setUsername] = useState(null);
   const shareCardRef = React.useRef(null);
 
@@ -65,6 +76,11 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
     // layout for it) — reset away from a Story/Clip pick left over from a
     // previous tower/skyline share.
     if (row) setFormat('square');
+    // Board 147: re-initialise from the app-wide setting on every open,
+    // rather than carrying over whatever the user last picked for a
+    // previous share.
+    setShowFinishedTowers(appWideShowFinishedTowers);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, habit, row]);
 
   useEffect(() => {
@@ -215,15 +231,47 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
               <Text style={styles.rowTitle}>Show @{username}</Text>
               <Text style={styles.rowSubtitle}>Adds your username to the card.</Text>
             </View>
-            <Pressable
-              onPress={() => setShowUsername((v) => !v)}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: showUsername }}
+            <ToggleSwitch
+              value={showUsername}
+              onValueChange={setShowUsername}
               accessibilityLabel={`Show @${username} on the card`}
-              style={[styles.toggle, showUsername ? styles.toggleOn : null]}
-            >
-              <View style={[styles.toggleThumb, showUsername ? styles.toggleThumbOn : null]} />
-            </Pressable>
+              testID="share-sheet-show-username"
+            />
+          </View>
+        ) : null}
+
+        {/* Board 147: not offered for a single finished-tower share — that
+            page's layout is locked and has nothing of its own to fade behind. */}
+        {subject !== 'finished' ? (
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Show finished towers</Text>
+              <Text style={styles.rowSubtitle}>The latest finished tower stands behind each current one.</Text>
+            </View>
+            <ToggleSwitch
+              value={showFinishedTowers}
+              onValueChange={setShowFinishedTowers}
+              accessibilityLabel="Show finished towers on the card"
+              testID="share-sheet-show-finished-towers"
+            />
+          </View>
+        ) : null}
+
+        {subject === 'skyline' ? (
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Show tower names</Text>
+              <Text style={styles.rowSubtitle}>
+                {towerHabits.length > 8 ? 'Names show for up to 8 towers.' : 'Labels each tower on the card.'}
+              </Text>
+            </View>
+            <ToggleSwitch
+              value={showTowerNames && towerHabits.length <= 8}
+              onValueChange={setShowTowerNames}
+              disabled={towerHabits.length > 8}
+              accessibilityLabel="Show tower names on the card"
+              testID="share-sheet-show-tower-names"
+            />
           </View>
         ) : null}
 
@@ -244,6 +292,8 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
               row={subject === 'finished' ? row : null}
               format={format === 'story' ? 'story' : 'square'}
               showUsername={showUsername}
+              showFinishedTowers={subject !== 'finished' && showFinishedTowers}
+              showTowerNames={subject === 'skyline' && showTowerNames}
               username={username}
             />
           </ViewShot>
@@ -317,17 +367,6 @@ function makeStyles(colors) {
       marginBottom: spacing.sm,
     },
     formatRow: { marginBottom: spacing.sm },
-    toggle: {
-      width: 48,
-      height: 28,
-      borderRadius: 14,
-      backgroundColor: colors.border,
-      justifyContent: 'center',
-      paddingHorizontal: 3,
-    },
-    toggleOn: { backgroundColor: colors.accent },
-    toggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.background },
-    toggleThumbOn: { alignSelf: 'flex-end' },
     previewWrap: { alignItems: 'center', marginVertical: spacing.md },
     // Board 104: pinned at the bottom of the page (outside the scroll
     // area), Share 54 high, Save to photos a 48 tap area.

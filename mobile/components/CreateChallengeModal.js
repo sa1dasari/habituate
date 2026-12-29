@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ConfirmModal from './ConfirmModal';
 import GradientIcon from './GradientIcon';
+import ToggleSwitch from './ToggleSwitch';
 import ScrubberInput from './ScrubberInput';
 import TimePicker from './TimePicker';
 import Toast from './Toast';
@@ -370,11 +371,11 @@ export default function CreateChallengeModal({ visible, onClose, onDeleted, chal
 
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>Open-ended (no end date)</Text>
-            <Switch
+            <ToggleSwitch
               value={openEnded}
               onValueChange={setOpenEnded}
-              trackColor={{ false: colors.border, true: colors.accentSoft }}
-              thumbColor={openEnded ? colors.accent : '#FFFFFF'}
+              accessibilityLabel="Open-ended (no end date)"
+              testID="create-challenge-open-ended-switch"
             />
           </View>
 

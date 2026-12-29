@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import StackHeader from '../components/StackHeader';
+import ToggleSwitch from '../components/ToggleSwitch';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
 import { useFloatingTabBar, useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
@@ -39,11 +40,10 @@ export default function SkylineSettingsScreen({ navigation }) {
                 bottom of the screen.
               </Text>
             </View>
-            <Switch
+            <ToggleSwitch
               value={floatingTabBar}
               onValueChange={setFloatingTabBar}
               accessibilityLabel="Floating tab bar"
-              accessibilityRole="switch"
               testID="skyline-settings-floating-tab-bar"
             />
           </View>
@@ -90,11 +90,10 @@ export default function SkylineSettingsScreen({ navigation }) {
                 current towers.
               </Text>
             </View>
-            <Switch
+            <ToggleSwitch
               value={showFinishedTowers}
               onValueChange={setShowFinishedTowers}
               accessibilityLabel="Show finished towers"
-              accessibilityRole="switch"
               testID="skyline-settings-show-finished-towers"
             />
           </View>

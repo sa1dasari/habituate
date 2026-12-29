@@ -202,7 +202,7 @@ public class FriendProfileService {
 
         List<HabitTower> closedSegments = segments.stream().filter(s -> s.getToppedOutAt() != null).toList();
         List<Integer> closedSegmentFloorCounts = closedSegments.stream()
-                .skip(Math.max(0, closedSegments.size() - 2))
+                .skip(Math.max(0, closedSegments.size() - 1))
                 .map(s -> daysBetweenInclusive(s.getStartedAt(), s.getToppedOutAt()))
                 .toList();
 

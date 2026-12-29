@@ -370,8 +370,9 @@ export function finishedTowerIllustration(floorCount, color, theme) {
 }
 
 /**
- * Up to 2 faded closed segments stacked behind the active tower (SKYLINE.md
- * section 6, Phase 3d). Purely additive: `habit.closedSegments` is
+ * Up to 1 faded closed segment behind the active tower (SKYLINE.md section
+ * 6, Phase 3d; cap revised 2026-12-24 from 2 — owner decision). Purely
+ * additive: `habit.closedSegments` is
  * absent/empty for every habit that's never topped out, so for them this
  * returns `[]` and the scene is byte-identical to before this function
  * existed. Never added to hitTargets by the caller: a hold must only ever
@@ -441,34 +442,11 @@ function lifecycleShapes(habit, x, topY, theme) {
   const shapes = [];
   const cx = x + TOWER_W / 2;
 
-  if (habit.state === 'monument') {
-    // Grey overlay across the whole tower face reads clearly even at a
-    // glance — applied as a semi-transparent rect rather than recoloring
-    // every floor, so the category color underneath still identifies it.
-    // The overlay alone is a color-only signal though, so it gets a
-    // cross-hatch texture on top (distinct from glass's single diagonal) —
-    // section 13 requires every state to read in grayscale, not just color.
-    const overlayTop = floorFaces(x, topY, TOWER_W).front.concat([[x, BASE_Y]]);
-    shapes.push({
-      id: `${habit.id}-monument-overlay`,
-      kind: 'path',
-      d: pointsToPath(overlayTop),
-      fill: theme.monumentOverlay,
-    });
-    let hatchPath = '';
-    for (let y = topY + 6; y < BASE_Y; y += 10) {
-      hatchPath += `M${x},${Math.min(y + 6, BASE_Y)}L${x + TOWER_W},${y}`;
-    }
-    shapes.push({
-      id: `${habit.id}-monument-hatch`,
-      kind: 'path',
-      d: hatchPath,
-      fill: 'none',
-      stroke: theme.craneColor,
-      strokeWidth: 1,
-    });
-    return shapes;
-  }
+  // There is no "monument" state anymore (SKYLINE.md section 1/6, revised
+  // 2026-12-24 — a retired habit never reaches buildScene at all) — this
+  // function used to special-case one here, drawing a grey cross-hatched
+  // overlay over the whole tower face. Removed along with its only producer,
+  // utils/monument.js's buildMonument.
 
   if (habit.state === 'topped_out') {
     shapes.push({

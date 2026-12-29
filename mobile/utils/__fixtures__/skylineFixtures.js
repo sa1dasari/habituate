@@ -68,7 +68,12 @@ const toppedOut = {
   state: 'topped_out',
 };
 
-// 4. Retired habit — grey monument, no new floors.
+// 4. Was a retired habit's grey monument fixture — that state no longer
+// exists (SKYLINE.md section 1/6, revised 2026-12-24: a retired habit never
+// reaches the Skyline at all). This file has no real importer currently
+// (checked — SKYLINE_FIXTURE_HABITS is unreferenced, likely a leftover from
+// a removed dev screen), so not acted on beyond fixing this one stale state
+// value; flagging the whole file as possibly dead rather than deleting it.
 const monument = {
   id: 'fx-meditate',
   name: 'Meditate',
@@ -81,7 +86,7 @@ const monument = {
   shieldDays: [],
   currentRun: 0,
   bestRun: { length: 16, startDate: daysAgo(40), endDate: daysAgo(25) },
-  state: 'monument',
+  state: 'active',
 };
 
 // 5. Old enough (90 days) to exercise tier collapsing — more than 59 due

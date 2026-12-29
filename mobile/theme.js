@@ -260,7 +260,6 @@ export const skylineTowerTheme = {
     windowLit: '#FFE9B0',
     windowDark: '#6B4A38',
     tierLine: '#3A4552',
-    monumentOverlay: 'rgba(163,173,184,0.55)',
     craneColor: '#A3ADB8',
     flagColor: '#F2C14E',
     ledgeColor: '#F2F4F6',
@@ -287,7 +286,6 @@ export const skylineTowerTheme = {
     // deep slate holds >=2.07 against all 14 categories.
     windowDark: '#1B2430',
     tierLine: '#C7D1DB',
-    monumentOverlay: 'rgba(91,107,122,0.4)',
     craneColor: '#5B6B7A',
     flagColor: '#B45309',
     ledgeColor: '#15202B',

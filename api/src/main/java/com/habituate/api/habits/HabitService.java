@@ -164,7 +164,7 @@ public class HabitService {
         List<CheckIn> checkIns = checkInRepository.findByUserIdAndHabitIdOrderByOccurredAtAsc(
                 habit.getUserId(), habit.getId());
         return closedSegments.stream()
-                .skip(Math.max(0, closedSegments.size() - 2))
+                .skip(Math.max(0, closedSegments.size() - 1))
                 .map(s -> HabitTowerResponse.from(s, countCheckInsInWindow(checkIns, s.getStartedAt(), s.getToppedOutAt())))
                 .toList();
     }
@@ -178,8 +178,9 @@ public class HabitService {
     /**
      * Board 58's combined list: every closed tower segment across the
      * caller's own non-archived habits, newest-finished-first. Unlike
-     * {@link HabitResponse#recentClosedSegments()} (capped at 2, for the
-     * skyline compositing budget) this is the complete history. Scoped to
+     * {@link HabitResponse#recentClosedSegments()} (capped at 1, for the
+     * skyline compositing budget, revised 2026-12-24 from 2 — owner decision)
+     * this is the complete history. Scoped to
      * userId only — there is no habitId input, so a caller can only ever
      * see their own rows; an archived habit's segments are excluded on
      * purpose (its finished towers stay reachable through the existing

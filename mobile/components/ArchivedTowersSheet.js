@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, SectionList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, SectionList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import GradientIcon from './GradientIcon';
@@ -10,7 +10,6 @@ import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
 import { useHabits } from '../hooks/useHabits';
 import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
-import MonumentSheet from './MonumentSheet';
 import { restorePayload } from '../utils/monument';
 import { categoryIcon } from '../constants/habitCategories';
 import { resolveHabitColor } from '../constants/towerColors';
@@ -22,30 +21,85 @@ function dateLabel(value) {
   return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+function daysSince(value) {
+  if (!value) return 0;
+  return Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 86400000));
+}
+
 /**
- * Phase 4 Part I, extended for board 58: the Skyline-reachable combined list
- * of every finished tower (a closed segment of a still-active habit) and
- * every retired tower (a grey monument). SKYLINE.md section 14 decision 9
- * confirmed the old app allows restoring an archived habit, so this screen
- * has to too, or Phase 4's "no capability lost" gate isn't met. Opened from
- * a header icon on SkylineScreen.js; mirrors HabitsScreen.js's
- * archived-section logic (`restore`/`confirmDelete`, HabitsScreen.js:
- * 507-513/490-505) rather than reinventing it, including the same
- * full-field-set PUT on restore so it doesn't silently wipe
+ * Board 146: a 50x30 track + circular thumb, green "On skyline" when the
+ * habit's latest finished tower stands on the live Skyline, grey "Hidden"
+ * when not — with a squash/bounce press animation (owner request,
+ * 2026-12-24) on top of the color/position change. Small and single-use
+ * enough to keep local to this file rather than a new shared component;
+ * extract if a second caller shows up.
+ */
+function SkylineSwitch({ value, onPress, theme, testID, accessibilityLabel }) {
+  const squash = useRef(new Animated.Value(1)).current;
+  const handlePress = () => {
+    Animated.sequence([
+      Animated.timing(squash, { toValue: 0.8, duration: 70, useNativeDriver: true }),
+      Animated.spring(squash, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }),
+    ]).start();
+    onPress();
+  };
+  return (
+    <Pressable
+      onPress={handlePress}
+      style={switchStyles.wrap}
+      hitSlop={6}
+      testID={testID}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={accessibilityLabel}
+    >
+      <Animated.View
+        style={[
+          switchStyles.track,
+          { backgroundColor: value ? '#10B981' : 'rgba(128,128,128,0.35)', transform: [{ scaleX: squash }] },
+        ]}
+      >
+        <View style={[switchStyles.thumb, value ? switchStyles.thumbOn : switchStyles.thumbOff]} />
+      </Animated.View>
+      <Text style={[switchStyles.label, { color: theme.muted }]}>{value ? 'On skyline' : 'Hidden'}</Text>
+    </Pressable>
+  );
+}
+
+const switchStyles = StyleSheet.create({
+  wrap: { alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44 },
+  track: { width: 50, height: 30, borderRadius: 15, padding: 3, justifyContent: 'center' },
+  thumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },
+  thumbOn: { alignSelf: 'flex-end' },
+  thumbOff: { alignSelf: 'flex-start' },
+  label: { fontSize: 11, marginTop: 2 },
+});
+
+/**
+ * Phase 4 Part I, extended for board 58/146: the Skyline-reachable combined
+ * list of every finished tower (a closed segment of a still-active habit)
+ * and every retired tower (archived — never stands on the live Skyline,
+ * owner decision 2026-12-24; board 51's monument sheet is gone). SKYLINE.md
+ * section 14 decision 9 confirmed the old app allows restoring an archived
+ * habit, so this screen has to too, or Phase 4's "no capability lost" gate
+ * isn't met. Opened from a header icon on SkylineScreen.js; mirrors
+ * HabitsScreen.js's archived-section logic (`restore`/`confirmDelete`,
+ * HabitsScreen.js: 507-513/490-505) rather than reinventing it, including
+ * the same full-field-set PUT on restore so it doesn't silently wipe
  * weeklyTarget/monthlyTarget/motivation/topOutThresholdDays — the exact bug
  * already fixed twice elsewhere this phase for exactly this "optional
  * fields are applied unconditionally on a PUT" backend behavior.
  *
  * Finished towers are read-only here (the habit is already active, there's
  * nothing to restore) and come from GET /habits/finished-towers, fetched
- * fresh each time the sheet opens — the same pattern MonumentSheet already
- * uses for a retired habit's check-ins.
+ * fresh each time the sheet opens. Only a habit's latest finished tower can
+ * ever stand on the live Skyline (board 146) — that's the one the group
+ * header's switch controls; older ones in the expanded list have no switch
+ * of their own, just "Topped out ... · N days" and a chevron into board 56.
  */
 export default function ArchivedTowersSheet({ visible, onClose, theme, towerTheme, effectiveMode, categoryColors, onAskAboutTower, onAskAboutDay }) {
   const hues = iconHues[effectiveMode];
   const { archivedHabits, updateHabit, deleteHabit } = useHabits();
-  const [monumentHabitId, setMonumentHabitId] = useState(null);
-  const monumentHabit = monumentHabitId ? archivedHabits.find((h) => h.id === monumentHabitId) || null : null;
   const [finishedTowers, setFinishedTowers] = useState(null);
   const [finishedRow, setFinishedRow] = useState(null);
   const { toast, showToast, hideToast } = useToast();
@@ -107,13 +161,14 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
     };
   }, [visible]);
 
-  // Shared by the row's Restore text and the monument sheet's Restore button
-  // (same full-field PUT, see utils/monument.js). Throws on failure; each
-  // caller toasts in its own surface, since a Modal hides the other's toast.
+  // Full-field PUT, see utils/monument.js's restorePayload. Throws on
+  // failure — restoreFromRow below is the only caller and handles both the
+  // success and error toast.
   const handleRestore = (habit) => updateHabit(habit.id, restorePayload(habit));
   const restoreFromRow = async (habit) => {
     try {
       await handleRestore(habit);
+      showToast(`${habit.name} is on your skyline again.`, 'success');
     } catch (err) {
       showToast(`Could not restore tower: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
@@ -185,24 +240,34 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
                       {section.habitName} · {section.segments.length} finished
                     </Text>
                   </Pressable>
-                  <Pressable
+                  <SkylineSwitch
+                    value={shown}
                     onPress={() => setHabitOverride(section.habitId, !shown)}
-                    style={[styles.groupToggle, { borderColor: theme.muted }]}
+                    theme={theme}
                     testID={`archived-finished-toggle-${section.habitId}`}
-                    accessibilityRole="button"
                     accessibilityLabel={`${shown ? 'Hide' : 'Show'} finished towers for ${section.habitName}`}
-                  >
-                    <Text style={[styles.groupToggleText, { color: theme.text }]}>{shown ? 'Hide' : 'Show'}</Text>
-                  </Pressable>
+                  />
                 </View>
               </View>
             );
           }}
           renderSectionFooter={({ section }) => {
-            if (section.key === 'retired' && archivedHabits.length === 0) {
+            if (section.type === 'finished' && finishedGroups[finishedGroups.length - 1]?.key === section.key) {
               return (
+                <Text style={[styles.caption, { color: theme.muted }]}>
+                  Tap a habit to see its finished towers. The switch controls whether the habit's latest finished
+                  tower stands faded behind its current one. Older ones stay here.
+                </Text>
+              );
+            }
+            if (section.key === 'retired') {
+              return archivedHabits.length === 0 ? (
                 <Text style={[styles.empty, { color: theme.muted }]}>
                   No retired towers yet. Retiring a tower from its sheet moves it here.
+                </Text>
+              ) : (
+                <Text style={[styles.caption, { color: theme.muted }]}>
+                  Retired towers don't stand on your skyline. Restore one to build on it again.
                 </Text>
               );
             }
@@ -228,7 +293,7 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
           renderItem={({ item, section }) =>
             section.type === 'finished' ? (
               <Pressable
-                onPress={() => setFinishedRow(item)}
+                onPress={() => setFinishedRow({ ...item, isLatest: section.segments[0]?.segmentId === item.segmentId })}
                 style={[styles.row, { borderBottomColor: theme.border || 'rgba(128,128,128,0.2)' }]}
                 testID={`finished-tower-open-${item.segmentId}`}
                 accessibilityRole="button"
@@ -258,13 +323,10 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
               </Pressable>
             ) : (
               <View style={[styles.row, { borderBottomColor: theme.border || 'rgba(128,128,128,0.2)' }]}>
-                <Pressable
-                  onPress={() => setMonumentHabitId(item.id)}
-                  style={styles.rowMain}
-                  testID={`archived-open-${item.id}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.name}, retired tower. Open details`}
-                >
+                {/* Not tappable — the monument sheet (board 51) is gone: a
+                    retired tower has no "open details" view of its own
+                    anymore, just this row (owner decision 2026-12-24). */}
+                <View style={styles.rowMain}>
                   <View style={[styles.iconTile, { backgroundColor: theme.surfaceHigh }]}>
                     <MaterialCommunityIcons
                       name={categoryIcon(item.category)}
@@ -272,10 +334,20 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
                       color={resolveHabitColor(item, effectiveMode, categoryColors) || theme.muted}
                     />
                   </View>
-                  <Text style={[styles.rowName, { color: theme.text }]} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                </Pressable>
+                  <View style={styles.finishedRowText}>
+                    <Text style={[styles.rowName, { color: theme.text }]} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    {/* `updatedAt` as a stand-in for "retired at": archiving is the
+                        last write a retired habit gets (no further edits are
+                        offered once archived), so it holds steady until restore.
+                        No dedicated archivedAt column exists yet — flagged rather
+                        than adding one for a single display line. */}
+                    <Text style={[styles.rowSubtitle, { color: theme.muted }]} numberOfLines={1}>
+                      {`Retired ${dateLabel(item.updatedAt)} · ${daysSince(item.updatedAt)} ${daysSince(item.updatedAt) === 1 ? 'day' : 'days'}`}
+                    </Text>
+                  </View>
+                </View>
                 <Pressable
                   onPress={() => restoreFromRow(item)}
                   style={styles.rowAction}
@@ -297,30 +369,9 @@ export default function ArchivedTowersSheet({ visible, onClose, theme, towerThem
               </View>
             )
           }
-          // Was "Retired towers stay on your skyline as grey monuments" —
-          // not actually true (see utils/skylineAdapter.js's own comment:
-          // every habit is always rendered state:'active'; nothing ever
-          // feeds a retired habit to skylineScene.js's monument-render
-          // path), owner-reported 2026-12-04.
-          ListFooterComponent={
-            archivedHabits.length > 0 ? (
-              <Text style={[styles.footnote, { color: theme.muted }]}>
-                Restore a retired tower to build on it again.
-              </Text>
-            ) : null
-          }
           testID="archived-towers-list"
         />
 
-        <MonumentSheet
-          visible={!!monumentHabit}
-          habit={monumentHabit}
-          onClose={() => setMonumentHabitId(null)}
-          onRestore={handleRestore}
-          theme={theme}
-          towerTheme={towerTheme}
-          categoryColors={categoryColors}
-        />
         <FinishedTowerSheet
           visible={!!finishedRow}
           row={finishedRow}
@@ -349,8 +400,6 @@ const styles = StyleSheet.create({
   groupHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 14, marginBottom: 2 },
   groupTitleBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   groupTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 15 },
-  groupToggle: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  groupToggleText: { fontFamily: fonts.semiBold, fontSize: 13 },
   sectionLoading: { marginVertical: 16 },
   empty: { fontFamily: fonts.regular, fontSize: 14, textAlign: 'center', paddingVertical: 16 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
@@ -361,5 +410,5 @@ const styles = StyleSheet.create({
   rowSubtitle: { fontFamily: fonts.regular, fontSize: 13, marginTop: 2 },
   rowAction: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   rowActionText: { fontFamily: fonts.bold, fontSize: 17 },
-  footnote: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, marginTop: 18 },
+  caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, marginTop: 10, marginBottom: 4 },
 });

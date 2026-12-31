@@ -38,7 +38,7 @@ export const FREE_TIER_LIMITS = { daily: 4, weekly: 1, monthly: 1 };
  * caps the existing banked-shields count at this same number for a
  * non-entitled user, owner decision 2026-11-24). Mirrors
  * EntitlementService.FREE_SHIELD_BANK_LIMIT. */
-export const FREE_SHIELD_BANK_LIMIT = 2;
+export const FREE_SHIELD_BANK_LIMIT = 1;
 
 /** Same classification TowerForm's own cadence picker already makes explicit
  * — pass the picker's 'DAILY'/'WEEKLY'/'MONTHLY' value directly for a form

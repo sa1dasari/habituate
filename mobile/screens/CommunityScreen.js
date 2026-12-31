@@ -16,7 +16,6 @@ import SharedHabitDetailModal from '../components/SharedHabitDetailModal';
 import ChallengeDetailModal from '../components/ChallengeDetailModal';
 import AddFriendModal from '../components/AddFriendModal';
 import NotificationCenterModal from '../components/NotificationCenterModal';
-import ProtectionInfoModal from '../components/ProtectionInfoModal';
 import FriendProfileModal from '../components/FriendProfileModal';
 import Toast from '../components/Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -63,7 +62,6 @@ export default function CommunityScreen({ navigation, route }) {
   const [selectedChallengeId, setSelectedChallengeId] = useState(null);
   const [friendsVisible, setFriendsVisible] = useState(false);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
-  const [freezeInfoVisible, setFreezeInfoVisible] = useState(false);
   const [profileUserId, setProfileUserId] = useState(null);
   const { unreadCount } = useNotifications();
   const { toast, showToast, hideToast } = useToast();
@@ -228,14 +226,7 @@ export default function CommunityScreen({ navigation, route }) {
         {activeTab !== 'shared' ? null : (
         <>
         <View style={styles.sectionHeader}>
-          <Pressable
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Streak freezes"
-            onPress={() => setFreezeInfoVisible(true)}
-          >
-            <GradientIcon name="snowflake" size={18} hue={hues.blue} />
-          </Pressable>
+          <View />
           <View style={styles.sectionActions}>
             <Pressable
               style={styles.createBtn}
@@ -426,11 +417,6 @@ export default function CommunityScreen({ navigation, route }) {
           });
         }}
         onOpenFriends={() => setFriendsVisible(true)}
-      />
-      <ProtectionInfoModal
-        visible={freezeInfoVisible}
-        initialTab="freeze"
-        onClose={() => setFreezeInfoVisible(false)}
       />
       <FriendProfileModal visible={!!profileUserId} userId={profileUserId} onClose={() => setProfileUserId(null)} />
       <Toast toast={toast} onHide={hideToast} />

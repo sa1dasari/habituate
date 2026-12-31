@@ -66,7 +66,7 @@ User-facing text uses the skyline vocabulary. Code, API paths, database tables a
 - Java 21, Spring Boot 3.3.3, Maven wrapper (`./mvnw`).
 - Spring Web, Data JPA (Hibernate), Validation, Security, Actuator, Mail, `firebase-admin` 9.4.1.
 - Coach: Anthropic Messages API called with `RestClient` (no SDK) in `AnthropicClient`, model `claude-sonnet-5`, server side only.
-- Schema comes from `spring.jpa.hibernate.ddl-auto=update`. There are no migrations yet. Flyway is part of the launch readiness phase in `SKYLINE.md`.
+- Schema comes from `spring.jpa.hibernate.ddl-auto=update`. Flyway is wired alongside it (2026-12-29, `baseline-on-migrate=true`) but not yet replacing it for schema creation — that needs a real baseline generated from the production schema first. See `SKYLINE.md` section 8's Flyway checklist item for the exact state.
 
 ### Data and services
 - Postgres 16 (docker `postgres:16-alpine`).
@@ -228,7 +228,7 @@ Ask before doing:
 
 Also:
 - Do not commit generated `ios/` or `android/` folders. EAS creates them at build time.
-- `PRIVACY_POLICY_URL` in `mobile/screens/PrivacyScreen.js` points at `https://habituate.app/privacy`. Nobody has confirmed that page is live, so treat it as a launch blocker to check before store submission. Do not change the URL without asking.
+- `PRIVACY_POLICY_URL`/`TERMS_URL` in `mobile/screens/PrivacyScreen.js` point at `docs/privacy.html`/`docs/terms.html`, hosted on GitHub Pages (`sa1dasari.github.io/habituate/...`) — `habituate.app` itself was never a registered domain and the old URL 404'd. Both pages are confirmed live (2026-12-31). Do not change either URL without asking.
 
 ## 7. Working agreement
 

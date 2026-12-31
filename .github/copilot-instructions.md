@@ -26,9 +26,9 @@
 
 This repository is split into three main runtime areas:
 
-- `mobile/`: React Native app built with Expo. The app is the client surface for habits, goals, insights, and group flows.
+- `mobile/`: React Native app built with Expo. The app is the client surface for habits (drawn as towers in a skyline, see `SKYLINE.md`), insights, and group flows. There is no Goals feature — it was removed from the app 2026-11-12.
 - `api/`: Spring Boot backend that owns the REST API and persistence for check-ins.
-- `infra/`: Terraform and local Docker Compose configuration for the data infrastructure (Terraform is a planned Phase 9 item, not yet provisioned).
+- `infra/`: empty placeholder for Terraform + AWS (deliberately deferred past v1 launch — `SKYLINE.md` section 14). Local Postgres comes from `docker-compose.yml` at the repo root, not from `infra/`. Production today runs on Railway.
 
 The repo intentionally follows this flow:
 
@@ -41,7 +41,7 @@ The important architectural rule is that a check-in write and anything that depe
 ## Key conventions
 
 ### Project scope and delivery order
-- Follow the active phase in `SKILLS.md` and do not pull in features from later phases without updating that file first.
+- Follow the active phase in `SKYLINE.md` (the current build plan) and do not pull in features from later phases without updating that file first. `SKILLS.md` is a historical record of phases 0-10 from before the Skyline UI rebuild — do not treat it as the plan.
 - The repo is intentionally structured around phased delivery; keep changes scoped to the current phase unless a direct dependency requires otherwise.
 
 ### Backend conventions
@@ -61,11 +61,12 @@ The important architectural rule is that a check-in write and anything that depe
 - Shared/group habits and the Ask Habituate AI coach (grounded in real check-in data, never a generic chatbot) are first-class product features; avoid turning this into a generic to-do tracker.
 
 ### Data model and domain language
-- The canonical domain vocabulary is defined in `CLAUDE.md`: users, habits, check_ins, goals, coach_messages, friendships, groups, and group streaks. There is no `correlations` or `insights` table — both were hard-deleted 2026-10-04.
+- The canonical domain vocabulary is defined in `CLAUDE.md`: users, habits, check_ins, coach_messages, friendships, groups, and group streaks. There is no `correlations` or `insights` table (both hard-deleted 2026-10-04) and no `goals` table (feature removed 2026-11-12, table dropped 2026-12-29).
+- User-facing copy uses the skyline vocabulary (tower, build a floor, run, Shield Day) — code, API paths, and table/column names keep their existing names (`habit`, `check-in`, `streak`, `shield`). Never rename those in code; see `CLAUDE.md` section 1's wording table.
 - When adding code or schema, match the project language around habitual tracking, shared streaks, and the AI coach's data-grounded (never causal) copy.
 
 ## Working style for this repo
 
 - Prefer the smallest direct validation path: a backend startup check or a single Maven test for Java changes, and the Expo app startup for mobile changes.
-- When you add or change project behavior, keep the matching documentation updated in the relevant repo docs (`README.md`, `SKILLS.md`, or the app-specific `CLAUDE.md` files) if the change affects project structure or scope.
-- Keep assistant instructions aligned with the real project state; the current build is intentionally early-stage and phase-based.
+- When you add or change project behavior, keep the matching documentation updated in the relevant repo docs (`README.md`, `SKYLINE.md`, or the app-specific `CLAUDE.md` files) if the change affects project structure or scope.
+- Keep assistant instructions aligned with the real project state. `.github/workflows/ci.yml` runs the backend test suite and the mobile bundle/jest/tsc checks on every push/PR to `main`/`develop`.

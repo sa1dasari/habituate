@@ -827,7 +827,13 @@ export default function SkylineScreen({ navigation }) {
                 theme={ui}
                 stageHeight={stageHeight}
               />
-              {showFirstHoldHint && <FirstHoldHint theme={ui} />}
+              {showFirstHoldHint && (
+                <FirstHoldHint
+                  cardColor={hexToRgba(skylineUI.dark.background, DARK_SKY_KINDS.has(currentSkyKind) ? 0.42 : 0.55)}
+                  titleColor={HEADER_TITLE_COLOR}
+                  textColor={HEADER_TEXT_COLOR}
+                />
+              )}
               <TowerSheet
                 // No key here on purpose, unlike LotSheet.js — this is now a
                 // permanent bottom sheet (design-review board 03), not a

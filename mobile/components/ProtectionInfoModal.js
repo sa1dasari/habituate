@@ -27,38 +27,20 @@ function shieldRules(bankLimit) {
   ];
 }
 
-const FREEZE_RULES = [
-  {
-    icon: 'calendar-remove-outline',
-    title: 'When a day doesn\'t qualify',
-    body: "Depending on your group's streak rule, a day fails to qualify if some (Any member) or all (All members) of you miss checking in.",
-  },
-  {
-    icon: 'snowflake',
-    title: 'Automatic protection',
-    body: "If a day doesn't qualify, your group's streak isn't reset right away: a freeze is applied automatically overnight if one's still available, and the day shows as frozen instead of broken.",
-  },
-];
-
-/** Combines the personal Shield Days explainer (Habits tab) and the group Streak
- * Freezes explainer (Community tab) into one modal with a tab switcher, each tab
- * trimmed to its two most important rules — the earlier two-modal, four-rule-each
- * version was more than a new user needed to learn two protection mechanics at once. */
-export default function ProtectionInfoModal({ visible, onClose, initialTab = 'shield' }) {
+/** Personal Shield Days explainer, trimmed to its two most important rules.
+ * The group Streak Freezes explainer (Community tab) was dropped for v1 —
+ * Community is gated off entirely (COMMUNITY_ENABLED false), so that tab had
+ * no reachable caller left; removed rather than kept as dead UI. */
+export default function ProtectionInfoModal({ visible, onClose }) {
   const { colors, typography, effectiveMode } = useAppTheme();
   const hues = iconHues[effectiveMode];
   const { isPro } = useEntitlement();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
-  const [tab, setTab] = useState(initialTab);
   const [available, setAvailable] = useState(null);
   const shieldRuleItems = useMemo(
     () => shieldRules(isPro ? 'unlimited' : FREE_SHIELD_BANK_LIMIT),
     [isPro],
   );
-
-  useEffect(() => {
-    if (visible) setTab(initialTab);
-  }, [visible, initialTab]);
 
   useEffect(() => {
     if (!visible) return;
@@ -76,8 +58,6 @@ export default function ProtectionInfoModal({ visible, onClose, initialTab = 'sh
     };
   }, [visible]);
 
-  const isShield = tab === 'shield';
-
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.safeArea}>
@@ -85,59 +65,26 @@ export default function ProtectionInfoModal({ visible, onClose, initialTab = 'sh
           <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn}>
             <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
           </Pressable>
-          <Text style={styles.headerTitle}>Streak Protection</Text>
+          <Text style={styles.headerTitle}>Shield Days</Text>
           <View style={{ width: 34 }} />
         </View>
 
-        <View style={styles.tabRow}>
-          <Pressable
-            style={[styles.tabPill, isShield && styles.tabPillActive]}
-            onPress={() => setTab('shield')}
-            accessibilityRole="button"
-            accessibilityLabel="Shield Days"
-          >
-            <Text style={[styles.tabText, isShield && styles.tabTextActive]}>Shield Days</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tabPill, !isShield && styles.tabPillActive]}
-            onPress={() => setTab('freeze')}
-            accessibilityRole="button"
-            accessibilityLabel="Streak Freezes"
-          >
-            <Text style={[styles.tabText, !isShield && styles.tabTextActive]}>Streak Freezes</Text>
-          </Pressable>
-        </View>
-
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-          {isShield ? (
-            <View style={[styles.countCard, { backgroundColor: colors.safeSoft }]}>
-              {available === null ? (
-                <ActivityIndicator color={colors.safe} />
-              ) : (
-                <>
-                  <GradientIcon name="shield-check" size={32} hue={hues.teal} />
-                  <Text style={[styles.countText, { color: colors.safe }]}>{available}</Text>
-                  <Text style={[styles.countLabel, { color: colors.safe }]}>
-                    Shield{available === 1 ? '' : 's'} banked
-                  </Text>
-                </>
-              )}
-            </View>
-          ) : (
-            <View style={[styles.countCard, { backgroundColor: colors.frozenSoft }]}>
-              <GradientIcon name="snowflake" size={32} hue={hues.blue} />
-              <Text
-                style={[
-                  styles.countLabel,
-                  { color: colors.frozen, textAlign: 'center', paddingHorizontal: spacing.lg },
-                ]}
-              >
-                Protects your Shared Habit's group streak
-              </Text>
-            </View>
-          )}
+          <View style={[styles.countCard, { backgroundColor: colors.safeSoft }]}>
+            {available === null ? (
+              <ActivityIndicator color={colors.safe} />
+            ) : (
+              <>
+                <GradientIcon name="shield-check" size={32} hue={hues.teal} />
+                <Text style={[styles.countText, { color: colors.safe }]}>{available}</Text>
+                <Text style={[styles.countLabel, { color: colors.safe }]}>
+                  Shield{available === 1 ? '' : 's'} banked
+                </Text>
+              </>
+            )}
+          </View>
 
-          {(isShield ? shieldRuleItems : FREEZE_RULES).map((rule) => (
+          {shieldRuleItems.map((rule) => (
             <View key={rule.title} style={styles.ruleRow}>
               <View style={styles.ruleIcon}>
                 <MaterialCommunityIcons name={rule.icon} size={20} color={colors.accent} />
@@ -169,26 +116,6 @@ function makeStyles(colors, typography) {
     },
     headerTitle: { ...typography.sectionTitle },
     closeBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-    tabRow: {
-      flexDirection: 'row',
-      gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
-      backgroundColor: colors.surface,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      paddingBottom: spacing.md,
-    },
-    tabPill: {
-      flex: 1,
-      paddingVertical: spacing.sm,
-      borderRadius: radii.pill,
-      alignItems: 'center',
-      backgroundColor: colors.background,
-    },
-    tabPillActive: { backgroundColor: colors.accentSoft },
-    tabText: { ...typography.label, color: colors.textSecondary },
-    tabTextActive: { color: colors.accent },
     scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
     countCard: {
       alignItems: 'center',

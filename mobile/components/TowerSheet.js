@@ -899,7 +899,7 @@ export default function TowerSheet({
       <Toast toast={toast} onHide={hideToast} />
       <ConfirmModal request={request} onRespond={respond} />
       <ShareSheet visible={shareSheetVisible} onClose={() => setShareSheetVisible(false)} habit={displayHabit} />
-      <ProtectionInfoModal visible={shieldInfoVisible} onClose={() => setShieldInfoVisible(false)} initialTab="shield" />
+      <ProtectionInfoModal visible={shieldInfoVisible} onClose={() => setShieldInfoVisible(false)} />
     </Animated.View>
     </>
   );

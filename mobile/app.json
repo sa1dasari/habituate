@@ -40,6 +40,13 @@
       "expo-sharing",
       "expo-secure-store",
       [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Allow Habituate to save your share images to your photos.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
         "expo-local-authentication",
         {
           "faceIDPermission": "Allow Habituate to use Face ID to sign you in."

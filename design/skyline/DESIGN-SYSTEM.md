@@ -1,4 +1,6 @@
-# Habituate design system (PROPOSAL v2, 2026-11-21, awaiting owner approval)
+# Habituate design system (v2, 2026-11-21, in use)
+
+> Status 2026-12-31: boards since 79 are drawn to this system and the app builds from them. A formal owner sign-off of v2 is not recorded in this repo; the owner should confirm.
 
 Reference board: `79-design-system.png`. Nunito only (400, 600, 700, 800). Never set fontWeight with a Nunito family; use `fonts.*`. Line height about 1.35 x size. Checked against Apple HIG and Android accessibility docs; Material 3 values are from memory and unverified.
 

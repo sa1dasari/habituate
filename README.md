@@ -1,70 +1,54 @@
 # Habituate
 
-A habit tracker that goes beyond checkmarks — it answers questions about your habits with an AI coach grounded in your real data, lets you build streaks with friends, and (soon) turns your data into a shareable yearly recap.
+A habit tracker that makes progress physical and visible: every habit is a tower in your skyline, and checking in builds a floor. An AI coach answers questions grounded in your real check-in data, and friends build towers together with a visible shared-streak rule.
 
 ## Why this exists
 
 Most habit trackers are glorified checklists: log a habit, get a streak number, feel guilty when it breaks. Habituate is built around three ideas that most trackers skip:
 
-1. **An AI coach, not a generic chatbot.** "Ask Habituate" answers questions grounded in your real check-in data (e.g. "you complete Morning Walk on 90% of the days you also complete Morning Coffee"), framed honestly as conditional frequency — never as a causal claim — and can propose a concrete habit adjustment that only takes effect once you confirm it. This replaced an earlier real-time correlation/pattern-detection engine, which shipped, then was removed once real usage showed the "pattern detected" cards weren't useful.
-2. **Shared accountability.** Habits can be tracked solo or as a group — Snapchat-style streaks, but for things that actually matter, with a visible rule for what keeps the streak alive.
-3. **Anti-guilt design.** No red X's for missed days. Trend framing over perfection framing. Streak freezes instead of all-or-nothing pressure.
+1. **A skyline, not a checklist.** Daily habits are towers with floors and a lit current run; weekly/monthly-target habits are lots (houses-on-pads or rings). A missed day is a soft "open" outline — never a hole, a crack, or a red X. Streak freezes ("Shield Days") get their own glass-floor visual, never just a color change.
+2. **An AI coach, not a generic chatbot.** "Ask Habituate" answers questions grounded in your real check-in data (e.g. "you complete Morning Walk on 90% of the days you also complete Morning Coffee"), framed honestly as conditional frequency — never as a causal claim — and can propose a concrete habit adjustment that only takes effect once you confirm it.
+3. **Shared accountability.** Shared Habits show member towers together with an explicit streak rule and a group-run status chip (Safe today / At risk today / Frozen — never red). Challenges are a separate mechanic: a landmark built together toward a time-boxed goal, not a running streak.
 
-## Features
+## Current state
 
-### Core tracking
-- Habit CRUD with daily / weekly / monthly cadence
-- Check-in logging (boolean or numeric)
-- Non-punitive streaks (current + longest, with freeze tokens)
-- Calendar grid view per habit
-- Push reminders
+The app is mid-rebuild from an older list-and-ring UI to the Skyline UI described above — the backend, data model, and product rules are unchanged; only the visual layer and some wording changed. `SKYLINE.md` is the active build plan and the source of truth for what's done; `SKILLS.md` is kept as a historical record of the phases before the rebuild and isn't the plan to follow. `design/skyline/*.png` is the UI spec.
 
-### Insights
-- Daily/weekly/monthly/yearly consistency view (completion ring, trend delta, prev/next period navigation)
-- Tapping the ring opens a per-habit detail: horizontal habit picker, bar graph of period-bucketed history, plain-language summary
-- "Ask Habituate" entry card with 3 suggested starter questions, opening the AI coach chat
-
-### Goals
-- Freeform weekly/monthly goals, independent of a single habit
-- Progress tracking toward monthly targets
-
-### Community (social)
-- **Shared Habits** — a habit tracked jointly by 2+ people, with its own group streak, a visible streak rule (all members / any member), and a distinct visual state for "streak at risk" vs. "safe" vs. "frozen" (grace token used)
-- **Challenges** — separate from Shared Habits; a time-boxed, multi-person goal with its own progress bar, not tied to daily streak mechanics
-- Friend activity feed
-
-### Habituate Wrapped (planned, not yet built)
-- Monthly and annual auto-generated recap
-- Shareable image cards
+**Planned, not yet built:** Habituate Wrapped — a monthly/annual auto-generated recap with shareable image cards, restyled to match the Skyline UI (`SKYLINE.md` section 14 #6).
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
-| Mobile | React Native (Expo) |
-| Backend API | Spring Boot (Java) |
-| Database | PostgreSQL |
+| Mobile | React Native (Expo SDK 57), New Architecture |
+| Backend API | Spring Boot (Java 21) |
+| Database | PostgreSQL, Flyway migrations alongside `ddl-auto=update` |
 | AI coach | Anthropic Messages API (server-side only) |
-| Auth | Firebase Auth |
+| Auth | Firebase Auth (email/password, Google, Facebook, Apple) |
 | Push notifications | Expo push service (not FCM directly) |
-| Infra | Docker Compose (local), Terraform + AWS (ECS Fargate, RDS) — planned, not yet provisioned |
+| Payments | RevenueCat (monthly/yearly/lifetime) |
+| Hosting | Railway (API + Postgres today); Terraform + AWS planned, not yet provisioned |
+| Crash reporting | Sentry (backend + mobile, DSN not yet provisioned) |
 
 ## Architecture
 
-- **Write path:** Mobile app → Spring Boot API → Postgres (source of truth), in the same request. Group streaks recompute synchronously right after a group-linked check-in is written.
+- **Write path:** Mobile app → Spring Boot API → Postgres (source of truth), in the same request. Group streaks recompute synchronously right after a group-linked check-in is written — no message broker, no async pipeline.
 - **Ask Habituate (AI coach) path:** request-driven — on each chat message, the backend reads current per-habit stats straight from Postgres and sends them to Anthropic's Messages API as grounding context. No stream processing, no nightly job.
 
-Full data model and diagrams live in `CLAUDE.md`.
+Full data model and diagrams live in `docs/background.md`. Conventions and the active plan live in `CLAUDE.md` and `SKYLINE.md`.
 
 ## Repo structure
 
 ```
-/mobile        React Native app
-/api           Spring Boot service
-/infra         Terraform + Docker Compose
-CLAUDE.md      Architecture, conventions, and build context for AI-assisted development
-SKILLS.md      Step-by-step build order and phase checklist
-README.md      This file
+/mobile              React Native app
+/api                 Spring Boot service
+/infra               Terraform (planned, not yet provisioned)
+/design/skyline       UI mockups — the current build spec
+/docs                 Long-form rationale, full data model, hosted privacy/terms pages
+CLAUDE.md             Architecture, conventions, and build context for AI-assisted development
+SKYLINE.md            Active build plan and phase checklist (read this first)
+SKILLS.md             Historical record of phases 0-10, predates the Skyline rebuild — not the plan
+README.md             This file
 ```
 
 ## Getting started
@@ -80,7 +64,9 @@ cd api && ./mvnw spring-boot:run
 cd mobile && npx expo start
 ```
 
-### Running on a physical phone (Expo Go)
+### Running on a physical phone
+
+Test on an EAS development client, not Expo Go — Expo Go can't load the home-screen widget targets or the native Google/Facebook sign-in modules this app uses.
 
 The mobile client derives the API host from Expo's manifest (`Constants.expoConfig.hostUri`,
 with the Metro bundle URL as a fallback), so on a real device it calls
@@ -109,10 +95,6 @@ EXPO_PUBLIC_API_URL=http://10.0.0.5:8080 npx expo start
 
 or add `expo.extra.apiUrl` in `mobile/app.json`. Both take precedence over auto-detection.
 
-## Build order
+## Branches
 
-See `SKILLS.md` for the phased build plan — start there, work top to bottom.
-
-## Status
-
-Early build. Core tracking in progress. Insights and Community screen designs finalized (v1) — see `CLAUDE.md` for UI conventions.
+`develop` is where feature work lands and merges; `main` is a staging tier `develop` merges into; `release/vX.Y.Z` is the branch that actually ships to the App Store and Play Store, advanced by merging a ready `main` into it.

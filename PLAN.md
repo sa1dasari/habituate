@@ -1,5 +1,7 @@
 # PLAN.md — Ranked task list for the remaining ~40%
 
+**Superseded 2026-12-31.** This is a 2026-11-02 pre-Skyline-rebuild planning snapshot — most of section A3 below (Terms of Service page, CI pipeline, Flyway, rate limiting, DB indexes, crash reporting) has since shipped, and several items reference a UI this app no longer has. `SKYLINE.md` is the current active build plan; its section 8 ("Launch readiness") and section 14 ("Open decisions") are the up-to-date equivalent of this file. Kept as history, not re-approved or re-maintained line by line — don't treat any single item below as still open without checking `SKYLINE.md` first.
+
 Derived from `STATE.md` (audit) and `GAPS.md` (retention research). Ordered: finish incomplete features → retention mechanics → UI polish, per instruction. Within "incomplete features," cheap/high-risk items are sequenced before large infra projects — a crash-risk missing dependency shouldn't wait behind Terraform.
 
 This is a plan, not yet approved. Phase 4 (build) does not start until you say go on this list — including the Phase 5 tooling substitution flagged below, which needs a decision before any review/test work is scoped.

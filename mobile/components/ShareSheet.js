@@ -5,7 +5,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ViewShot from 'react-native-view-shot';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import * as MediaLibrary from 'expo-media-library';
+// The non-legacy expo-media-library API only exposes the new class-based
+// permission/album model; saveToLibraryAsync (the one write-only call this
+// screen needs) still lives under the /legacy entry point.
+import * as MediaLibrary from 'expo-media-library/legacy';
 import GlideSegmentedControl from './GlideSegmentedControl';
 import ShareCard from './ShareCard';
 import Toast from './Toast';

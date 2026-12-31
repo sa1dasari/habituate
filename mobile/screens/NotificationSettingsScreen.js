@@ -58,130 +58,140 @@ export default function NotificationSettingsScreen({ navigation }) {
     };
   }, []);
 
+  const granted = status === 'granted';
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Notifications" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
-        <View style={styles.row}>
-          <View style={styles.rowIcon}>
-            <GradientIcon name="bell" size={18} hue={hues.amber} />
+        {/* Same card/statusRow/iconTile pattern as SkyWeatherSettingsScreen's
+            "Approximate location" status section — this screen predated that
+            convention and never got updated to match. */}
+        <View style={styles.card}>
+          <View style={styles.statusRow}>
+            <View style={[styles.iconTile, { backgroundColor: hexToRgba(hues.amber, 0.18) }]}>
+              {status === null ? (
+                <ActivityIndicator size="small" color={colors.accent} />
+              ) : (
+                <GradientIcon name="bell" size={22} hue={hues.amber} />
+              )}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>Push notifications</Text>
+              <Text style={styles.statusValue}>{status === null ? '' : STATUS_LABELS[status] || status}</Text>
+            </View>
           </View>
-          <View style={styles.rowInfo}>
-            <Text style={styles.rowLabel}>Push notifications</Text>
-            <Text style={styles.rowMeta}>
-              {status === null ? '' : STATUS_LABELS[status] || status}
-            </Text>
-          </View>
-          {status === null ? <ActivityIndicator size="small" color={colors.accent} /> : null}
+          <Text style={styles.cardNote}>
+            Habit reminders, weekly recaps and other Habituate notifications arrive through push, same as any
+            other app.
+          </Text>
+          {!granted && status !== null ? (
+            <Pressable
+              style={styles.allowBtn}
+              onPress={() => Linking.openSettings()}
+              accessibilityRole="button"
+              accessibilityLabel="Open notification settings"
+            >
+              <MaterialCommunityIcons name="cog-outline" size={16} color="#1A1300" />
+              <Text style={styles.allowText}>Open notification settings</Text>
+            </Pressable>
+          ) : null}
         </View>
-
-        <Pressable style={styles.secondaryButton} onPress={() => Linking.openSettings()}>
-          <MaterialCommunityIcons name="cog-outline" size={16} color={colors.textSecondary} />
-          <Text style={styles.secondaryButtonText}>Open notification settings</Text>
-        </Pressable>
 
         <Text style={styles.note}>
           Reminders are set per-habit: open any habit's settings to turn its reminder on or off.
         </Text>
 
-        <Text style={styles.sectionLabel}>Notification swipe actions</Text>
-        <Text style={styles.sectionHint}>
-          Choose which way you swipe a notification in the notification center to mark it read or delete it.
-        </Text>
-        {SWIPE_OPTIONS.map((option) => {
-          const selected = swipePrefsLoaded && deleteOnLeft === option.deleteOnLeft;
-          return (
-            <Pressable
-              key={option.key}
-              style={[styles.swipeOption, selected && styles.swipeOptionSelected]}
-              onPress={() => setDeleteOnLeft(option.deleteOnLeft)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-            >
-              <View style={styles.swipePreview}>
-                <View style={[styles.swipeChip, { backgroundColor: colors.accent }]}>
-                  <MaterialCommunityIcons name={option.leftIcon} size={14} color="#FFFFFF" />
+        <View style={[styles.card, styles.cardSpacing]}>
+          <Text style={styles.cardTitle}>Notification swipe actions</Text>
+          <Text style={styles.cardNote}>
+            Choose which way you swipe a notification in the notification center to mark it read or delete it.
+          </Text>
+          {SWIPE_OPTIONS.map((option) => {
+            const selected = swipePrefsLoaded && deleteOnLeft === option.deleteOnLeft;
+            return (
+              <Pressable
+                key={option.key}
+                style={[styles.swipeOption, selected && styles.swipeOptionSelected]}
+                onPress={() => setDeleteOnLeft(option.deleteOnLeft)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+              >
+                <View style={styles.swipePreview}>
+                  <View style={[styles.swipeChip, { backgroundColor: colors.accent }]}>
+                    <MaterialCommunityIcons name={option.leftIcon} size={14} color="#FFFFFF" />
+                  </View>
+                  <MaterialCommunityIcons name="arrow-left-right" size={14} color={colors.textMuted} />
+                  <View style={[styles.swipeChip, { backgroundColor: colors.atRisk }]}>
+                    <MaterialCommunityIcons name={option.rightIcon} size={14} color="#FFFFFF" />
+                  </View>
                 </View>
-                <MaterialCommunityIcons name="arrow-left-right" size={14} color={colors.textMuted} />
-                <View style={[styles.swipeChip, { backgroundColor: colors.atRisk }]}>
-                  <MaterialCommunityIcons name={option.rightIcon} size={14} color="#FFFFFF" />
+                <View style={styles.rowInfo}>
+                  <Text style={styles.rowLabel}>{option.title}</Text>
+                  <Text style={styles.rowMeta}>{option.subtitle}</Text>
                 </View>
-              </View>
-              <View style={styles.rowInfo}>
-                <Text style={styles.rowLabel}>{option.title}</Text>
-                <Text style={styles.rowMeta}>{option.subtitle}</Text>
-              </View>
-              <MaterialCommunityIcons
-                name={selected ? 'radiobox-marked' : 'radiobox-blank'}
-                size={20}
-                color={selected ? colors.accent : colors.textMuted}
-              />
-            </Pressable>
-          );
-        })}
+                <MaterialCommunityIcons
+                  name={selected ? 'radiobox-marked' : 'radiobox-blank'}
+                  size={20}
+                  color={selected ? colors.accent : colors.textMuted}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function hexToRgba(hex, alpha) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
 function makeStyles(colors, typography) {
   return StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: colors.background },
     container: { padding: spacing.lg, paddingBottom: spacing.xxl },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
+    card: {
       backgroundColor: colors.surface,
       borderRadius: radii.lg,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
-      marginBottom: spacing.lg,
+      padding: spacing.lg,
       ...shadow,
     },
-    rowIcon: {
-      width: 32,
-      height: 32,
+    cardSpacing: { marginTop: spacing.md },
+    statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
+    iconTile: {
+      width: 44,
+      height: 44,
       borderRadius: radii.md,
-      backgroundColor: colors.accentSoft,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    rowInfo: { flex: 1 },
-    rowLabel: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.textPrimary },
-    rowMeta: { ...typography.meta, marginTop: 1 },
-    secondaryButton: {
+    cardTitle: { ...typography.cardTitle },
+    statusValue: { ...typography.meta, marginTop: 2 },
+    cardNote: { ...typography.meta, marginBottom: spacing.lg },
+    allowBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: spacing.xs,
-      backgroundColor: colors.surface,
+      minHeight: 48,
       borderRadius: radii.pill,
-      paddingVertical: spacing.sm + 2,
-      ...shadow,
+      backgroundColor: colors.accent,
     },
-    secondaryButtonText: { fontFamily: fonts.bold, fontSize: 13, color: colors.textSecondary },
-    note: { ...typography.meta, marginTop: spacing.lg },
-    sectionLabel: {
-      fontFamily: fonts.bold,
-      fontSize: 13,
-      color: colors.textPrimary,
-      marginTop: spacing.xl,
-      marginBottom: 2,
-    },
-    sectionHint: { ...typography.meta, marginBottom: spacing.md },
+    allowText: { fontFamily: fonts.bold, fontSize: 15, color: '#1A1300' },
+    note: { ...typography.meta, marginTop: spacing.lg, marginBottom: spacing.md },
     swipeOption: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,
-      backgroundColor: colors.surface,
       borderRadius: radii.lg,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: spacing.md,
       paddingVertical: spacing.md,
-      marginBottom: spacing.sm,
+      marginTop: spacing.md,
       borderWidth: 1.5,
       borderColor: 'transparent',
-      ...shadow,
     },
     swipeOptionSelected: { borderColor: colors.accent },
     swipePreview: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -192,5 +202,8 @@ function makeStyles(colors, typography) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    rowInfo: { flex: 1 },
+    rowLabel: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.textPrimary },
+    rowMeta: { ...typography.meta, marginTop: 1 },
   });
 }

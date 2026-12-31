@@ -1,43 +1,20 @@
 /**
- * Builds payloads for the post-check-in celebration overlay. Two shapes:
- *   - "checkin": shown on every check-in — today's progress + this habit's streak.
- *   - "milestone": shown only on the specific check-in/update that crosses a
- *     habit's or goal's period target, never re-shown once already met.
+ * Builds payloads for the post-check-in celebration overlay. Four shapes:
+ *   - "checkin": shown on every ordinary check-in (board 145: "Floor built"/
+ *     "First floor built") — this habit's own progress + run tiles.
+ *   - "milestone": shown only on the exact check-in that crosses a habit's
+ *     period target (board 145: "Target met!") — never re-shown once already met.
+ *   - "streak-milestone"/"all-done": unrelated to board 145, unchanged, still
+ *     rendered by CheckInCelebration.js's older simple layout.
  *
  * All completion checks are prospective (current state + the delta this
  * action is about to add), computed synchronously before the write — this
  * avoids any race with the async refresh that follows a check-in.
  */
 
-const CHECKIN_HEADLINES = ['Nice one!', 'Logged.', 'That’s the way.', 'Good rep.', 'That counts.'];
-
-function pickHeadline() {
-  return CHECKIN_HEADLINES[Math.floor(Math.random() * CHECKIN_HEADLINES.length)];
-}
-
-function progressPhrase(done, total) {
-  if (!total || total <= 0) return null;
-  if (done >= total) return `${done} of ${total} today — that's everything.`;
-  if (done / total >= 0.5) return `${done} of ${total} today — you're over halfway there.`;
-  return `${done} of ${total} today.`;
-}
-
-/** Same tiering as progressPhrase, but for a habit's own weekly/monthly
- * window (e.g. "2 of 3 this week") instead of the daily due-today count. */
-function ownPeriodPhrase(done, total, noun) {
-  if (!total || total <= 0) return null;
-  const period = noun || 'this period';
-  if (done >= total) return `${done} of ${total} ${period} — that's everything.`;
-  if (done / total >= 0.5) return `${done} of ${total} ${period} — you're over halfway there.`;
-  return `${done} of ${total} ${period}.`;
-}
-
-function remainingTodayPhrase(done, total) {
-  if (!total || total <= 0) return null;
-  const left = total - done;
-  if (left <= 0) return "That's everything else for today too.";
-  return `${left} more habit${left === 1 ? '' : 's'} left today.`;
-}
+import { hasDailyTarget, periodNoun } from './cadence';
+import { daysLeftInMonth, daysLeftInWeek } from './date';
+import { buildLots } from './lots';
 
 function streakPhrase(streak) {
   if (!streak || streak <= 0) return null;
@@ -58,32 +35,112 @@ function prospectiveStreak(habit) {
 
 /**
  * Routine check-in — shown every time, independent of any target. A genuine
- * daily habit (habit.dueToday) reports against today's due-habit count; a
- * weekly/monthly-only habit was never part of that count in the first place,
- * so it reports its own period progress instead — checking in a weekly habit
- * after finishing every daily one shouldn't claim credit for the dailies.
+ * daily habit's own numeric target (board 145: "Floor built"/"First floor
+ * built", no bar when the target is 1) or a weekly/monthly habit's own
+ * period target (board 145: progress bar + period-run tiles). `delta` is
+ * the amount this check-in is about to add, same prospective-before-the-
+ * write pattern as prospectiveStreak above.
  */
-export function buildCheckInCelebration(habit, delta = 1, { todayDone = 0, todayTotal = 0 } = {}) {
+function buildProgressState(habit, delta, now) {
+  const isPeriodHabit = !hasDailyTarget(habit);
+  const word = periodNoun(habit); // 'today' | 'this week' | 'this month'
+  const target = habit.periodTarget || 1;
+  const doneBefore = habit.periodDone || 0;
+  const doneAfter = Math.min(target, doneBefore + delta);
+  const percent = target > 0 ? Math.round((doneAfter / target) * 100) : 100;
+  const isFirstEver = (habit.checkIns || []).length === 0;
+  const targetMet = doneAfter >= target;
+  const showBar = target > 1 && !isFirstEver;
+
+  const doneLabel = isPeriodHabit ? `${doneAfter} of ${target} check-ins` : `${doneAfter} of ${target} today`;
+  const leftCaption = isPeriodHabit ? `Target for ${word}` : "Today's target";
+  const isMonth = word === 'this month';
+  const rightCaption = isPeriodHabit
+    ? `${isMonth ? daysLeftInMonth(now) : daysLeftInWeek(now)} days left in the ${isMonth ? 'month' : 'week'}`
+    : 'Resets at midnight';
+
+  // Current/best run: days for a daily habit, periods for a weekly/monthly
+  // one. buildLots computes the period run bands from the pre-check-in
+  // checkIns array; the +1 below only applies when this exact check-in is
+  // what just completed the current, not-yet-finished period — same
+  // prospective adjustment prospectiveStreak makes for a daily streak.
+  const pluralize = (word, n) => `${word}${n === 1 ? '' : 's'}`;
+  let currentRun;
+  let bestRunBefore;
+  let periodWord;
+  if (isPeriodHabit) {
+    const { rows } = buildLots([{ ...habit, checkIns: habit.checkIns || [] }], { today: now });
+    const row = rows[0];
+    const preRun = row ? row.currentRun : 0;
+    bestRunBefore = row ? row.bestRun : 0;
+    currentRun = targetMet && !habit.periodComplete ? preRun + 1 : preRun;
+    periodWord = row ? row.periodWord : isMonth ? 'month' : 'week';
+  } else {
+    currentRun = prospectiveStreak(habit);
+    bestRunBefore = habit.bestStreak || 0;
+    periodWord = 'day';
+  }
+  const tiles = [{ value: currentRun, unit: pluralize(periodWord, currentRun), label: 'Current run' }];
+  if (bestRunBefore > 0) {
+    const bestRun = Math.max(bestRunBefore, currentRun);
+    tiles.push({ value: bestRun, unit: pluralize(periodWord, bestRun), label: 'Best run' });
+  }
+
+  return { isPeriodHabit, word, target, doneAfter, percent, targetMet, isFirstEver, showBar, doneLabel, leftCaption, rightCaption, tiles };
+}
+
+/** Headline/body copy + icon choice for board 145's 5 states, shared by
+ * buildCheckInCelebration and buildHabitMilestone (the only difference
+ * between the two is whether this exact check-in just crossed the target). */
+function headlineAndMessage(habit, state) {
+  const { isPeriodHabit, word, target, doneAfter, targetMet, isFirstEver } = state;
+  if (isFirstEver) {
+    return { headline: 'First floor built', message: 'Your tower is under way.', iconGlyph: 'check', iconGradient: 'safe' };
+  }
+  if (targetMet) {
+    return {
+      headline: `Target met! ${habit.name}`,
+      message: isPeriodHabit ? `${word.charAt(0).toUpperCase()}${word.slice(1)}'s goal is reached.` : "You built today's floor.",
+      iconGlyph: 'trophy',
+      iconGradient: isPeriodHabit ? 'warm' : 'safe',
+    };
+  }
+  const remaining = target - doneAfter;
+  return {
+    headline: 'Floor built',
+    message: isPeriodHabit
+      ? `${remaining} more to reach ${word}'s target.`
+      : remaining === 1
+        ? 'One more to finish today.'
+        : `${remaining} more to finish today.`,
+    iconGlyph: 'check',
+    iconGradient: 'safe',
+  };
+}
+
+/** Routine check-in — shown every time a habit's own target isn't newly
+ * completed by this check-in (buildHabitMilestone below handles that case).
+ * Board 145's "Floor built"/"First floor built" states. */
+export function buildCheckInCelebration(habit, delta = 1) {
+  const state = buildProgressState(habit, delta, new Date());
+  const { headline, message, iconGlyph, iconGradient } = headlineAndMessage(habit, state);
   const streakLine = streakPhrase(prospectiveStreak(habit));
-  const progressLine = habit.dueToday
-    ? progressPhrase(todayDone, todayTotal)
-    : ownPeriodPhrase(
-        Math.min(habit.periodTarget || 0, (habit.periodDone || 0) + delta),
-        habit.periodTarget,
-        habit.periodNoun
-      );
 
   return {
     key: `checkin-${habit.id}-${Date.now()}`,
     variant: 'checkin',
-    headline: pickHeadline(),
-    subhead: habit.name,
-    progressLine,
-    streakLine,
+    rich: true,
+    headline,
+    message,
+    iconGlyph,
+    iconGradient,
+    tiles: state.tiles,
+    showBar: state.showBar,
+    bar: state.showBar
+      ? { doneLabel: state.doneLabel, percent: state.percent, leftCaption: state.leftCaption, rightCaption: state.rightCaption }
+      : null,
     streak: prospectiveStreak(habit),
-    shareText: [`${habit.name} — logged!`, progressLine, streakLine ? `🔥 ${streakLine}` : null]
-      .filter(Boolean)
-      .join('\n'),
+    shareText: [headline, message, streakLine ? `🔥 ${streakLine}` : null].filter(Boolean).join('\n'),
   };
 }
 
@@ -146,25 +203,32 @@ export function buildStreakMilestone(habit, { shieldsAvailable } = {}) {
   };
 }
 
-/** Null unless this exact check-in is what completes the habit's target(s). */
-export function buildHabitMilestone(habit, delta = 1, { todayDone, todayTotal } = {}) {
+/** Null unless this exact check-in is what completes the habit's target(s).
+ * Board 145's "Target met!" states (A, B) — same progress model as
+ * buildCheckInCelebration, just gated on this being the completing check-in. */
+export function buildHabitMilestone(habit, delta = 1) {
   if (habit.periodComplete) return null; // already met before this check-in
   if (!prospectiveHabitComplete(habit, delta)) return null;
 
+  const state = buildProgressState(habit, delta, new Date());
+  const { headline, message, iconGlyph, iconGradient } = headlineAndMessage(habit, state);
   const streakLine = streakPhrase(prospectiveStreak(habit));
-  const targetLine = `${habit.name}: target met for ${habit.periodNoun || 'this period'}.`;
-  const remainingLine = remainingTodayPhrase(todayDone, todayTotal);
-  const progressLine = [targetLine, remainingLine].filter(Boolean).join(' ');
 
   return {
     key: `milestone-habit-${habit.id}-${Date.now()}`,
     variant: 'milestone',
-    headline: 'Target met! 🎉',
-    subhead: habit.name,
-    progressLine,
-    streakLine,
+    rich: true,
+    headline,
+    message,
+    iconGlyph,
+    iconGradient,
+    tiles: state.tiles,
+    showBar: state.showBar,
+    bar: state.showBar
+      ? { doneLabel: state.doneLabel, percent: state.percent, leftCaption: state.leftCaption, rightCaption: state.rightCaption }
+      : null,
     streak: prospectiveStreak(habit),
-    shareText: [targetLine, streakLine ? `🔥 ${streakLine}` : null].filter(Boolean).join('\n'),
+    shareText: [headline, message, streakLine ? `🔥 ${streakLine}` : null].filter(Boolean).join('\n'),
   };
 }
 

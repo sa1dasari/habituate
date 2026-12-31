@@ -53,7 +53,31 @@ public class TowerAutoTopOutScheduler {
         } catch (Exception e) {
             log.warn("Tower cap clamp failed: {}", e.getMessage());
         }
+        backfillStreaks();
         sweep();
+    }
+
+    /**
+     * One-time (per restart, idempotent) backfill for the persisted
+     * habits.current_streak/longest_streak columns — without this, any
+     * habit that existed before those columns were added would show a
+     * 0-day streak until its next check-in/freeze/repair happened to
+     * recompute it (see HabitService.recomputeAndPersistStreak), which for
+     * a long-unused habit could be a long time. Cheap after the first real
+     * run, since every write path keeps it current from then on; isolates
+     * one habit's failure same as sweep() does.
+     */
+    private void backfillStreaks() {
+        int updated = 0;
+        for (Habit habit : habitRepository.findAll()) {
+            try {
+                habitService.recomputeAndPersistStreak(habit, resolveZone(habit.getUserId()));
+                updated += 1;
+            } catch (Exception e) {
+                log.warn("Streak backfill failed for habit {}: {}", habit.getId(), e.getMessage());
+            }
+        }
+        log.info("Streak backfill: recomputed {} habit(s)", updated);
     }
 
     @Scheduled(cron = "0 5 * * * *")

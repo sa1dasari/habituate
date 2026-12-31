@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import Constants from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -19,8 +21,10 @@ import Toast from '../components/Toast';
 import api from '../api/client';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useToast } from '../hooks/useToast';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { uploadFeedbackAttachment } from '../utils/uploadAttachment';
-import { fonts, radii, shadow, spacing } from '../theme';
+import { COMMUNITY_ENABLED } from '../constants/featureFlags';
+import { fonts, iconHues, radii, shadow, spacing } from '../theme';
 
 const TYPES = [
   { value: 'BUG', label: 'Bug' },
@@ -28,8 +32,12 @@ const TYPES = [
 ];
 
 // Free text sent to the backend, not a fixed enum — these just cover the
-// app's actual screens so reporters don't have to type it out.
-const PAGES = ['Today', 'Insights', 'Community', 'Profile', 'Account Settings', 'Login / Sign up', 'Other'];
+// app's actual screens so reporters don't have to type it out. "Today" was
+// the pre-rebuild tab name (CLAUDE.md section 1: the Today tab is now
+// Skyline) — stale until now. Community is dropped entirely while
+// COMMUNITY_ENABLED is off, since it isn't a real option for a v1 reporter
+// who can't see that tab at all.
+const PAGES = ['Skyline', 'Insights', ...(COMMUNITY_ENABLED ? ['Community'] : []), 'Profile', 'Account Settings', 'Login / Sign up', 'Other'];
 
 const MAX_ATTACHMENTS = 5;
 
@@ -40,7 +48,9 @@ function nextAttachmentKey() {
 }
 
 export default function ReportBugScreen({ navigation }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
+  const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [type, setType] = useState('BUG');
   const [page, setPage] = useState(null);
@@ -147,7 +157,7 @@ export default function ReportBugScreen({ navigation }) {
       // would unmount it before anyone could read it.
       setTimeout(() => navigation.goBack(), 900);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't send it — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't send it: something went wrong.", 'error');
     } finally {
       setSubmitting(false);
     }
@@ -156,7 +166,8 @@ export default function ReportBugScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Report a Bug / Suggestion" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]} keyboardShouldPersistTaps="handled">
         <View style={styles.typeRow}>
           {TYPES.map((option) => {
             const active = type === option.value;
@@ -232,7 +243,7 @@ export default function ReportBugScreen({ navigation }) {
             {a.status === 'uploading' ? (
               <ActivityIndicator size="small" color={colors.accent} />
             ) : a.status === 'error' ? (
-              <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.atRisk} />
+              <GradientIcon name="alert-circle" size={18} hue={hues.amber} />
             ) : (
               <MaterialCommunityIcons name="check-circle-outline" size={18} color={colors.safe} />
             )}
@@ -243,11 +254,11 @@ export default function ReportBugScreen({ navigation }) {
         ))}
         <View style={styles.attachmentButtonsRow}>
           <Pressable style={styles.secondaryButton} onPress={handleAddPhoto} disabled={!canAddMore}>
-            <MaterialCommunityIcons name="image-plus" size={16} color={colors.textSecondary} />
+            <GradientIcon name="image-plus" size={16} hue={hues.coral} />
             <Text style={styles.secondaryButtonText}>Add Photo</Text>
           </Pressable>
           <Pressable style={styles.secondaryButton} onPress={handleAddDocument} disabled={!canAddMore}>
-            <MaterialCommunityIcons name="file-plus-outline" size={16} color={colors.textSecondary} />
+            <GradientIcon name="file-plus" size={16} hue={hues.coral} />
             <Text style={styles.secondaryButtonText}>Add Document</Text>
           </Pressable>
         </View>
@@ -260,6 +271,7 @@ export default function ReportBugScreen({ navigation }) {
           {submitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Send</Text>}
         </Pressable>
       </ScrollView>
+      </KeyboardAvoidingView>
       <Toast toast={toast} onHide={hideToast} />
     </SafeAreaView>
   );
@@ -268,6 +280,7 @@ export default function ReportBugScreen({ navigation }) {
 function makeStyles(colors, typography) {
   return StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: colors.background },
+    flex: { flex: 1 },
     container: { padding: spacing.lg, paddingBottom: spacing.xxl },
     typeRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
     typePill: {

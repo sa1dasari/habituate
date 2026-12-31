@@ -4,16 +4,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import ViewShot from 'react-native-view-shot';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import AvatarImage from './AvatarImage';
 import FlameIcon from './FlameIcon';
+import GradientIcon from './GradientIcon';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useAuth } from '../hooks/useAuth';
+import { useEntitlement } from '../hooks/useEntitlement';
 import { useToast } from '../hooks/useToast';
 import { useGroups } from '../hooks/useGroups';
+import { COMMUNITY_ENABLED } from '../constants/featureFlags';
 import api from '../api/client';
+import { tierDisplayName } from '../utils/entitlements';
 import { navigateToTab } from '../utils/navigationRef';
-import { gradients, radii, shadow, shadowLg, spacing } from '../theme';
+import { gradients, iconHues, radii, shadow, shadowLg, spacing } from '../theme';
 
 function buildShareMessage(stats, firstName) {
   const bits = [`🔥 ${stats.bestCurrentStreak}-day streak`];
@@ -21,7 +27,7 @@ function buildShareMessage(stats, firstName) {
     bits.push(`🏆 ${stats.bestLongestStreak}-day best ever`);
   }
   bits.push(`📊 ${stats.consistencyPercent30d}% consistent this month`);
-  return `${firstName ? `${firstName} is` : "I'm"} building better habits with Habituate — ${bits.join(' · ')}.`;
+  return `${firstName ? `${firstName} is` : "I'm"} building better habits with Habituate: ${bits.join(' · ')}.`;
 }
 
 /**
@@ -34,10 +40,12 @@ function buildShareMessage(stats, firstName) {
  * "shared with you" section, which don't apply when the viewer and the
  * subject are the same person.
  */
-export default function MyStatsModal({ visible, onClose }) {
-  const { colors, typography } = useAppTheme();
+export default function MyStatsModal({ visible, onClose, onOpenPaywall }) {
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = React.useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { user } = useAuth();
+  const { isPro, plan } = useEntitlement();
 
   const { toast, showToast, hideToast } = useToast();
   const [stats, setStats] = useState(null);
@@ -47,29 +55,55 @@ export default function MyStatsModal({ visible, onClose }) {
   const { groups } = useGroups();
   const shareCardRef = useRef(null);
 
-  const bestGroupStreak = groups.length > 0 ? Math.max(0, ...groups.map((g) => g.streak || 0)) : null;
+  // Shared Habits aren't part of v1 (COMMUNITY_ENABLED false) — the group
+  // providers still fetch in the background regardless (SKYLINE.md Phase
+  // 8a), so this stays null outright rather than showing a stat for a
+  // feature that's unreachable everywhere else in the app right now.
+  const bestGroupStreak = COMMUNITY_ENABLED && groups.length > 0 ? Math.max(0, ...groups.map((g) => g.streak || 0)) : null;
 
   const goTo = (tab) => {
     onClose();
     navigateToTab(tab);
   };
 
+  // Board 136 (owner-approved 2026-12-19): the free-plan state of
+  // YourPlanScreen isn't designed yet, so a free account's tile routes to
+  // the existing paywall entry point instead of a screen that doesn't exist
+  // for it yet.
+  const handlePlanTilePress = () => {
+    onClose();
+    if (isPro) {
+      navigateToTab('YourPlan');
+    } else {
+      onOpenPaywall?.();
+    }
+  };
+
   const handleShare = async () => {
     if (!stats) return;
     const firstName = (user?.displayName || '').split(' ')[0];
     try {
-      // Capture as base64 rather than a bare file:// path: RN's Share module
-      // resolves `url` through each platform's native share sheet, and a
-      // file:// path is not resolvable there on Android without a
-      // FileProvider; a data: URI works on both iOS and Android.
-      // capture() reads its format/result from the <ViewShot options={...}>
-      // prop below (png/base64), not from an argument passed here.
+      // A data: URI through RN's own Share module (the old approach here)
+      // isn't a real file — Android's share sheet needs an actual
+      // content-resolvable file with a real extension/MIME type, same bug
+      // class already fixed in ShareSheet.js ("Application not found" on
+      // this exact pattern). capture() reads its format/result from the
+      // <ViewShot options={...}> prop below (png/base64), not an argument
+      // passed here. expo-sharing only attaches one file, not a file plus a
+      // separate caption, so the text message only applies to the
+      // image-less fallback path below.
       const base64 = await shareCardRef.current?.capture?.();
       if (base64) {
-        await Share.share(
-          { url: `data:image/png;base64,${base64}`, message: buildShareMessage(stats, firstName) },
-          { dialogTitle: 'Share my stats' }
-        );
+        const file = new File(Paths.cache, `habituate-stats-${Date.now()}.png`);
+        if (file.exists) file.delete();
+        file.create();
+        file.write(base64, { encoding: 'base64' });
+
+        const canShare = await Sharing.isAvailableAsync();
+        if (!canShare) {
+          throw new Error('Sharing is not available on this device.');
+        }
+        await Sharing.shareAsync(file.uri, { mimeType: 'image/png', dialogTitle: 'Share my stats' });
         return;
       }
       await Share.share({ message: buildShareMessage(stats, firstName) });
@@ -77,7 +111,7 @@ export default function MyStatsModal({ visible, onClose }) {
       try {
         await Share.share({ message: buildShareMessage(stats, firstName) });
       } catch (fallbackErr) {
-        showToast(fallbackErr instanceof Error ? fallbackErr.message : "Couldn't share — try again.", 'error');
+        showToast(fallbackErr instanceof Error ? fallbackErr.message : "Couldn't share: try again.", 'error');
       }
     }
   };
@@ -146,11 +180,7 @@ export default function MyStatsModal({ visible, onClose }) {
             accessibilityRole="button"
             accessibilityLabel="Share my stats"
           >
-            <MaterialCommunityIcons
-              name="share-variant-outline"
-              size={20}
-              color={stats ? colors.accent : colors.textMuted}
-            />
+            <GradientIcon name="share-variant" size={20} active={!!stats} hue={hues.blue} mutedColor={colors.textMuted} />
           </Pressable>
         </View>
 
@@ -160,7 +190,7 @@ export default function MyStatsModal({ visible, onClose }) {
           </View>
         ) : error ? (
           <View style={styles.loaderWrap}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={28} color={colors.textMuted} />
+            <GradientIcon name="alert-circle" size={28} hue={hues.amber} />
             <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : stats ? (
@@ -209,14 +239,14 @@ export default function MyStatsModal({ visible, onClose }) {
                 <StatTile
                   styles={styles}
                   colors={colors}
-                  icon={<MaterialCommunityIcons name="trophy-outline" size={20} color={colors.accent} />}
+                  icon={<GradientIcon name="trophy" size={20} hue={hues.gold} />}
                   label="Longest streak"
                   value={`${stats.bestLongestStreak}d`}
                 />
                 <StatTile
                   styles={styles}
                   colors={colors}
-                  icon={<MaterialCommunityIcons name="target" size={20} color={colors.accent} />}
+                  icon={<GradientIcon name="target" size={20} hue={hues.coral} />}
                   label="Active habits"
                   value={String(stats.activeHabitCount)}
                   onPress={() => goTo('Today')}
@@ -226,7 +256,7 @@ export default function MyStatsModal({ visible, onClose }) {
                   <StatTile
                     styles={styles}
                     colors={colors}
-                    icon={<MaterialCommunityIcons name="shield-check-outline" size={20} color={colors.accent} />}
+                    icon={<GradientIcon name="shield" size={20} hue={hues.teal} />}
                     label="Shield Days banked"
                     value={String(shieldDays)}
                   />
@@ -235,7 +265,7 @@ export default function MyStatsModal({ visible, onClose }) {
                   <StatTile
                     styles={styles}
                     colors={colors}
-                    icon={<MaterialCommunityIcons name="account-group-outline" size={20} color={colors.accent} />}
+                    icon={<GradientIcon name="account-group" size={20} hue={hues.purple} />}
                     label="Best shared-habit streak"
                     value={`${bestGroupStreak}d`}
                   />
@@ -243,9 +273,18 @@ export default function MyStatsModal({ visible, onClose }) {
                 <StatTile
                   styles={styles}
                   colors={colors}
-                  icon={<MaterialCommunityIcons name="calendar-check-outline" size={20} color={colors.accent} />}
+                  icon={<GradientIcon name="calendar" size={20} hue={hues.blue} />}
                   label="Member since"
-                  value={stats.memberSince || '—'}
+                  value={stats.memberSince || '–'}
+                />
+                <StatTile
+                  styles={styles}
+                  colors={colors}
+                  icon={<GradientIcon name="crown" size={20} hue={hues.amber} />}
+                  label="Current plan"
+                  value={isPro ? tierDisplayName(plan?.tier) || 'Pro' : 'Free'}
+                  onPress={handlePlanTilePress}
+                  testID="stats-current-plan-tile"
                 />
               </View>
 
@@ -271,7 +310,7 @@ export default function MyStatsModal({ visible, onClose }) {
 
 /** Tiles with an onPress become real buttons (e.g. "Active habits" jumps to the Today
  * tab) — "Member since" has nothing reasonable to act on, so it stays a static fact. */
-function StatTile({ icon, label, value, styles, colors, onPress, actionHint }) {
+function StatTile({ icon, label, value, styles, colors, onPress, actionHint, testID }) {
   const content = (
     <>
       <View style={styles.statTileTopRow}>
@@ -285,7 +324,11 @@ function StatTile({ icon, label, value, styles, colors, onPress, actionHint }) {
   );
 
   if (!onPress) {
-    return <View style={styles.statTile}>{content}</View>;
+    return (
+      <View style={styles.statTile} testID={testID}>
+        {content}
+      </View>
+    );
   }
 
   return (
@@ -293,7 +336,8 @@ function StatTile({ icon, label, value, styles, colors, onPress, actionHint }) {
       style={({ pressed }) => [styles.statTile, pressed && styles.statTilePressed]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${value}. ${actionHint}`}
+      accessibilityLabel={actionHint ? `${label}: ${value}. ${actionHint}` : `${label}: ${value}`}
+      testID={testID}
     >
       {content}
     </Pressable>

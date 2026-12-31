@@ -1,0 +1,61 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:#0A0D11;color:#F2F4F6;width:1360px}
+:root{--bg:#0F1216;--sf:#161B21;--in:#1E252D;--bd:#2A323C;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--ink:#1b1608}
+.L{background:#DDE5EE;--bg:#EAF0F7;--sf:#FFFFFF;--in:#F3F6FA;--bd:#C5D0DC;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--ink:#fff;color:#15202B}
+h1{font-size:20px;font-weight:800;padding:28px 28px 0}#R{padding:28px;display:flex;gap:24px;align-items:flex-start}.col{width:390px}
+.cap{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:10px}
+.ph{width:390px;height:844px;border-radius:32px;background:var(--bg);padding:22px 20px;position:relative;overflow:hidden}
+.hd{display:flex;align-items:center;gap:14px;height:44px;font-size:24px;font-weight:800;margin-bottom:12px}
+.seg{display:flex;background:var(--sf);border-radius:24px;padding:4px;height:48px;margin-bottom:14px}.seg div{flex:1;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--mu)}.seg .a{background:var(--tx);color:var(--bg)}
+.card{width:350px;height:350px;border-radius:20px;overflow:hidden;position:relative}
+.fmt{display:flex;gap:8px;margin:14px 0}.fmt div{flex:1;height:44px;border-radius:22px;background:var(--in);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--mu)}.fmt .a{border:1.5px solid var(--am);color:var(--tx)}
+.opt{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:16px;font-weight:700}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--bd);position:relative;flex:none}.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff}.sw.on{background:var(--am)}.sw.on:after{left:23px;background:var(--ink)}
+.btn{height:54px;border-radius:27px;background:var(--am);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;position:absolute;left:20px;right:20px;bottom:56px}
+.sv{position:absolute;left:0;right:0;bottom:20px;text-align:center;color:var(--mu);font-weight:700;font-size:15px}
+.note{font-size:12.5px;line-height:19px;color:var(--mu);margin-top:12px}.note b{color:var(--tx)}
+</style><body><h1>149 · Share skyline card: panel layout options and tower names</h1><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const MU=L?'#5B6B7A':'#A3ADB8';
+function tower(x,base,w,n,c,o={}){const fh=7,h=n*fh,dx=16,dy=8,y=base-h;let s='';
+ const [f,sd,tp]=c;
+ s+=`<polygon points="${x+w},${y} ${x+w+dx},${y-dy} ${x+w+dx},${base-dy} ${x+w},${base}" fill="${sd}"/>`;
+ s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+ s+=`<polygon points="${x},${y} ${x+dx},${y-dy} ${x+w+dx},${y-dy} ${x+w},${y}" fill="${tp}"/>`;
+ for(let i=0;i<n;i++){const yy=y+i*fh;s+=`<line x1="${x}" x2="${x+w}" y1="${yy}" y2="${yy}" stroke="rgba(0,0,0,.25)" stroke-width="1"/>`;
+  const lit=o.lit!==false&&i<n*.8;for(let k=0;k<2;k++)s+=`<rect x="${x+w*.25+k*w*.32}" y="${yy+2}" width="${w*.16}" height="3" fill="${lit?'#FFE9B0':'rgba(0,0,0,.35)'}"/>`;}
+ if(o.flag){s+=`<rect x="${x-1}" y="${y-3}" width="${w+2}" height="3" fill="#E0B341"/><line x1="${x+w*.5}" x2="${x+w*.5}" y1="${y-3}" y2="${y-22}" stroke="#E0B341" stroke-width="2"/><polygon points="${x+w*.5},${y-22} ${x+w*.5+14},${y-18} ${x+w*.5},${y-14}" fill="#E0B341"/>`;}
+ return `<g opacity="${o.op||1}">${s}</g>`;}
+const T=['#2DD4BF,#0F8F7E,#5EEAD4','#FB923C,#C2561F,#FDBA74','#FACC15,#B8890B,#FDE047','#A78BFA,#6D4FD0,#C4B5FD'].map(x=>x.split(','));
+const OLD=['#7a4a38','#4a2a1c','#9b6a55'];
+const STARS=Array.from({length:40},(_,i)=>`<circle cx="${(i*83)%350}" cy="${(i*47)%250}" r="${i%5?1:1.6}" fill="#fff" opacity=".7"/>`).join('');
+const T5=[['#2DD4BF','#0F8F7E','#5EEAD4'],['#FB923C','#C2561F','#FDBA74'],['#FACC15','#B8890B','#FDE047'],['#A78BFA','#6D4FD0','#C4B5FD'],['#F472B6','#B8326F','#F9A8D4']];
+const NM=['Read','Run','Meditate','Drink water','Journal'];
+const NS=[13,10,7,14,9],FN=[19,16,0,18,0];
+const PANEL=`<div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3ADB8">SKYLINE</div><div style="font-size:17px;font-weight:800;margin-top:1px">5 towers standing</div><div style="font-size:24px;font-weight:800;line-height:28px">6 <span style="font-size:14px;font-weight:700">day best run</span></div><div style="font-size:12px;color:#A3ADB8">220 floors built</div>`;
+function card(layout){
+ const base=318,x0=layout==='B'?10:14,x1=layout==='B'?208:338;
+ const top=layout==='A'?128:layout==='C'?96:60;
+ const slot=(x1-x0)/5,w=slot*.5,avail=base-top-24;
+ const maxn=Math.max(...NS.map((n,i)=>Math.max(n,FN[i])));
+ const k=Math.min(1,avail/(maxn*7));
+ let g='',lab='';
+ for(let i=0;i<5;i++){const x=x0+i*slot+(slot-w-12)/2;
+  if(FN[i])g+=tower(x+5,base-3,w,Math.round(FN[i]*k),OLD,{op:.5,flag:true,lit:false});
+  g+=tower(x,base,w,Math.max(2,Math.round(NS[i]*k)),T5[i]);
+  const nm=NM[i].length>8?NM[i].slice(0,7)+'…':NM[i];
+  lab+=`<text x="${x+w/2+6}" y="${base+19}" text-anchor="middle" font-size="9" font-weight="700" fill="#C9CFE8">${nm}</text>`;}
+ const common=`<svg width=350 height=350 style="position:absolute;inset:0">${STARS}${g}<rect x=0 y=${base} width=350 height=${350-base} fill="#0A0D1F"/>${lab}</svg>`;
+ let pan='';
+ if(layout==='A')pan=`<div style="position:absolute;left:14px;top:14px;width:200px;background:rgba(10,12,28,.78);border-radius:16px;padding:10px 12px">${PANEL}</div>`;
+ if(layout==='B')pan=`<div style="position:absolute;right:12px;top:60px;width:124px;background:rgba(10,12,28,.78);border-radius:16px;padding:10px 12px"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3ADB8">SKYLINE</div><div style="font-size:16px;font-weight:800;line-height:19px;margin-top:2px">5 towers standing</div><div style="font-size:24px;font-weight:800;line-height:30px;margin-top:6px">6</div><div style="font-size:12px;font-weight:700">day best run</div><div style="font-size:12px;color:#A3ADB8;margin-top:6px">220 floors built</div></div>`;
+ if(layout==='C')pan=`<div style="position:absolute;left:0;right:0;top:0;height:78px;background:rgba(10,12,28,.85);padding:12px 16px"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3ADB8">SKYLINE</div><div style="display:flex;align-items:baseline;gap:10px;margin-top:2px"><span style="font-size:20px;font-weight:800">5 towers standing</span><span style="font-size:13px;font-weight:700">6 day best run</span></div><div style="font-size:12px;color:#A3ADB8">220 floors built</div></div>`;
+ return `<div class=card style="background:linear-gradient(#0B1030,#1B2260 70%,#2A2F73);color:#F2F4F6">${common}${pan}</div>`;}
+const SW=on=>`<div class="sw ${on?'on':''}"></div>`;
+const rows=`<div class=opt><span>Show @sawan</span>${SW(1)}</div><div class=opt><span>Show finished towers</span>${SW(1)}</div><div class=opt><span>Show tower names</span>${SW(1)}</div>`;
+const page=(l)=>`<div class=ph><div class=hd><svg width=24 height=24 viewBox="0 0 24 24" fill=none stroke="${MU}" stroke-width=2.4 stroke-linecap=round stroke-linejoin=round><path d="M15 5l-7 7 7 7"/></svg>Share</div><div class=seg><div>This tower</div><div class=a>My whole skyline</div></div>${card(l)}<div class=fmt><div class=a>Square</div><div>Story</div><div>Clip</div></div>${rows}<div class=btn>Share</div><div class=sv>Save to photos</div></div>`;
+document.getElementById('R').innerHTML=
+`<div class=col><div class=cap>A · TOP PANEL, MEASURED (not chosen)</div>${page('A')}<div class=note><b>Keep the overlay panel, fix the height.</b> The panel is measured, and the towers start 12 below its real bottom, so a 4-line panel can never overlap. Towers scale down to fit. Simple, but the more lines the panel has the shorter the towers get.</div></div>`+
+`<div class=col><div class=cap>B · SIDE PANEL (not chosen)</div>${page('B')}<div class=note><b>Owner's idea.</b> The panel moves to the right, in a 124 wide column, and the towers use the left 200. Towers keep their height but get narrow, and with 5 or more towers plus names the row is cramped. Not recommended past 5 towers.</div></div>`+
+`<div class=col><div class=cap>C · HEADER BAND (CHOSEN)</div>${page('C')}<div class=note><b>Stacked, so it cannot overlap.</b> The stats are a full-width band at the top (78 high, 3 short lines), and the towers live in the space below it. The panel is part of the layout instead of floating over the art, so any amount of text just shrinks the tower area by a known amount. Needs no measuring, and works for Square, Story and Clip.</div></div>`;
+</script>

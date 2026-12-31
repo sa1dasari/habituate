@@ -1,11 +1,38 @@
 import { hasDailyTarget, effectiveWeeklyTarget, effectiveMonthlyTarget } from './cadence';
 
+/** Board 111's tier display name — "Monthly"/"Yearly"/"Lifetime", or null for
+ * a free account (no entitlement, so no tier to show). Shared by
+ * ProfileScreen's plan chip/row and YourPlanScreen's summary card. */
+export function tierDisplayName(tier) {
+  if (tier === 'monthly') return 'Monthly';
+  if (tier === 'yearly') return 'Yearly';
+  if (tier === 'lifetime') return 'Lifetime';
+  return null;
+}
+
+/** e.g. "Dec 31" for a monthly renewal (always under a year out), or
+ * "Nov 14, 2027" for yearly/lifetime (can be well into next year or beyond). */
+export function formatRenewalDate(date, tier) {
+  if (!date) return null;
+  const options = tier === 'monthly' ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
+  return date.toLocaleDateString('en-US', options);
+}
+
+/** The chip-row status text, e.g. "Renews Dec 31" / "Ends Nov 14, 2027" / "Yours for good". */
+export function planStatusText(plan) {
+  if (!plan) return null;
+  if (plan.tier === 'lifetime') return 'Yours for good';
+  const dateLabel = formatRenewalDate(plan.expirationDate, plan.tier);
+  if (!dateLabel) return plan.renewing ? 'Renewing' : 'Active';
+  return plan.renewing ? `Renews ${dateLabel}` : `Ends ${dateLabel}`;
+}
+
 /** Free-tier caps (owner-confirmed, SKYLINE.md section 14 #21). Mirrors
  * api/billing/EntitlementService.java's constants exactly — keep both in
  * sync if these ever change. The Shield Day cap isn't here: it's enforced
  * entirely server-side by capping the existing banked-shields count
  * (ShieldAwardService), not a client-visible counter. */
-export const FREE_TIER_LIMITS = { daily: 5, weekly: 1, monthly: 1 };
+export const FREE_TIER_LIMITS = { daily: 4, weekly: 1, monthly: 1 };
 
 /** Display-only — the actual cap is enforced server-side (ShieldAwardService
  * caps the existing banked-shields count at this same number for a

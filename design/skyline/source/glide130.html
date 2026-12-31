@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:var(--bg);color:var(--tx);width:1000px}
+:root{--sky:linear-gradient(90deg,rgba(47,123,220,.35),rgba(20,184,166,.28),rgba(255,138,92,.3),rgba(167,139,250,.35));--bar:rgba(22,27,33,.82);--bg:#0F1216;--bd:rgba(255,255,255,.08);--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--pill:rgba(242,193,78,.16);--card:#161B21}
+.L{--sky:linear-gradient(90deg,rgba(143,184,216,.55),rgba(255,217,191,.6),rgba(255,170,120,.4),rgba(124,92,214,.25));--bar:rgba(255,255,255,.72);--bg:#EAF0F7;--bd:rgba(15,23,42,.1);--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--pill:rgba(180,83,9,.12);--card:#FFFFFF}
+#R{padding:28px}h1{font-size:28px;font-weight:800}p.s{color:var(--mu);font-size:14px;margin:4px 0 20px;max-width:900px;line-height:20px}
+.row{display:flex;align-items:center;gap:20px;margin-bottom:14px}.lab{width:150px;font-size:13px;font-weight:800;color:var(--am)}.lab small{display:block;color:var(--mu);font-weight:600;font-size:12px;margin-top:2px}
+.bar{position:relative;width:358px;height:64px;border-radius:32px;background:var(--bar);background-image:var(--sky);border:1px solid var(--bd);padding:7px}
+.pill{position:absolute;top:7px;height:48px;border-radius:24px;width:82px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 14px rgba(0,0,0,.25);backdrop-filter:blur(8px)}.L .pill{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.35));border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(21,32,43,.18)}
+.t{position:absolute;top:7px;width:82px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px}
+.card{background:var(--card);border-radius:20px;padding:16px 20px;font-size:14px;line-height:21px;color:var(--mu);margin-top:18px}.card b{color:var(--tx)}
+</style><body><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const AM=L?[180,83,9]:[242,193,78],MU=L?[91,107,122]:[163,173,184];
+const mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';
+const ic=['<path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/>','<path d="M5 20V12M12 20V5M19 20v-9"/>','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'];
+const N=['Skyline','Insights','Community','Profile'];const step=86;
+const fr=[0,70,140,210,280];
+const ease=t=>1-Math.pow(1-t,3);
+function bar(ms,rm){const t=Math.min(1,ms/280),p=ease(t);const x=rm?3*step:3*step*p;const pillOp=rm?(ms<75?1-ms/75:(ms-75)/75):1;
+const px=rm?(ms<75?0:3*step):x;
+let h=`<div class=bar><div class=pill style="left:${9+px}px;opacity:${rm?Math.min(1,Math.abs(ms<75?1-ms/75:(ms-75)/75)):1}"></div>`;
+N.forEach((n,i)=>{const c=i===0?mix(AM,MU,rm?Math.min(1,ms/75):t):i===3?mix(MU,AM,rm?Math.max(0,(ms-75)/75):t):mix(MU,MU,0);
+h+=`<div class=t style="left:${9+i*step}px;color:${c}"><svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke="${c}" stroke-width=2 stroke-linecap=round stroke-linejoin=round>${ic[i]}</svg><span style="font-weight:${i===0&&t<.5||i===3&&t>=.5?800:600}">${n}</span></div>`});return h+'</div>'}
+let o=`<h1>Tab bar glide</h1><p class=s>Tap Profile while Skyline is active. One pill slides under the tabs; icon and label colours crossfade with it. The pill is clear glass (frosted, translucent, soft edge highlight) so the bar shows through it; the bar and its tab colours are unchanged from boards 101 and 102. The colour wash behind the bar only stands in for the sky showing through it. Frames at 0, 70, 140, 210 and 280 ms.</p>`;
+o+=fr.map(ms=>`<div class=row><div class=lab>${ms} ms<small>${ms==0?'tap':ms==280?'settled':'sliding'}</small></div>${bar(ms,false)}</div>`).join('');
+o+=`<div class=row style="margin-top:22px"><div class=lab>Reduce Motion<small>no slide</small></div>${bar(0,true)}${bar(75,true)}</div><div class=row><div class=lab><small>then</small></div>${bar(150,true)}</div>`;
+o+=`<div class=card><b>Glass pill:</b> dark: white 22% to 7% vertical gradient, 8dp background blur, 1px white 30% edge, 1px top inner highlight, soft shadow. Light: white 85% to 35%, 1px white edge, soft shadow. No amber fill; the active icon and label stay amber. <b>Motion:</b> the pill translates 86dp per tab (all tabs are the same width, so it never resizes), 280 ms, ease-out (cubic). Passing over a tab in a multi-tab jump just slides across it. Icon and label colour crossfade amber to muted over the same 280 ms; the active label weight switches at the midpoint. Floating and docked bars behave the same. Reduce Motion: the old pill fades out (75 ms) and the new one fades in (75 ms), no slide. Tab content still switches immediately on tap; the glide never delays navigation. Touch targets stay 48.</div>`;
+document.getElementById('R').innerHTML=o;
+</script>

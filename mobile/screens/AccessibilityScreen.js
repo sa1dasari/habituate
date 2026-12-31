@@ -1,11 +1,13 @@
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import StackHeader from '../components/StackHeader';
+import ToggleSwitch from '../components/ToggleSwitch';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useTapToBuild } from '../hooks/useTapToBuild';
 import { WINDOW_COUNT_OPTIONS, useWindowCount } from '../hooks/useWindowCount';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { fonts, radii, shadow, spacing } from '../theme';
 
 // Relocated verbatim from ProfileScreen's old "Appearance" card — this is
@@ -20,6 +22,7 @@ const MODE_OPTIONS = [
 
 export default function AccessibilityScreen({ navigation }) {
   const { colors, typography, mode, setMode } = useAppTheme();
+  const overlayInset = useTabBarOverlayInset();
   const { tapToBuild, setTapToBuild } = useTapToBuild();
   const { windowCount, setWindowCount } = useWindowCount();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
@@ -27,7 +30,7 @@ export default function AccessibilityScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Accessibility" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Appearance</Text>
           <Text style={styles.cardNote}>System follows your phone's setting until you override it.</Text>
@@ -62,11 +65,11 @@ export default function AccessibilityScreen({ navigation }) {
                 Build a skyline floor with a quick tap instead of a one-second hold.
               </Text>
             </View>
-            <Switch
+            <ToggleSwitch
               value={tapToBuild}
               onValueChange={setTapToBuild}
               accessibilityLabel="Tap to build"
-              accessibilityRole="switch"
+              testID="accessibility-tap-to-build-switch"
             />
           </View>
         </View>

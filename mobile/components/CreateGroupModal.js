@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ConfirmModal from './ConfirmModal';
+import GradientIcon from './GradientIcon';
+import ToggleSwitch from './ToggleSwitch';
 import ScrubberInput from './ScrubberInput';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -10,7 +12,7 @@ import { useConfirm } from '../hooks/useConfirm';
 import { useGroups } from '../hooks/useGroups';
 import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
-import { radii, spacing } from '../theme';
+import { iconHues, radii, spacing } from '../theme';
 
 const RULE_OPTIONS = [
   { value: 'ANY_MEMBER', label: 'Any member' },
@@ -23,7 +25,7 @@ const GOAL_ALIGNMENT_OPTIONS = [
 ];
 
 const TRACKING_MODE_OPTIONS = [
-  { value: 'COOPERATIVE', label: 'Cooperative streak', hint: 'One shared streak — breaks for everyone if anyone misses' },
+  { value: 'COOPERATIVE', label: 'Cooperative streak', hint: 'One shared streak: breaks for everyone if anyone misses' },
   { value: 'INDEPENDENT', label: 'Independent streaks', hint: "Everyone keeps their own streak, visible to each other" },
 ];
 
@@ -35,7 +37,8 @@ const VISIBILITY_OPTIONS = [
 /** Dedicated create/edit flow. Pass `group` to edit an existing shared habit's settings
  * (reached from its detail modal, creator-only) — omit it for the "+ Create" flow. */
 export default function CreateGroupModal({ visible, onClose, onDeleted, group = null }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { busy, createGroup, updateGroup, deleteGroup } = useGroups();
   const { habits } = useHabits();
@@ -46,7 +49,7 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
   const handleDelete = async () => {
     const ok = await confirm({
       title: 'Delete this shared habit?',
-      message: `This deletes "${group?.name}" for every member, not just you — there's no undo.`,
+      message: `This deletes "${group?.name}" for every member, not just you: there's no undo.`,
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -55,7 +58,7 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
       await deleteGroup(group.id);
       onDeleted ? onDeleted() : onClose();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't delete — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't delete: try again.", 'error');
     }
   };
 
@@ -167,7 +170,7 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
           {isEditing ? null : (
             <>
               <Text style={styles.helperText}>
-                Pick one of your own habits — friends you invite will link their own habit to the same group.
+                Pick one of your own habits: friends you invite will link their own habit to the same group.
               </Text>
 
               {habits.length === 0 ? (
@@ -276,11 +279,11 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
               <Text style={styles.optionLabel}>Allow nudges</Text>
               <Text style={styles.optionHint}>Let groupmates send a reminder push if you haven't checked in</Text>
             </View>
-            <Switch
+            <ToggleSwitch
               value={nudgesEnabled}
               onValueChange={setNudgesEnabled}
-              trackColor={{ false: colors.border, true: colors.accentSoft }}
-              thumbColor={nudgesEnabled ? colors.accent : '#FFFFFF'}
+              accessibilityLabel="Allow nudges"
+              testID="create-group-nudges-switch"
             />
           </View>
 
@@ -320,7 +323,7 @@ export default function CreateGroupModal({ visible, onClose, onDeleted, group = 
 
             {isEditing ? (
               <Pressable style={styles.deleteButton} disabled={busy} onPress={handleDelete} accessibilityRole="button" accessibilityLabel="Delete shared habit" testID="group-form-delete">
-                <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.atRisk} />
+                <GradientIcon name="trash-can" size={16} hue={hues.rose} />
                 <Text style={styles.deleteButtonText}>Delete shared habit</Text>
               </Pressable>
             ) : null}

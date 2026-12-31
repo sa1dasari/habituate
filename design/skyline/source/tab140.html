@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:var(--bg);color:var(--tx);width:900px}
+:root{--bg:#0F1216;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--bd:rgba(255,255,255,.08);--card:#161B21;--bar:rgba(22,27,33,.82)}
+.L{--bg:#EAF0F7;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--bd:rgba(15,23,42,.1);--card:#FFFFFF;--bar:rgba(255,255,255,.84)}
+#R{padding:28px}h3{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin:20px 0 10px}
+.sky{width:390px;padding:30px 16px;background:linear-gradient(#1B2150,#3a3f78);border-radius:24px}.L .sky{background:linear-gradient(#9CC3EE,#FFD9BF)}
+.fl{height:64px;border-radius:32px;background:var(--bar);border:1px solid var(--bd);display:flex;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.dk{height:76px;background:var(--bg);border-top:1px solid var(--bd);display:flex;padding:0 8px;align-items:center;border-radius:0}
+.t{flex:1;height:48px;display:flex;align-items:center;justify-content:center;border-radius:24px}
+.fl .t.a{background:#3A3220;border:1px solid rgba(242,193,78,.4);box-shadow:0 4px 14px rgba(0,0,0,.25)}.L .fl .t.a{background:#FBEBD3;border:1px solid rgba(180,83,9,.4)}.dk .t.a{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.L .dk .t.a{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.35));border:1px solid #fff}
+.note{background:var(--card);border-radius:20px;padding:16px 20px;font-size:14px;line-height:21px;color:var(--mu);max-width:820px;margin-top:22px}.note b{color:var(--tx)}
+.row{display:flex;gap:24px;align-items:flex-start}
+</style><body><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const MU=L?'#5B6B7A':'#A3ADB8',AM=L?'#B45309':'#F2C14E';
+const ic=[`<path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/>`,`<path d="M5 20V12M12 20V5M19 20v-9"/>`,`<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>`,`<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>`];
+const bar=(cls,a)=>`<div class="${cls}">${ic.map((p,i)=>`<div class="t ${i===a?'a':''}"><svg width=28 height=28 viewBox="0 0 24 24" fill=none stroke="${i===a?AM:MU}" stroke-width=2 stroke-linecap=round stroke-linejoin=round>${p}</svg></div>`).join('')}</div>`;
+document.getElementById('R').innerHTML=`<h3>FLOATING BAR (GLASS) AND DOCKED BAR: ICONS ONLY</h3><div class=row><div class=sky><div style="height:60px"></div>${bar('fl',0)}</div><div class=sky><div style="height:60px"></div>${bar('fl',3)}</div></div><div style="margin-top:20px;width:390px;border-radius:24px;overflow:hidden">${bar('dk',1)}</div><div class=note><b>Spec:</b> no visible labels on floating or docked bars. Icons grow from 24 to 28dp and stay centred in the same bar (floating 64 high, docked unchanged); the glide pill stays 48 high and each tab stays at least a 48x48 touch target (the tab area is the full quarter-width, 48 high). Active icon coloured, inactive muted (board 139). Each tab keeps its accessibility label (Skyline, Insights, Community, Profile), announced with "tab, selected" state; testIDs unchanged. The glide, the solid/glass pill pairing and the tap spring pop are unchanged. Pill pairing as board 134: the glass floating bar shows the solid amber-tint pill, the docked (solid) bar shows the glass pill.</div>`;
+</script>

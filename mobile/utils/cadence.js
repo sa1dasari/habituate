@@ -173,8 +173,8 @@ export function isDueToday(habit, now = new Date()) {
  * while still short.
  */
 export function completionSuffix(done, target) {
-  if (done > target) return ' — exceeded';
-  if (done === target) return ' — done';
+  if (done > target) return ': exceeded';
+  if (done === target) return ': done';
   return '';
 }
 

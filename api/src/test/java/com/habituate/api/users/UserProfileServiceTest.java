@@ -1,12 +1,17 @@
 package com.habituate.api.users;
 
+import com.habituate.api.checkins.CheckIn;
+import com.habituate.api.checkins.CheckInRepository;
 import com.habituate.api.groups.Friendship;
 import com.habituate.api.groups.FriendshipRepository;
+import com.habituate.api.habits.Habit;
+import com.habituate.api.habits.HabitRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +30,12 @@ class UserProfileServiceTest {
 
     @Autowired
     private FriendshipRepository friendshipRepository;
+
+    @Autowired
+    private HabitRepository habitRepository;
+
+    @Autowired
+    private CheckInRepository checkInRepository;
 
     private String userId;
     private final List<String> extraUserIdsToClean = new ArrayList<>();
@@ -51,96 +62,78 @@ class UserProfileServiceTest {
                 .forEach(f -> friendshipRepository.deleteById(f.getId()));
     }
 
-    private static UpdateUserProfileRequest dob(String dateOfBirth) {
-        return new UpdateUserProfileRequest(dateOfBirth, null, null, null);
-    }
-
     @Test
     void getProfile_defaultsToNulls_whenUserHasNoRow() {
         UserProfileResponse profile = userProfileService.getProfile("profile-test-user-none");
         assertThat(profile.timezone()).isNull();
-        assertThat(profile.dateOfBirth()).isNull();
-        assertThat(profile.phoneNumber()).isNull();
-        assertThat(profile.address()).isNull();
-        assertThat(profile.gender()).isNull();
+        assertThat(profile.pronouns()).isNull();
+        assertThat(profile.bio()).isNull();
+        assertThat(profile.ageConfirmed()).isFalse();
         assertThat(profile.username()).isNull();
     }
 
     @Test
-    void updateProfile_createsRow_whenNoneExists() {
-        userId = "profile-test-user-1";
-        UserProfileResponse updated = userProfileService.updateProfile(userId, dob("1990-05-15"));
-        assertThat(updated.dateOfBirth()).isEqualTo(LocalDate.of(1990, 5, 15));
+    void updateProfile_savesPronounsAndBio() {
+        userId = "profile-test-user-7";
+        UserProfileResponse updated = userProfileService.updateProfile(userId, new UpdateUserProfileRequest("they/them", "Hello"));
+        assertThat(updated.pronouns()).isEqualTo("they/them");
+        assertThat(updated.bio()).isEqualTo("Hello");
+        assertThat(userProfileService.getProfile(userId).bio()).isEqualTo("Hello");
+    }
 
-        UserProfileResponse fetched = userProfileService.getProfile(userId);
-        assertThat(fetched.dateOfBirth()).isEqualTo(LocalDate.of(1990, 5, 15));
+    @Test
+    void updateProfile_blankPronounsAndBioClearThem() {
+        userId = "profile-test-user-8";
+        userProfileService.updateProfile(userId, new UpdateUserProfileRequest("she/her", "Bio"));
+        UserProfileResponse cleared = userProfileService.updateProfile(userId, new UpdateUserProfileRequest("  ", null));
+        assertThat(cleared.pronouns()).isNull();
+        assertThat(cleared.bio()).isNull();
     }
 
     @Test
     void updateProfile_preservesExistingTimezone() {
         userId = "profile-test-user-2";
         userRepository.save(new User(userId, "America/New_York"));
-
-        UserProfileResponse updated = userProfileService.updateProfile(userId, dob("2000-01-01"));
+        UserProfileResponse updated = userProfileService.updateProfile(userId, new UpdateUserProfileRequest("he/him", null));
         assertThat(updated.timezone()).isEqualTo("America/New_York");
-        assertThat(updated.dateOfBirth()).isEqualTo(LocalDate.of(2000, 1, 1));
     }
 
     @Test
-    void updateProfile_blankDateOfBirthClearsIt() {
-        userId = "profile-test-user-3";
-        userProfileService.updateProfile(userId, dob("1990-05-15"));
+    void resetAccount_wipesHabitDataButKeepsAccount() {
+        userId = "profile-test-user-reset-1";
+        userProfileService.setUsername(userId, "reset_me_please");
+        userProfileService.updateProfile(userId, new UpdateUserProfileRequest("they/them", "Bio before reset"));
+        Habit habit = habitRepository.save(new Habit(userId, "Drink water", "Health", "DAILY", 1));
+        checkInRepository.save(new CheckIn(habit.getId(), userId, Instant.now(), 1, "manual"));
 
-        UserProfileResponse cleared = userProfileService.updateProfile(userId, dob(""));
-        assertThat(cleared.dateOfBirth()).isNull();
+        UserProfileResponse reset = userProfileService.resetAccount(userId);
+
+        assertThat(reset.username()).isNull();
+        assertThat(reset.pronouns()).isNull();
+        assertThat(reset.bio()).isNull();
+        assertThat(reset.profileVisibility()).isEqualTo(User.VISIBILITY_PRIVATE);
+        assertThat(habitRepository.findByUserIdOrderByCreatedAtDesc(userId)).isEmpty();
+        assertThat(checkInRepository.findByUserId(userId)).isEmpty();
+        // The account itself survives — a second getProfile call still finds the row,
+        // not the "no row at all" defaults a deleted account would return.
+        assertThat(userRepository.findById(userId)).isPresent();
     }
 
     @Test
-    void updateProfile_rejectsFutureDate() {
-        userId = "profile-test-user-4";
-        assertThatThrownBy(() -> userProfileService.updateProfile(userId, dob(LocalDate.now().plusDays(1).toString())))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
+    void resetAccount_preservesAgeGateAndLifetimePurchased() {
+        userId = "profile-test-user-reset-2";
+        User user = new User(userId, null);
+        user.setDateOfBirth(LocalDate.of(1990, 1, 1));
+        user.setAgeGateCompletedAt(Instant.now());
+        user.setLifetimePurchased(true);
+        userRepository.save(user);
 
-    @Test
-    void updateProfile_rejectsImplausiblyOld() {
-        userId = "profile-test-user-5";
-        assertThatThrownBy(() -> userProfileService.updateProfile(userId, dob("1800-01-01")))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
+        userProfileService.resetAccount(userId);
 
-    @Test
-    void updateProfile_rejectsUnparseable() {
-        userId = "profile-test-user-6";
-        assertThatThrownBy(() -> userProfileService.updateProfile(userId, dob("not-a-date")))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void updateProfile_savesPhoneAddressAndGender() {
-        userId = "profile-test-user-7";
-        UserProfileResponse updated = userProfileService.updateProfile(
-                userId, new UpdateUserProfileRequest(null, "+1 555-0100", "123 Main St", "Non-binary"));
-
-        assertThat(updated.phoneNumber()).isEqualTo("+1 555-0100");
-        assertThat(updated.address()).isEqualTo("123 Main St");
-        assertThat(updated.gender()).isEqualTo("Non-binary");
-
-        UserProfileResponse fetched = userProfileService.getProfile(userId);
-        assertThat(fetched.phoneNumber()).isEqualTo("+1 555-0100");
-        assertThat(fetched.address()).isEqualTo("123 Main St");
-        assertThat(fetched.gender()).isEqualTo("Non-binary");
-    }
-
-    @Test
-    void updateProfile_blankPhoneAddressGenderClearThem() {
-        userId = "profile-test-user-8";
-        userProfileService.updateProfile(userId, new UpdateUserProfileRequest(null, "555-0100", "Somewhere", "Woman"));
-
-        UserProfileResponse cleared = userProfileService.updateProfile(userId, new UpdateUserProfileRequest(null, "  ", "", null));
-        assertThat(cleared.phoneNumber()).isNull();
-        assertThat(cleared.address()).isNull();
-        assertThat(cleared.gender()).isNull();
+        User reloaded = userRepository.findById(userId).orElseThrow();
+        assertThat(reloaded.getDateOfBirth()).isEqualTo(LocalDate.of(1990, 1, 1));
+        assertThat(reloaded.getAgeGateCompletedAt()).isNotNull();
+        assertThat(reloaded.isLifetimePurchased()).isTrue();
     }
 
     @Test

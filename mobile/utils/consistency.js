@@ -173,10 +173,10 @@ export function consistencyMessage(percent, hasData) {
     };
   }
   if (percent >= 80) {
-    return { title: "You're in a rhythm.", subtitle: 'A strong, sustainable pace — keep showing up like this.' };
+    return { title: "You're in a rhythm.", subtitle: 'A strong, sustainable pace: keep showing up like this.' };
   }
   if (percent >= 50) {
-    return { title: 'Building momentum.', subtitle: "You're making steady progress — it's adding up." };
+    return { title: 'Building momentum.', subtitle: "You're making steady progress: it's adding up." };
   }
   if (percent >= 20) {
     return { title: 'Getting going.', subtitle: 'Every check-in counts, no matter how small the stretch.' };

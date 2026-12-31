@@ -28,10 +28,11 @@ public record HabitResponse(
         int topOutThresholdDays,
         // Phase 3d's faded-tower compositing (SKYLINE.md section 6): how
         // many segments this habit has topped out of in total, and the most
-        // recent one or two of them (with their own floor counts) so the
-        // client can draw them faded behind the active tower without a
-        // second request per habit. Empty/zero for the overwhelming common
-        // case — a habit that has never topped out.
+        // recent one of them (with its own floor count, revised 2026-12-24
+        // from "one or two" — owner decision) so the client can draw it
+        // faded behind the active tower without a second request per habit.
+        // Empty/zero for the overwhelming common case — a habit that has
+        // never topped out.
         int closedSegmentCount,
         List<HabitTowerResponse> recentClosedSegments,
         // Build together (Shared Habit): true when an ACTIVE GroupMember row

@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:var(--bg);color:var(--tx);width:1000px}
+:root{--bg:#0F1216;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--bd:rgba(255,255,255,.08);--card:#161B21;--bar:rgba(22,27,33,.82);--sp:#3A3220;--spb:rgba(242,193,78,.4)}
+.L{--bg:#EAF0F7;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--bd:rgba(15,23,42,.1);--card:#FFFFFF;--bar:rgba(255,255,255,.84);--sp:#FBEBD3;--spb:rgba(180,83,9,.4)}
+#R{padding:28px}h3{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin:22px 0 10px}p.s{color:var(--mu);font-size:13px;line-height:19px;margin:0 0 10px;max-width:880px}
+.sky{width:390px;padding:26px 16px;background:linear-gradient(#1B2150,#3a3f78);border-radius:24px}.L .sky{background:linear-gradient(#9CC3EE,#FFD9BF)}
+.fl{height:64px;border-radius:32px;background:var(--bar);border:1px solid var(--bd);display:flex;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.t{flex:1;height:48px;display:flex;align-items:center;justify-content:center;border-radius:24px}.t.a{background:var(--sp);border:1px solid var(--spb);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.row{display:flex;gap:20px;flex-wrap:wrap}.lbl{font-size:13px;font-weight:800;margin-bottom:8px}.lbl span{color:var(--mu);font-weight:600}
+.note{background:var(--card);border-radius:20px;padding:16px 20px;font-size:14px;line-height:21px;color:var(--mu);max-width:900px;margin-top:22px}.note b{color:var(--tx)}
+</style><body><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const MU=L?'#5B6B7A':'#A3ADB8',AM=L?'#B45309':'#F2C14E';
+const sv=(p,c)=>`<svg width=28 height=28 viewBox="0 0 24 24" fill=none stroke="${c}" stroke-width=2 stroke-linecap=round stroke-linejoin=round>${p}</svg>`;
+const sky=p=>sv(p,MU);
+const IC={skyline:'<path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/>',
+trend:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
+donut:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
+pulse:'<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+comm:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>',
+person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'};
+const avatar=(act)=>`<div style="width:30px;height:30px;border-radius:15px;background:#FF8A5C;color:#1b1608;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;${act?'box-shadow:0 0 0 2px '+AM:''}">A</div>`;
+const photo=(act)=>`<div style="width:30px;height:30px;border-radius:15px;background:linear-gradient(135deg,#F2C14E,#14B8A6 60%,#5AA9F0);${act?'box-shadow:0 0 0 2px '+AM:''}"></div>`;
+const empty=(c,act)=>`<div style="width:30px;height:30px;border-radius:15px;border:1.5px dashed ${c};display:flex;align-items:center;justify-content:center;${act?'box-shadow:0 0 0 2px '+AM:''}"><svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke="${c}" stroke-width=2 stroke-linecap=round><circle cx="12" cy="9" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></div>`;
+const bar=(ins,prof,a)=>`<div class=sky><div style="height:30px"></div><div class=fl>${[IC.skyline,IC[ins],IC.comm].map((pp,i)=>`<div class="t ${a===i?'a':''}">${sv(pp,a===i?AM:MU)}</div>`).join('')}<div class="t ${a===3?'a':''}">${prof}</div></div></div>`;
+const ibar=(k,a)=>bar(k,sky(IC.person),a);
+document.getElementById('R').innerHTML=`<h3>INSIGHTS ICON: THREE DISTINCT OPTIONS (SKYLINE IS BARS)</h3><p class=s>Skyline keeps the bar-tower icon, so Insights must not be bars. A trend line, a ring chart and a pulse line all read as "stats over time" and none looks like a building. This is a design judgement, not a survey of other apps.</p><div class=row>
+<div><div class=lbl>1 Trend line <span>(recommended)</span></div>${bar('trend',sky(IC.person),1)}</div>
+<div><div class=lbl>2 Ring / pie chart</div>${bar('donut',sky(IC.person),1)}</div>
+<div><div class=lbl>3 Pulse</div>${bar('pulse',sky(IC.person),1)}</div></div>
+<h3>PROFILE TAB: USER'S PICTURE, OR AN EMPTY PLACEHOLDER</h3><div class=row>
+<div><div class=lbl>Picture set <span>(photo)</span></div>${bar('trend',photo(0),0)}</div>
+<div><div class=lbl>Picture set, active</div>${bar('trend',photo(1),3)}</div>
+<div><div class=lbl>No picture <span>(empty icon)</span></div>${bar('trend',empty(MU,0),0)}</div>
+<div><div class=lbl>No picture, active</div>${bar('trend',empty(AM,1),3)}</div></div>
+<div class=note><b>Spec:</b> Insights gets a new icon (the board's option 1, a rising trend line, unless the owner picks another) so it no longer looks like Skyline. The Profile tab shows the user's own profile picture in a 30dp circle when they have set one (the same picture as the Profile header); otherwise an empty placeholder: a 30dp circle with a dashed outline and a plain person glyph, muted when inactive and amber when active. The active tab adds a 2dp amber ring around the picture or placeholder, inside the pill. Photo and placeholder are never gradient-coloured (board 139 applies to glyph icons only). Accessibility label stays "Profile". No label text on any tab (board 140).</div>`;
+</script>

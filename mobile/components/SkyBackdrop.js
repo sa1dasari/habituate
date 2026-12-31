@@ -39,14 +39,48 @@ const STARS = [
 // Board 96: one cloud colour per sky kind (not just the overcast/rain/snow
 // three) — night's gets its own 70% opacity per the approved spec, applied
 // only to the back layer; the front translucent cloud keeps its own ~55%
-// regardless of kind.
-const CLOUD_LAYER_COLORS = {
+// regardless of kind. Night is handled separately below (NIGHT_CLOUD_COLORS)
+// since, unlike every other kind, it depends on the app's theme too.
+// Exported for SkyOptionSwatch.js (board 110's sky-choice preview tiles) —
+// "use the same sky palette as the live backdrop" means these need to be
+// the one source of truth, not a second hand-copied set.
+export const CLOUD_LAYER_COLORS = {
   dawn: '#E9A8BD',
-  day: '#FFFFFF',
+  // Board 114: warm white, matching the new orangish-blue day sky (was flat
+  // #FFFFFF). This is the back-layer color; day's front cloud is its own,
+  // slightly warmer color (DAY_CLOUD_FRONT below), same pattern as night's
+  // own back/front pair.
+  day: '#FFF1DE',
   overcast: '#E4E7EB',
   rain: '#2F3742',
   snow: '#F4F6F8',
-  night: '#2B3257',
+};
+
+// Board 114's front cloud is a distinct color from the back layer above
+// (unlike every other non-night kind, which uses one flat color for both) —
+// not theme-dependent, same in dark and light per the owner's call.
+const DAY_CLOUD_FRONT = '#FFE0C2';
+
+// Board 114: day is now a 4-stop gradient (see theme.js's skyGradients.day)
+// with custom, non-even stop positions — the light mid-stop keeps the
+// blue-to-orange blend from reading grey, and the 62% stop puts the horizon
+// near where towers actually start. Every other kind stays an even 0%/100%
+// two-stop split. Exported so SkyOptionSwatch.js's board-110 preview tiles
+// render the identical gradient rather than a second hand-copied version.
+const DAY_GRADIENT_LOCATIONS = [0, 0.2, 0.42, 0.62];
+export function gradientStopLocations(stops) {
+  return stops.length === 4 ? DAY_GRADIENT_LOCATIONS : stops.map((_, i) => i / (stops.length - 1));
+}
+
+// Night sky/clouds depend on theme too (owner-approved 2026-12-04,
+// supersedes boards 107/108's single night palette): the owner's phone
+// showed dark-theme night nearly black and light-theme night a pale slate,
+// so each theme now takes the opposite of what it had. Front cloud is its
+// own, slightly lighter color than the back layers, same as before — just
+// per-theme now instead of one fixed pair.
+export const NIGHT_CLOUD_COLORS = {
+  dark: { back: '#2F3C78', front: '#3A4A8C' },
+  light: { back: '#171C3C', front: '#1F2650' },
 };
 
 function SunGlyph({ cx, cy, color, glow, rays }) {
@@ -83,7 +117,7 @@ function CloudGlyph({ cx, cy, color, scale = 1, opacity = 1 }) {
 // first two relative to the real measured header card, not a guessed
 // fraction of the page — a raw height fraction landed clouds on top of the
 // header on some devices in an earlier pass of this same fix.
-function CloudLayers({ width, headerTop, headerHeight, color, nightDim }) {
+function CloudLayers({ width, headerTop, headerHeight, color, frontColor, nightDim }) {
   const backOpacity = nightDim ? 0.7 : 1;
   const aboveTowersY = headerTop + headerHeight + 55;
   const overTowersY = aboveTowersY + 110;
@@ -92,7 +126,7 @@ function CloudLayers({ width, headerTop, headerHeight, color, nightDim }) {
       <CloudGlyph cx={width * 0.25} cy={headerTop + headerHeight * 0.3} color={color} scale={1} opacity={backOpacity} />
       <CloudGlyph cx={width * 0.72} cy={headerTop + headerHeight * 0.8} color={color} scale={0.85} opacity={backOpacity} />
       <CloudGlyph cx={width * 0.45} cy={aboveTowersY} color={color} scale={0.95} opacity={backOpacity} />
-      <CloudGlyph cx={width * 0.6} cy={overTowersY} color={color} scale={1.3} opacity={0.55} />
+      <CloudGlyph cx={width * 0.6} cy={overTowersY} color={frontColor} scale={1.3} opacity={0.55} />
     </>
   );
 }
@@ -159,6 +193,10 @@ export default function SkyBackdrop({
   // that spec, so the new 4-cloud layer is opt-in. SkylineScreen.js is the
   // only caller that passes `clouds`.
   clouds = false,
+  // Only night's own colors depend on this (NIGHT_CLOUD_COLORS) — every
+  // other kind looks identical regardless of theme, so callers that never
+  // render a night sky don't need to pass it.
+  mode = 'dark',
 }) {
   const date = now instanceof Date ? now : new Date();
   const iconCx = width * 0.78;
@@ -175,18 +213,22 @@ export default function SkyBackdrop({
     [kind, width, height],
   );
 
-  const cloudColor = CLOUD_LAYER_COLORS[kind] || CLOUD_LAYER_COLORS.day;
+  const nightClouds = NIGHT_CLOUD_COLORS[mode] || NIGHT_CLOUD_COLORS.dark;
+  const cloudColor = kind === 'night' ? nightClouds.back : CLOUD_LAYER_COLORS[kind] || CLOUD_LAYER_COLORS.day;
+  const cloudFrontColor = kind === 'night' ? nightClouds.front : kind === 'day' ? DAY_CLOUD_FRONT : cloudColor;
   // "Below the text boxes" clouds need a measured header position same as
   // the sun/moon; fall back the same way iconCy does if it isn't ready yet.
   const effectiveHeaderTop = headerHeight > 0 ? headerTop : 0;
   const effectiveHeaderHeight = headerHeight > 0 ? headerHeight : height * 0.11;
+  const stopLocations = gradientStopLocations(stops);
 
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
       <Defs>
         <LinearGradient id="skyGradient" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={stops[0]} />
-          <Stop offset="1" stopColor={stops[1]} />
+          {stops.map((color, i) => (
+            <Stop key={i} offset={stopLocations[i]} stopColor={color} />
+          ))}
         </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width={width} height={height} fill="url(#skyGradient)" />
@@ -214,6 +256,7 @@ export default function SkyBackdrop({
           headerTop={effectiveHeaderTop}
           headerHeight={effectiveHeaderHeight}
           color={cloudColor}
+          frontColor={cloudFrontColor}
           nightDim={kind === 'night'}
         />
       )}

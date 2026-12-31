@@ -1,0 +1,58 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:#0A0D11;color:#F2F4F6;width:1360px}
+:root{--bg:#0F1216;--sf:#161B21;--in:#1E252D;--bd:#2A323C;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--ink:#1b1608}
+.L{background:#DDE5EE;--bg:#EAF0F7;--sf:#FFFFFF;--in:#F3F6FA;--bd:#C5D0DC;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--ink:#fff;color:#15202B}
+h1{font-size:20px;font-weight:800;padding:28px 28px 0}#R{padding:28px;display:flex;gap:24px;align-items:flex-start}.col{width:390px}
+.cap{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:10px}
+.ph{width:390px;height:844px;border-radius:32px;background:var(--bg);padding:22px 20px;position:relative;overflow:hidden}
+.hd{display:flex;align-items:center;gap:14px;height:44px;font-size:24px;font-weight:800;margin-bottom:12px}
+.seg{display:flex;background:var(--sf);border-radius:24px;padding:4px;height:48px;margin-bottom:14px}.seg div{flex:1;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--mu)}.seg .a{background:var(--tx);color:var(--bg)}
+.card{width:350px;height:350px;border-radius:20px;overflow:hidden;position:relative}
+.fmt{display:flex;gap:8px;margin:14px 0}.fmt div{flex:1;height:44px;border-radius:22px;background:var(--in);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--mu)}.fmt .a{border:1.5px solid var(--am);color:var(--tx)}
+.opt{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:16px;font-weight:700}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--bd);position:relative;flex:none}.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff}.sw.on{background:var(--am)}.sw.on:after{left:23px;background:var(--ink)}
+.btn{height:54px;border-radius:27px;background:var(--am);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;position:absolute;left:20px;right:20px;bottom:56px}
+.sv{position:absolute;left:0;right:0;bottom:20px;text-align:center;color:var(--mu);font-weight:700;font-size:15px}
+.note{font-size:12.5px;line-height:19px;color:var(--mu);margin-top:12px}.note b{color:var(--tx)}
+</style><body><h1>147 · Share: "Show finished towers" row, finished tower on the skyline card, no city silhouette</h1><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const MU=L?'#5B6B7A':'#A3ADB8';
+function tower(x,base,w,n,c,o={}){const fh=7,h=n*fh,dx=16,dy=8,y=base-h;let s='';
+ const [f,sd,tp]=c;
+ s+=`<polygon points="${x+w},${y} ${x+w+dx},${y-dy} ${x+w+dx},${base-dy} ${x+w},${base}" fill="${sd}"/>`;
+ s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+ s+=`<polygon points="${x},${y} ${x+dx},${y-dy} ${x+w+dx},${y-dy} ${x+w},${y}" fill="${tp}"/>`;
+ for(let i=0;i<n;i++){const yy=y+i*fh;s+=`<line x1="${x}" x2="${x+w}" y1="${yy}" y2="${yy}" stroke="rgba(0,0,0,.25)" stroke-width="1"/>`;
+  const lit=o.lit!==false&&i<n*.8;for(let k=0;k<2;k++)s+=`<rect x="${x+w*.25+k*w*.32}" y="${yy+2}" width="${w*.16}" height="3" fill="${lit?'#FFE9B0':'rgba(0,0,0,.35)'}"/>`;}
+ if(o.flag){s+=`<rect x="${x-1}" y="${y-3}" width="${w+2}" height="3" fill="#E0B341"/><line x1="${x+w*.5}" x2="${x+w*.5}" y1="${y-3}" y2="${y-22}" stroke="#E0B341" stroke-width="2"/><polygon points="${x+w*.5},${y-22} ${x+w*.5+14},${y-18} ${x+w*.5},${y-14}" fill="#E0B341"/>`;}
+ return `<g opacity="${o.op||1}">${s}</g>`;}
+const T=['#2DD4BF,#0F8F7E,#5EEAD4','#FB923C,#C2561F,#FDBA74','#FACC15,#B8890B,#FDE047','#A78BFA,#6D4FD0,#C4B5FD'].map(x=>x.split(','));
+const OLD=['#7a4a38','#4a2a1c','#9b6a55'];
+const STARS=Array.from({length:40},(_,i)=>`<circle cx="${(i*83)%350}" cy="${(i*47)%190}" r="${i%5?1:1.6}" fill="#fff" opacity=".7"/>`).join('');
+function card(finished,single){
+ const base=335;let g='';
+ if(single){
+  if(finished)g+=tower(152,base-4,60,21,OLD,{op:.5,flag:true,lit:false});
+  g+=tower(142,base,66,15,T[1]);
+ }else{
+  if(finished){
+   g+=tower(24,base-4,40,19,OLD,{op:.5,flag:true,lit:false});
+   g+=tower(134,base-4,40,18,OLD,{op:.5,flag:true,lit:false});
+   g+=tower(272,base-4,44,20,OLD,{op:.5,flag:true,lit:false});
+  }
+  g+=tower(14,base,44,13,T[0]);
+  g+=tower(124,base,44,11,T[1]);
+  g+=tower(196,base,44,7,T[2]);
+  g+=tower(262,base,50,14,T[3]);
+ }
+ const txt=single?`<div style="position:absolute;left:14px;top:14px;width:200px;background:rgba(10,12,28,.78);border-radius:16px;padding:10px 12px"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3ADB8">READ 10 MINUTES</div><div style="font-size:18px;font-weight:800;margin-top:1px">26 floors built</div><div style="font-size:13px;color:#A3ADB8;margin-top:2px">26 day run</div></div>`
+ :`<div style="position:absolute;left:14px;top:14px;width:200px;background:rgba(10,12,28,.78);border-radius:16px;padding:10px 12px"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3ADB8">SKYLINE</div><div style="font-size:17px;font-weight:800;margin-top:1px">4 towers standing</div><div style="font-size:24px;font-weight:800;line-height:28px">27 <span style="font-size:14px;font-weight:700">day best run</span></div><div style="font-size:12px;color:#A3ADB8">63 floors built</div></div>`;
+ return `<div class=card style="background:linear-gradient(#0B1030,#1B2260 70%,#2A2F73);color:#F2F4F6"><svg width=350 height=350 style="position:absolute;inset:0">${STARS}${g}<rect x=0 y=335 width=350 height=15 fill="#0A0D1F"/></svg>${txt}</div>`;}
+const SW=on=>`<div class="sw ${on?'on':''}"></div>`;
+const page=(sub,finished,single,rows)=>`<div class=ph><div class=hd><svg width=24 height=24 viewBox="0 0 24 24" fill=none stroke="${MU}" stroke-width=2.4 stroke-linecap=round stroke-linejoin=round><path d="M15 5l-7 7 7 7"/></svg>Share</div><div class=seg><div class="${single?'a':''}">This tower</div><div class="${single?'':'a'}">My whole skyline</div></div>${card(finished,single)}<div class=fmt><div class=a>Square</div><div>Story</div><div>Clip</div></div><div class=opt><span>Show @sawan</span>${SW(1)}</div>${rows}<div class=btn>Share</div><div class=sv>Save to photos</div></div>`;
+const row=on=>`<div class=opt><span>Show finished towers</span>${SW(on)}</div>`;
+document.getElementById('R').innerHTML=
+`<div class=col><div class=cap>A · WHOLE SKYLINE, FINISHED ON</div>${page('',true,false,row(1))}<div class=note><b>Layout rule.</b> The stats panel never overlaps a tower: it is 200 wide and about 90 high in the top left, and the towers (faded ones and flags included) are scaled to stay below it, with at least 12 of clear space. If a skyline is taller, the towers shrink; the panel does not grow. Applies to Square, Story and Clip.<br><br><b>New row</b> "Show finished towers" under Show @username, same 48 row and the shared switch (board 148). It opens set to the app-wide Show finished towers setting (on by default in the app), for the whole skyline and for a single tower. The user can flip it either way for this share only, and it is not saved. Each tower gets at most <b>one</b> finished tower, its latest, drawn faded with a gold cap and flag directly behind that tower (here behind teal, orange and purple; yellow has none). Older finished towers of a habit are never drawn, the same rule as the live skyline. The crop includes the faded towers. No city silhouette.</div></div>`+
+`<div class=col><div class=cap>B · WHOLE SKYLINE, FINISHED OFF</div>${page('',false,false,row(0))}<div class=note>Switch off: the card shows only the current towers, and the faded ones are gone. Story and Clip follow the same rule.</div></div>`+
+`<div class=col><div class=cap>C · THIS TOWER, FINISHED ON</div>${page('',true,true,row(1))}<div class=note><b>This tower</b> also has the row, set from the same app-wide setting. It shows that habit's latest finished tower faded directly behind the current one, and no older ones. Off gives the plain current tower. No city silhouette. The finished-tower share page keeps its own locked layout.</div></div>`;
+</script>

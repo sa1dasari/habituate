@@ -4,11 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AddFriendModal from './AddFriendModal';
 import AvatarImage from './AvatarImage';
+import GradientIcon from './GradientIcon';
 import Toast from './Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useFriends } from '../hooks/useFriends';
 import { useToast } from '../hooks/useToast';
-import { radii, spacing } from '../theme';
+import { iconHues, radii, spacing } from '../theme';
 
 /**
  * One invite picker shared by every "invite to X" flow (Shared Habits,
@@ -24,7 +25,8 @@ import { radii, spacing } from '../theme';
  * invite worked at all, across every "invite to X" flow that uses it.
  */
 export default function InviteFriendsSheet({ visible, onClose, onInvite, busy = false, title = 'Invite a friend' }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { friends } = useFriends();
   const [addFriendVisible, setAddFriendVisible] = useState(false);
@@ -36,10 +38,10 @@ export default function InviteFriendsSheet({ visible, onClose, onInvite, busy = 
       // The toast renders inside this same Modal, so closing it immediately
       // would hide the toast along with it before anyone could read it —
       // show the confirmation first, close shortly after.
-      showToast(`Invite sent — ${label} will see it next time they open Habituate.`, 'success');
+      showToast(`Invite sent: ${label} will see it next time they open Habituate.`, 'success');
       setTimeout(onClose, 900);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't send invite — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't send invite: try again.", 'error');
     }
   };
 
@@ -57,7 +59,7 @@ export default function InviteFriendsSheet({ visible, onClose, onInvite, busy = 
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           {friends.length === 0 ? (
             <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="account-plus-outline" size={28} color={colors.textMuted} />
+              <GradientIcon name="account-plus" size={28} hue={hues.purple} />
               <Text style={styles.emptyTitle}>No friends yet</Text>
               <Text style={styles.emptyBody}>Add one first, then invite them here.</Text>
               <Pressable style={styles.primaryButton} onPress={() => setAddFriendVisible(true)}>

@@ -9,6 +9,10 @@
  * CommunityComingSoonScreen (App.js) instead of removing the tab.
  * COACH_ENABLED: unlike Community, false removes the coach entry points
  * outright (TodayScreen.js) rather than showing a stand-in.
+ * NOTIFICATIONS_ENABLED: there's no Notifications tab in v1 (owner decision
+ * 2026-12-19) — false removes the Profile row entirely (ProfileScreen.js),
+ * same as COACH_ENABLED's outright-removal approach, not a stand-in.
  */
 export const COMMUNITY_ENABLED = false;
 export const COACH_ENABLED = false;
+export const NOTIFICATIONS_ENABLED = false;

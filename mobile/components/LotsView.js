@@ -1,9 +1,11 @@
 import React, { useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import LotTile, { LotLegend, SIZE as DEFAULT_TILE_SIZE, TILE_GAP } from './LotTile';
 import HoldPillButton from './HoldPillButton';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
-import { fonts } from '../theme';
+import { skyTextColors } from '../utils/sky';
+import { fonts, radii } from '../theme';
 
 // Must match `styles.list`'s paddingHorizontal below — kept as one constant
 // so the tile-fill math and the actual padding can't drift apart.
@@ -21,7 +23,8 @@ const LIST_PADDING = 20;
  * section 4a), so a BOOLEAN weekly/monthly habit is correctly blocked from
  * a second same-day hold and a COUNT one isn't, with no extra plumbing.
  */
-export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme }) {
+export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpenSheet, onAddHabit, tapToBuild, theme, towerTheme, skyKind, mode }) {
+  const skyColors = useMemo(() => skyTextColors(skyKind, mode), [skyKind, mode]);
   // Each tile's square size (LotTile.js's SIZE) is a fixed 76dp regardless of
   // device width, so the strip almost never divides evenly into whole tiles
   // — scrolled to the newest period, the leftmost tile was sliced by
@@ -43,8 +46,46 @@ export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpe
 
   const overlayInset = useTabBarOverlayInset();
 
+  const isEmpty = rows.length === 0;
+
+  // The add-habit button + its context (empty text, or nothing for the
+  // populated case) — a separate block so the empty case can be centered in
+  // the leftover vertical space below instead of sitting right under the
+  // stage, where it collided with SkyBackdrop's sun (that icon's position is
+  // tuned for the Daily tab's tower scene, not this list, which starts much
+  // higher up with nothing above it when there are no rows yet).
+  const addHabitBlock = (
+    <>
+      {isEmpty && (
+        <Text style={[styles.empty, { color: skyColors.meta }]}>
+          No weekly or monthly habits yet. Lay a foundation with a weekly or monthly target to see it here.
+        </Text>
+      )}
+      {/* Board 113: the same FoundationTemplates picker the Daily tab's
+          dashed "+ New" tile already opens — shown whether or not the tab
+          has any habits yet, since an empty tab has no other way in. */}
+      <Pressable
+        onPress={onAddHabit}
+        style={[
+          styles.addHabitBtn,
+          {
+            borderColor: theme.amber,
+            backgroundColor: mode === 'dark' ? 'rgba(22,27,33,0.82)' : 'rgba(255,255,255,0.84)',
+          },
+        ]}
+        testID="lots-add-habit"
+        accessibilityRole="button"
+        accessibilityLabel="Add a weekly or monthly habit"
+      >
+        <MaterialCommunityIcons name="plus" size={20} color={theme.amber} />
+        <Text style={[styles.addHabitText, { color: theme.amber }]}>Add a weekly or monthly habit</Text>
+      </Pressable>
+      {!isEmpty && <LotLegend theme={theme} />}
+    </>
+  );
+
   return (
-    <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 24 + overlayInset }]}>
+    <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 24 + overlayInset, flexGrow: 1 }]}>
       {rows.map((row) => (
         <LotRow
           key={row.habitId}
@@ -57,19 +98,15 @@ export default function LotsView({ rows, habitsById, getCanBuild, onBuild, onOpe
           theme={theme}
           towerTheme={towerTheme}
           tileSize={tileSize}
+          skyColors={skyColors}
         />
       ))}
-      {rows.length === 0 && (
-        <Text style={[styles.empty, { color: theme.muted }]}>
-          No weekly or monthly habits yet. Lay a foundation with a weekly or monthly target to see it here.
-        </Text>
-      )}
-      {rows.length > 0 && <LotLegend theme={theme} />}
+      {isEmpty ? <View style={styles.emptyCenter}>{addHabitBlock}</View> : addHabitBlock}
     </ScrollView>
   );
 }
 
-const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme, tileSize }) {
+const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, onOpenSheet, tapToBuild, theme, towerTheme, tileSize, skyColors }) {
   const stripRef = useRef(null);
   const canBuild = habit ? getCanBuild(habit.id) : false;
   // `row.periods` can reach back years (the lot sheet's own backdating
@@ -94,8 +131,8 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
       <View style={styles.header}>
         <View style={[styles.dot, { backgroundColor: row.color }]} />
         <View style={styles.headerText}>
-          <Text style={[styles.name, { color: theme.text }]}>{row.name}</Text>
-          <Text style={[styles.meta, { color: theme.muted }]}>
+          <Text style={[styles.name, { color: skyColors.main }]}>{row.name}</Text>
+          <Text style={[styles.meta, { color: skyColors.meta }]}>
             {row.cadenceLabel}
             {row.runLabel ? ` · ${row.runLabel}` : ''}
           </Text>
@@ -118,6 +155,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
             color={row.color}
             theme={theme}
             towerTheme={towerTheme}
+            skyColors={skyColors}
             onPress={pressHandlers[i]}
             size={tileSize}
             last={i === stripPeriods.length - 1}
@@ -126,7 +164,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
       </ScrollView>
 
       <View style={styles.pillRow}>
-        <Text style={[styles.pillLabel, { color: theme.muted }]}>
+        <Text style={[styles.pillLabel, { color: skyColors.meta }]}>
           {row.periodKind === 'monthly' ? 'This month' : 'This week'}
         </Text>
         <HoldPillButton
@@ -139,6 +177,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
           theme={theme}
         />
       </View>
+
       <Pressable
         onPress={() => onOpenSheet?.(row, currentPeriod)}
         hitSlop={8}
@@ -146,7 +185,7 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
         accessibilityRole="button"
         accessibilityLabel={`Add a ${row.name} check-in for another day`}
       >
-        <Text style={[styles.addAnotherDay, { color: row.color }]}>Add for another day ›</Text>
+        <Text style={[styles.addAnotherDay, { color: skyColors.link }]}>Add for another day ›</Text>
       </Pressable>
       <View style={[styles.divider, { backgroundColor: 'rgba(128,128,128,0.2)' }]} accessibilityElementsHidden importantForAccessibility="no" />
     </View>
@@ -155,6 +194,10 @@ const LotRow = React.memo(function LotRow({ row, habit, getCanBuild, onBuild, on
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: LIST_PADDING, paddingTop: 16 },
+  // Centers the empty-state text + add-habit button in the available space
+  // below the sky's sun icon, instead of both sitting right at the top of
+  // the scroll area where they collided with it.
+  emptyCenter: { flex: 1, justifyContent: 'center' },
   row: { marginBottom: 20 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   dot: { width: 14, height: 14, borderRadius: 4, marginRight: 10 },
@@ -169,5 +212,23 @@ const styles = StyleSheet.create({
   pillLabel: { fontFamily: fonts.semiBold, fontSize: 13 },
   addAnotherDay: { fontFamily: fonts.semiBold, fontSize: 13, marginTop: 10 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 16 },
-  empty: { fontSize: 14, textAlign: 'center', marginTop: 40 },
+  // marginTop was 40 before — redundant now that emptyCenter vertically
+  // centers this block itself, and that fixed value was part of what
+  // collided with the sun icon.
+  empty: { fontSize: 14, textAlign: 'center', marginBottom: 8 },
+  // Board 113: dashed border, own translucent backing fill so it stays
+  // legible over any sky kind behind it, 12 gap down to the legend card.
+  addHabitBtn: {
+    height: 56,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 16,
+    marginBottom: 12,
+  },
+  addHabitText: { fontFamily: fonts.bold, fontSize: 14 },
 });

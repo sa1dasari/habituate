@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AppleAuthenticationButton, AppleAuthenticationButtonStyle, AppleAuthenticationButtonType } from 'expo-apple-authentication';
 import GoogleIcon from '../components/GoogleIcon';
+import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../hooks/useAuth';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { fonts, radii, skylineUI, spacing } from '../theme';
@@ -96,11 +97,10 @@ export default function SignupScreen({ onGoToLogin }) {
               />
 
               <Text style={styles.label}>Password</Text>
-              <TextInput
+              <PasswordInput
                 style={styles.input}
                 value={password}
                 onChangeText={setPassword}
-                secureTextEntry
                 returnKeyType="done"
                 onSubmitEditing={handleSignUp}
                 placeholder="At least 6 characters"

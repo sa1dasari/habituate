@@ -34,16 +34,19 @@ public class PersonalStreakFreezeScheduler {
     private final CheckInRepository checkInRepository;
     private final StreakFreezeRepository streakFreezeRepository;
     private final ShieldAwardService shieldAwardService;
+    private final HabitService habitService;
 
     public PersonalStreakFreezeScheduler(
             HabitRepository habitRepository,
             CheckInRepository checkInRepository,
             StreakFreezeRepository streakFreezeRepository,
-            ShieldAwardService shieldAwardService) {
+            ShieldAwardService shieldAwardService,
+            HabitService habitService) {
         this.habitRepository = habitRepository;
         this.checkInRepository = checkInRepository;
         this.streakFreezeRepository = streakFreezeRepository;
         this.shieldAwardService = shieldAwardService;
+        this.habitService = habitService;
     }
 
     /** Offset from the group sweep (:05) so the two daily jobs don't contend for the same rows at once. */
@@ -83,6 +86,10 @@ public class PersonalStreakFreezeScheduler {
 
         if (shieldAwardService.getAvailable(habit.getUserId()) > 0) {
             streakFreezeRepository.save(new StreakFreeze(habit.getUserId(), habit.getId(), dayToCheck, StreakFreeze.PERSONAL_GRACE));
+            // Keeps habits.current_streak/longest_streak in step with this
+            // freeze — HabitService.toResponse() reads those directly now
+            // rather than recomputing from scratch on every list call.
+            habitService.recomputeAndPersistStreak(habit, ZoneOffset.UTC);
         }
         // else: no shield banked — the gap day stays unfrozen and the streak breaks normally.
     }

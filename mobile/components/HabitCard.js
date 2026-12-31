@@ -308,10 +308,10 @@ export default function HabitCard({
               {countMode
                 ? todayCount > 0
                   ? `${todayCount} logged today`
-                  : 'Nothing logged yet today — whenever you get to it.'
+                  : 'Nothing logged yet today: whenever you get to it.'
                 : loggedToday
                   ? `Logged today at ${formatClockTime(loggedToday.occurredAt)}`
-                  : 'Not logged yet today — whenever you get to it.'}
+                  : 'Not logged yet today: whenever you get to it.'}
             </Text>
 
             {showBar ? (

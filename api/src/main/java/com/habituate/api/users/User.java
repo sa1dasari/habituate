@@ -51,6 +51,25 @@ public class User {
     @Column
     private String gender;
 
+    /** Board 116 (owner-approved via design-review, 2026-12-08): replaces the editable
+     * phoneNumber/address/gender fields above, which are no longer written to by any endpoint —
+     * their columns stay (nulled out in one one-time data fix, not dropped) but nothing in the
+     * API surface reads or writes them anymore. Optional, free text, capped at 120 chars for bio
+     * at the DTO layer (this column itself isn't length-limited). */
+    @Column
+    private String pronouns;
+
+    @Column
+    private String bio;
+
+    /** Null = hasn't passed the one-time 16+ age check yet (App.js blocks entry behind this,
+     * same pattern as the username gate) — independent of whether dateOfBirth already has a
+     * value from the old editable field, since every account (new or pre-existing) must pass
+     * through this gate once. Set only on a passing result; a failing one leaves this null and
+     * the account permanently blocked (owner decision: block outright, not a soft warning). */
+    @Column
+    private Instant ageGateCompletedAt;
+
     public static final String VISIBILITY_PUBLIC = "PUBLIC";
     public static final String VISIBILITY_PRIVATE = "PRIVATE";
 
@@ -143,6 +162,30 @@ public class User {
 
     public void setGender(String gender) {
         this.gender = gender;
+    }
+
+    public String getPronouns() {
+        return pronouns;
+    }
+
+    public void setPronouns(String pronouns) {
+        this.pronouns = pronouns;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public void setBio(String bio) {
+        this.bio = bio;
+    }
+
+    public Instant getAgeGateCompletedAt() {
+        return ageGateCompletedAt;
+    }
+
+    public void setAgeGateCompletedAt(Instant ageGateCompletedAt) {
+        this.ageGateCompletedAt = ageGateCompletedAt;
     }
 
     /** Never returns null, even for a pre-existing row where the column itself reads back null

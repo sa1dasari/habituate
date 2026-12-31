@@ -1,24 +1,39 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ViewShot from 'react-native-view-shot';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import GlideSegmentedControl from './GlideSegmentedControl';
 import ShareCard from './ShareCard';
 import Toast from './Toast';
+import ToggleSwitch from './ToggleSwitch';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useAuth } from '../hooks/useAuth';
 import { useHabits } from '../hooks/useHabits';
+import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
 import { useToast } from '../hooks/useToast';
 import { hasDailyTarget } from '../utils/cadence';
 import api from '../api/client';
-import { fonts, radii, shadowLg, spacing } from '../theme';
+import { fonts, radii, spacing } from '../theme';
 
 /**
- * Board 86: "This tower" vs "My whole skyline", format Square/Story/Clip, a
+ * Board 104 (owner-approved 2026-12-04, revised from board 86): a full
+ * page, not a bottom sheet — owner direction was that sharing "can take
+ * the full page instead of showing a bar that popped up." Still opened
+ * the same way everywhere (`visible`/`onClose` props, no navigation
+ * change at any of the three call sites) — only the internal layout
+ * changed, from a bottom-anchored sheet with a backdrop/handle to a
+ * plain full-screen Modal with a back arrow + title, matching how every
+ * other full-page Modal in this app already reads as "took over the
+ * screen" (LotSheet.js, ArchivedTowersSheet.js).
+ *
+ * "This tower" vs "My whole skyline", format Square/Story/Clip, a
  * Show-@username switch, preview, Share, Save to photos. Pass `habit` when
  * opened from a specific tower (TowerSheet) — it's preselected but the
- * skyline option is still offered, matching the board's persistent 2-row
- * choice; pass `habit={null}` when opened from Profile's "Share my skyline"
+ * skyline option is still offered, matching the board's persistent 2-way
+ * switch; pass `habit={null}` when opened from Profile's "Share my skyline"
  * row, which preselects the skyline option instead (board 15). The full
  * active-tower list for the skyline option is fetched here via useHabits()
  * rather than requiring every call site to pass it. Clip is shown per the
@@ -28,13 +43,14 @@ import { fonts, radii, shadowLg, spacing } from '../theme';
  * Pass `row` (a FinishedTowerResponse, from FinishedTowerSheet.js) to share a
  * single topped-out segment instead — there's no "This tower"/"My whole
  * skyline" choice to offer here (a finished segment isn't part of either),
- * so the sheet locks to subject='finished' and hides the radio rows
- * entirely when `row` is given.
+ * so the page locks to subject='finished' and hides the switch entirely
+ * when `row` is given.
  */
 export default function ShareSheet({ visible, onClose, habit, row }) {
   const { colors } = useAppTheme();
   const { user } = useAuth();
   const { habits } = useHabits();
+  const { showFinishedTowers: appWideShowFinishedTowers } = useShowFinishedTowers();
   const { toast, showToast, hideToast } = useToast();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -42,6 +58,14 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
   const [subject, setSubject] = useState(row ? 'finished' : habit ? 'tower' : 'skyline');
   const [format, setFormat] = useState('square');
   const [showUsername, setShowUsername] = useState(true);
+  // Board 147: this share only, never persisted — initialised from the
+  // app-wide setting each time the sheet opens (below), but changing it
+  // here doesn't write back to useShowFinishedTowers.
+  const [showFinishedTowers, setShowFinishedTowers] = useState(appWideShowFinishedTowers);
+  // Board 149: per-share only, defaulted on, not tied to any app-wide
+  // setting (there isn't one for this) — only offered for the whole-skyline
+  // subject, and only below the 8-tower cap past which labels never render.
+  const [showTowerNames, setShowTowerNames] = useState(true);
   const [username, setUsername] = useState(null);
   const shareCardRef = React.useRef(null);
 
@@ -52,6 +76,11 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
     // layout for it) — reset away from a Story/Clip pick left over from a
     // previous tower/skyline share.
     if (row) setFormat('square');
+    // Board 147: re-initialise from the app-wide setting on every open,
+    // rather than carrying over whatever the user last picked for a
+    // previous share.
+    setShowFinishedTowers(appWideShowFinishedTowers);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, habit, row]);
 
   useEffect(() => {
@@ -76,28 +105,48 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
     try {
       const base64 = await shareCardRef.current?.capture?.();
       if (!base64) {
-        showToast("Couldn't build the share image — try again.", 'error');
+        showToast("Couldn't build the share image: try again.", 'error');
         return;
       }
-      await Share.share(
-        { url: `data:image/png;base64,${base64}` },
-        { dialogTitle: subject === 'skyline' ? 'Share your skyline' : 'Share your tower' },
-      );
-    } catch (err) {
-      if (err?.message !== 'User did not share') {
-        showToast(err instanceof Error ? err.message : "Couldn't share — try again.", 'error');
+      // A data: URI (the old approach here) isn't a real file — Android's
+      // share sheet and apps like WhatsApp/Instagram need an actual
+      // content-resolvable file with a real extension/MIME type, not a raw
+      // base64 string. Same pattern utils/dataExport.js already established
+      // for CSV/JSON export: write to a temp cache file, then hand that
+      // file's URI to expo-sharing rather than React Native's own Share
+      // module (whose `url` option is unreliable for images on Android).
+      const file = new File(Paths.cache, `habituate-share-${Date.now()}.png`);
+      if (file.exists) file.delete();
+      file.create();
+      file.write(base64, { encoding: 'base64' });
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (!canShare) {
+        throw new Error('Sharing is not available on this device.');
       }
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'image/png',
+        dialogTitle: subject === 'skyline' ? 'Share your skyline' : 'Share your tower',
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Couldn't share: try again.", 'error');
     }
   };
 
   if (!row && !habit && !towerHabits.length) return null;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <SafeAreaView style={styles.sheet} edges={['bottom']}>
-        <View style={styles.handle} />
-        <Text style={styles.title}>Share</Text>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={styles.page} edges={['top', 'bottom']}>
+        <View style={styles.header}>
+          <Pressable onPress={onClose} hitSlop={12} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Back">
+            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.textPrimary} />
+          </Pressable>
+          <Text style={styles.pageTitle}>Share</Text>
+          <View style={styles.backBtn} />
+        </View>
+
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Text style={styles.subtitle}>Choose what to share and how.</Text>
 
         {row ? (
@@ -148,35 +197,33 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
         )}
 
         <Text style={styles.sectionLabel}>FORMAT</Text>
-        <View style={styles.formatRow}>
-          {(row
+        {(() => {
+          const formatOptions = row
             ? [{ key: 'square', label: 'Square' }]
             : [
                 { key: 'square', label: 'Square' },
                 { key: 'story', label: 'Story' },
                 { key: 'clip', label: 'Clip' },
-              ]
-          ).map((f) => (
-            <Pressable
-              key={f.key}
-              onPress={() => {
-                if (f.key === 'clip') {
+              ];
+          return (
+            <GlideSegmentedControl
+              segments={formatOptions}
+              activeIndex={Math.max(0, formatOptions.findIndex((f) => f.key === format))}
+              onChange={(key) => {
+                if (key === 'clip') {
                   showToast('Clips are coming soon.');
                   return;
                 }
-                setFormat(f.key);
+                setFormat(key);
               }}
-              style={[styles.formatPill, format === f.key ? styles.formatPillActive : null]}
-              accessibilityRole="button"
-              accessibilityLabel={f.label}
-              accessibilityState={{ selected: format === f.key }}
-            >
-              <Text style={[styles.formatPillText, format === f.key ? styles.formatPillTextActive : null]}>
-                {f.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+              trackColor={colors.border}
+              pillColor={colors.accent}
+              onPillColor="#FFFFFF"
+              mutedColor={colors.textSecondary}
+              style={styles.formatRow}
+            />
+          );
+        })()}
 
         {username ? (
           <View style={styles.row}>
@@ -184,15 +231,47 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
               <Text style={styles.rowTitle}>Show @{username}</Text>
               <Text style={styles.rowSubtitle}>Adds your username to the card.</Text>
             </View>
-            <Pressable
-              onPress={() => setShowUsername((v) => !v)}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: showUsername }}
+            <ToggleSwitch
+              value={showUsername}
+              onValueChange={setShowUsername}
               accessibilityLabel={`Show @${username} on the card`}
-              style={[styles.toggle, showUsername ? styles.toggleOn : null]}
-            >
-              <View style={[styles.toggleThumb, showUsername ? styles.toggleThumbOn : null]} />
-            </Pressable>
+              testID="share-sheet-show-username"
+            />
+          </View>
+        ) : null}
+
+        {/* Board 147: not offered for a single finished-tower share — that
+            page's layout is locked and has nothing of its own to fade behind. */}
+        {subject !== 'finished' ? (
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Show finished towers</Text>
+              <Text style={styles.rowSubtitle}>The latest finished tower stands behind each current one.</Text>
+            </View>
+            <ToggleSwitch
+              value={showFinishedTowers}
+              onValueChange={setShowFinishedTowers}
+              accessibilityLabel="Show finished towers on the card"
+              testID="share-sheet-show-finished-towers"
+            />
+          </View>
+        ) : null}
+
+        {subject === 'skyline' ? (
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Show tower names</Text>
+              <Text style={styles.rowSubtitle}>
+                {towerHabits.length > 8 ? 'Names show for up to 8 towers.' : 'Labels each tower on the card.'}
+              </Text>
+            </View>
+            <ToggleSwitch
+              value={showTowerNames && towerHabits.length <= 8}
+              onValueChange={setShowTowerNames}
+              disabled={towerHabits.length > 8}
+              accessibilityLabel="Show tower names on the card"
+              testID="share-sheet-show-tower-names"
+            />
           </View>
         ) : null}
 
@@ -213,26 +292,27 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
               row={subject === 'finished' ? row : null}
               format={format === 'story' ? 'story' : 'square'}
               showUsername={showUsername}
+              showFinishedTowers={subject !== 'finished' && showFinishedTowers}
+              showTowerNames={subject === 'skyline' && showTowerNames}
               username={username}
             />
           </ViewShot>
         </View>
+        </ScrollView>
 
-        <Pressable onPress={handleShare} style={styles.shareBtn} accessibilityRole="button" accessibilityLabel="Share">
-          <Text style={styles.shareBtnText}>Share</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => showToast('Saving to photos is coming soon.')}
-          style={styles.saveLink}
-          accessibilityRole="button"
-          accessibilityLabel="Save to photos"
-        >
-          <Text style={styles.saveLinkText}>Save to photos</Text>
-        </Pressable>
-
-        <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Close">
-          <MaterialCommunityIcons name="close" size={20} color={colors.textMuted} />
-        </Pressable>
+        <View style={styles.bottomBar}>
+          <Pressable onPress={handleShare} style={styles.shareBtn} accessibilityRole="button" accessibilityLabel="Share">
+            <Text style={styles.shareBtnText}>Share</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => showToast('Saving to photos is coming soon.')}
+            style={styles.saveLink}
+            accessibilityRole="button"
+            accessibilityLabel="Save to photos"
+          >
+            <Text style={styles.saveLinkText}>Save to photos</Text>
+          </Pressable>
+        </View>
       </SafeAreaView>
       <Toast toast={toast} onHide={hideToast} />
     </Modal>
@@ -241,24 +321,18 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
 
 function makeStyles(colors) {
   return StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: 'rgba(8,10,16,0.6)' },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radii.lg,
-      borderTopRightRadius: radii.lg,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.lg,
-      ...shadowLg,
+    // Board 104: a full page, not a bottom sheet — back arrow (48 tap
+    // area) + "Share" title, no backdrop/handle at all.
+    page: { flex: 1, backgroundColor: colors.surface },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.sm,
     },
-    handle: {
-      alignSelf: 'center',
-      width: 40,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.border,
-      marginBottom: spacing.md,
-    },
+    backBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    pageTitle: { fontFamily: fonts.extraBold, fontSize: 28, lineHeight: 34, color: colors.textPrimary },
+    scrollContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
     title: { fontFamily: fonts.extraBold, fontSize: 24, color: colors.textPrimary },
     subtitle: { fontFamily: fonts.regular, fontSize: 14, color: colors.textMuted, marginTop: 2, marginBottom: spacing.md },
     row: {
@@ -292,38 +366,26 @@ function makeStyles(colors) {
       marginTop: spacing.md,
       marginBottom: spacing.sm,
     },
-    formatRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
-    formatPill: {
-      flex: 1,
-      paddingVertical: spacing.sm,
-      borderRadius: radii.pill,
-      alignItems: 'center',
-      backgroundColor: colors.border,
-    },
-    formatPillActive: { borderWidth: 2, borderColor: colors.accent, backgroundColor: 'transparent' },
-    formatPillText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.textPrimary },
-    formatPillTextActive: { color: colors.accent },
-    toggle: {
-      width: 48,
-      height: 28,
-      borderRadius: 14,
-      backgroundColor: colors.border,
-      justifyContent: 'center',
-      paddingHorizontal: 3,
-    },
-    toggleOn: { backgroundColor: colors.accent },
-    toggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.background },
-    toggleThumbOn: { alignSelf: 'flex-end' },
+    formatRow: { marginBottom: spacing.sm },
     previewWrap: { alignItems: 'center', marginVertical: spacing.md },
+    // Board 104: pinned at the bottom of the page (outside the scroll
+    // area), Share 54 high, Save to photos a 48 tap area.
+    bottomBar: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
     shareBtn: {
+      minHeight: 54,
       backgroundColor: colors.accent,
       borderRadius: radii.pill,
-      paddingVertical: spacing.md,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     shareBtnText: { fontFamily: fonts.extraBold, fontSize: 16, color: '#1A1300' },
-    saveLink: { alignItems: 'center', paddingVertical: spacing.sm },
+    saveLink: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
     saveLinkText: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.textMuted },
-    closeBtn: { position: 'absolute', top: spacing.sm, right: spacing.lg },
   });
 }

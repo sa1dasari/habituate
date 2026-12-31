@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg from 'react-native-svg';
 import ConfirmModal from './ConfirmModal';
+import ProtectionInfoModal from './ProtectionInfoModal';
 import ShareSheet from './ShareSheet';
 import Toast from './Toast';
 import HoldPillButton from './HoldPillButton';
@@ -98,6 +99,12 @@ export default function TowerSheet({
   // device: "Rendered more hooks than during the previous render").
   const [amountInput, setAmountInput] = useState('');
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
+  // Lost its only entry point in the TodayScreen->SkylineScreen swap
+  // (2026-11-25) — TodayScreen.js used to open this straight from the
+  // shield badge; nothing in the new tower sheet called it, leaving
+  // ProtectionInfoModal reachable only from the Community tab, which v1
+  // hides behind COMMUNITY_ENABLED.
+  const [shieldInfoVisible, setShieldInfoVisible] = useState(false);
   const repairPreview = useMemo(() => {
     if (!habit || (habit.streak || 0) !== 0 || !(habit.checkIns || []).length) return null;
     const zoneDays = new Set((habit.checkIns || []).map((ci) => toDateKey(ci.occurredAt)));
@@ -265,10 +272,13 @@ export default function TowerSheet({
   // The mini tower illustration: a real buildScene render of this one
   // habit, cropped to its own bounding box (scene.hitTargets[0]) — the
   // same box/floor-top math the main skyline/hold-gesture preview already
-  // use, not a hand-measured guess.
+  // use, not a hand-measured guess. `showFinishedTowers` forced false (owner
+  // decision 2026-12-29): this detail page shows only the current tower,
+  // never a faded finished one behind it, regardless of the global/per-habit
+  // show-finished-towers setting.
   const sceneHabit = useMemo(() => {
     if (!displayHabit || !categoryColors) return null;
-    return { ...toSceneHabit(displayHabit, categoryColors, effectiveMode), shieldDays: shieldDates };
+    return { ...toSceneHabit(displayHabit, categoryColors, effectiveMode, false), shieldDays: shieldDates };
   }, [displayHabit, categoryColors, shieldDates, effectiveMode]);
   const miniScene = useMemo(() => {
     if (!sceneHabit || !towerTheme) return null;
@@ -313,7 +323,6 @@ export default function TowerSheet({
 
   const currentRun = displayHabit.streak || 0;
   const bestRun = displayHabit.longestStreak || 0;
-  const closedSegmentCount = displayHabit.closedSegmentCount || 0;
   const floorCount = sceneHabit ? classifyDays(sceneHabit, todayKey).length : displayHabit.checkIns?.length || 0;
 
   // Habit age drives the tall-tower layout (the drawn tower still spans the
@@ -348,7 +357,7 @@ export default function TowerSheet({
     try {
       await toggleShield(habit.id);
     } catch (err) {
-      showToast(`Could not update Shield Day — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not update Shield Day: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -359,7 +368,16 @@ export default function TowerSheet({
   const handleRetire = async () => {
     const ok = await confirm({
       title: 'Retire this habit?',
-      message: 'It moves out of your active skyline as a grey monument. Your check-ins and run history stay saved.',
+      // Was "It moves out of your active skyline as a grey monument" — a
+      // retired habit isn't actually drawn anywhere on the live Skyline
+      // scene (utils/skylineAdapter.js always renders state:'active';
+      // skylineScene.js's monument-render path exists but nothing ever
+      // feeds it a habit to draw) — it only shows up in Finished & Retired
+      // Towers (the archive icon). Owner-reported 2026-12-04: don't claim
+      // visibility the app doesn't have; showing retired towers on the
+      // live scene is bundled into the deferred v2 3D rebuild (SKYLINE.md
+      // section 14 item 22), not v1.
+      message: "It moves off your Skyline into Finished & Retired Towers. Your check-ins and run history stay saved: restore it any time to build on it again.",
       confirmLabel: 'Retire',
       cancelLabel: 'Keep it',
     });
@@ -382,14 +400,14 @@ export default function TowerSheet({
       });
       onClose();
     } catch (err) {
-      showToast(`Could not retire habit — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not retire habit: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
   const handleTopOut = async () => {
     const ok = await confirm({
       title: 'Top out this tower?',
-      message: 'The current tower gets a gold cap and fades behind a new one. Your run keeps going — nothing resets.',
+      message: 'The current tower gets a gold cap and fades behind a new one. Your run keeps going: nothing resets.',
       confirmLabel: 'Top out',
     });
     if (!ok) return;
@@ -397,7 +415,7 @@ export default function TowerSheet({
       await topOutHabit(habit.id);
       onClose();
     } catch (err) {
-      showToast(`Could not top out — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not top out: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -424,7 +442,7 @@ export default function TowerSheet({
         await toggleCheckIn(habit.id, selectedDateKey);
       }
     } catch (err) {
-      showToast(`Could not update check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not update check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -432,7 +450,7 @@ export default function TowerSheet({
     try {
       await removeCheckIn(habit.id, checkInId);
     } catch (err) {
-      showToast(`Could not remove check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not remove check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -450,14 +468,14 @@ export default function TowerSheet({
     try {
       await addCheckIn(habit.id, 1);
     } catch (err) {
-      showToast(`Could not log progress — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not log progress: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
   const handleStepperRemove = async () => {
     try {
       await removeLastCheckIn(habit.id);
     } catch (err) {
-      showToast(`Could not undo — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not undo: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
   const handleAddAmount = async () => {
@@ -467,7 +485,7 @@ export default function TowerSheet({
       await addCheckIn(habit.id, Math.round(amount));
       setAmountInput('');
     } catch (err) {
-      showToast(`Could not log progress — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not log progress: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -534,10 +552,12 @@ export default function TowerSheet({
         </View>
       </GestureDetector>
 
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={[styles.scroll, { paddingBottom: 32 + overlayInset }]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.titleRow}>
           <View style={[styles.colorChip, { backgroundColor: towerColor }]} />
@@ -573,7 +593,7 @@ export default function TowerSheet({
         {(() => {
           const legendItems = (
             <>
-              <LegendRow swatch={<View style={[styles.ledgeSwatch, { backgroundColor: towerTheme?.ledgeColor || '#FFFFFF' }]} />} title={`Best run: ${bestRun} days`} body="The white ledge. It stays even if the run restarts." theme={theme} />
+              <LegendRow swatch={<View style={[styles.ledgeSwatch, { backgroundColor: towerTheme?.ledgeColor || '#FFFFFF' }]} />} title={`Best run: ${bestRun} days`} body="Marked in See inside's day-by-day list. It stays even if the run restarts." theme={theme} />
               <LegendRow swatch={<View style={[styles.windowSwatch, { backgroundColor: towerColor }]}><View style={[styles.windowPip, { backgroundColor: towerTheme?.windowDark }]} /></View>} title="Dark windows" body="Earlier floors. Past check-ins stay." theme={theme} />
               <LegendRow
                 swatch={
@@ -659,10 +679,8 @@ export default function TowerSheet({
                   hitSlop={10}
                   style={[
                     styles.topOutButton,
+                    styles.stepperCircle,
                     {
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
                       backgroundColor: theme.surfaceHigh,
                       opacity: displayHabit.todayCount ? 1 : 0.4,
                     },
@@ -672,18 +690,37 @@ export default function TowerSheet({
                   accessibilityLabel="Remove one"
                   accessibilityState={{ disabled: !displayHabit.todayCount }}
                 >
-                  <MaterialCommunityIcons name="minus" size={20} color={theme.text} />
+                  {/* Hand-drawn for the same reason as the "plus" button
+                      below — this glyph was the other half of the
+                      two-flat-dashes screenshot; only "plus" was fixed at
+                      the time, leaving this one still exposed to the same
+                      font-rendering issue. */}
+                  <View style={[styles.minusBar, { backgroundColor: theme.text }]} />
                 </Pressable>
                 <Text style={[styles.runHeadline, { color: theme.text, fontSize: 20 }]}>{displayHabit.todayCount || 0}</Text>
                 <Pressable
                   onPress={handleStepperAdd}
                   hitSlop={10}
-                  style={[styles.topOutButton, { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.amber }]}
+                  style={[styles.topOutButton, styles.stepperCircle, { backgroundColor: theme.amber }]}
                   testID="tower-sheet-amount-plus"
                   accessibilityRole="button"
                   accessibilityLabel="Add one"
                 >
-                  <MaterialCommunityIcons name="plus" size={20} color="#1A1300" />
+                  {/* Hand-drawn instead of MaterialCommunityIcons "plus" —
+                      on-device (reported with a screenshot) that glyph was
+                      rendering as a flat dash, identical to "minus" right
+                      next to it, on this build/device. Two plain bars can't
+                      be affected by whatever that was (an icon-font
+                      substitution or glyph-clipping issue, never fully
+                      diagnosed), so this guarantees a real cross regardless.
+                      Also dropped the '#1A1300' contrast-only fix this
+                      replaced — moot now, but kept using the same
+                      light/dark-aware color so it still reads correctly in
+                      both. */}
+                  <View style={styles.plusCross}>
+                    <View style={[styles.plusCrossBar, styles.plusCrossBarV, { backgroundColor: effectiveMode === 'light' ? '#FFFFFF' : '#1A1300' }]} />
+                    <View style={[styles.plusCrossBar, styles.plusCrossBarH, { backgroundColor: effectiveMode === 'light' ? '#FFFFFF' : '#1A1300' }]} />
+                  </View>
                 </Pressable>
                 <Text style={[styles.topOutBody, { color: theme.muted, flex: 1 }]}>
                   Holding the tower adds 1{displayHabit.unit ? ` ${displayHabit.unit}` : ''}.
@@ -717,6 +754,7 @@ export default function TowerSheet({
 
           const actions = [
             { key: 'shield', label: shieldLabel, a11yLabel: shieldA11yLabel, onPress: handleShieldToggle, disabled: shieldDisabled, testID: 'tower-sheet-shield' },
+            { key: 'shieldInfo', label: 'About Shield Days', onPress: () => setShieldInfoVisible(true), testID: 'tower-sheet-shield-info' },
             { key: 'backdate', label: 'Add another day', onPress: () => setShowBackdate((v) => !v), testID: 'tower-sheet-backdate-toggle' },
             { key: 'inside', label: 'See inside', onPress: handleOpenInsideView, testID: 'tower-sheet-inside' },
             // Only a real pill when the caller actually passed a handler —
@@ -746,12 +784,6 @@ export default function TowerSheet({
                     {legendItems}
                   </View>
                 </View>
-
-                {closedSegmentCount > 0 && (
-                  <Text style={[styles.earlierTowers, { color: theme.muted }]}>
-                    {closedSegmentCount} earlier {closedSegmentCount === 1 ? 'tower' : 'towers'} behind this one
-                  </Text>
-                )}
 
                 {repairCard}
                 {amountCard}
@@ -785,12 +817,6 @@ export default function TowerSheet({
                   <Text style={[styles.runSubtext, { color: theme.muted }]}>
                     Today's floor will make it {currentRun + 1}.
                   </Text>
-
-                  {closedSegmentCount > 0 && (
-                    <Text style={[styles.earlierTowers, { color: theme.muted }]}>
-                      {closedSegmentCount} earlier {closedSegmentCount === 1 ? 'tower' : 'towers'} behind this one
-                    </Text>
-                  )}
 
                   {repairCard}
                   {amountCard}
@@ -868,10 +894,12 @@ export default function TowerSheet({
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <Toast toast={toast} onHide={hideToast} />
       <ConfirmModal request={request} onRespond={respond} />
       <ShareSheet visible={shareSheetVisible} onClose={() => setShareSheetVisible(false)} habit={displayHabit} />
+      <ProtectionInfoModal visible={shieldInfoVisible} onClose={() => setShieldInfoVisible(false)} initialTab="shield" />
     </Animated.View>
     </>
   );
@@ -941,6 +969,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
   },
   handleZone: { alignItems: 'center', paddingVertical: 10 },
+  flex: { flex: 1 },
   handle: { width: 40, height: 4, borderRadius: 2 },
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   titleRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
@@ -967,7 +996,6 @@ const styles = StyleSheet.create({
   windowPip: { width: 8, height: 4, borderRadius: 1 },
   glassSwatch: { width: 18, height: 14, borderRadius: 3, borderWidth: 1, opacity: 0.9, alignItems: 'center', justifyContent: 'center' },
   openSwatch: { width: 18, height: 14, borderRadius: 3, borderWidth: 1.2 },
-  earlierTowers: { fontFamily: fonts.regular, fontSize: 12, marginBottom: 16 },
   topOutCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -984,6 +1012,16 @@ const styles = StyleSheet.create({
   topOutLabel: { fontFamily: fonts.bold, fontSize: 16 },
   topOutBody: { fontFamily: fonts.regular, fontSize: 13, marginTop: 4 },
   topOutButton: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  // The stepper's two 44x44 circles reuse topOutButton for its pill shape,
+  // but topOutButton's own paddingHorizontal/Vertical (sized for a wide
+  // text pill) eats into a fixed 44x44 box meant to be a plain centered
+  // icon — overriding padding to 0 and centering explicitly instead.
+  stepperCircle: { width: 44, height: 44, borderRadius: 22, paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center', justifyContent: 'center' },
+  plusCross: { width: 16, height: 16 },
+  plusCrossBar: { position: 'absolute', borderRadius: 1 },
+  plusCrossBarV: { left: 7, top: 0, width: 2, height: 16 },
+  plusCrossBarH: { left: 0, top: 7, width: 16, height: 2 },
+  minusBar: { width: 16, height: 2, borderRadius: 1 },
   topOutButtonText: { fontFamily: fonts.bold, fontSize: 14, color: '#1A1300' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 4 },
   pillButton: {

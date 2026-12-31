@@ -231,7 +231,7 @@ class HabitServiceTopOutTest {
     }
 
     @Test
-    void listHabits_onlyTheTwoMostRecentClosedSegmentsAreCarried() {
+    void listHabits_onlyTheOneMostRecentClosedSegmentIsCarried() {
         createDailyHabit("topout-test-user-11", 1);
         backdateHabitCreation(habitId, 20);
         habitService.topOutHabit(userId, habitId, "UTC");
@@ -243,7 +243,7 @@ class HabitServiceTopOutTest {
         var response = habitService.listHabits(userId, "UTC").get(0);
 
         assertThat(response.closedSegmentCount()).isEqualTo(3);
-        assertThat(response.recentClosedSegments()).hasSize(2);
+        assertThat(response.recentClosedSegments()).hasSize(1);
     }
 
     // ---- the cap: validation

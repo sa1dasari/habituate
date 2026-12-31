@@ -2,10 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import StackHeader from '../components/StackHeader';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useNotificationSwipePrefs } from '../hooks/useNotificationSwipePrefs';
-import { fonts, radii, shadow, spacing } from '../theme';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
+import { fonts, iconHues, radii, shadow, spacing } from '../theme';
 
 const STATUS_LABELS = {
   granted: 'Allowed',
@@ -26,14 +28,16 @@ const SWIPE_OPTIONS = [
     key: 'mail',
     deleteOnLeft: true,
     title: 'Delete on the left',
-    subtitle: 'Swipe left for Delete, swipe right for Mark as read — like iOS Mail.',
+    subtitle: 'Swipe left for Delete, swipe right for Mark as read: like iOS Mail.',
     leftIcon: 'trash-can-outline',
     rightIcon: 'check',
   },
 ];
 
 export default function NotificationSettingsScreen({ navigation }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
+  const overlayInset = useTabBarOverlayInset();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [status, setStatus] = useState(null);
   const { deleteOnLeft, setDeleteOnLeft, loaded: swipePrefsLoaded } = useNotificationSwipePrefs();
@@ -57,10 +61,10 @@ export default function NotificationSettingsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Notifications" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <View style={styles.row}>
           <View style={styles.rowIcon}>
-            <MaterialCommunityIcons name="bell-outline" size={18} color={colors.accent} />
+            <GradientIcon name="bell" size={18} hue={hues.amber} />
           </View>
           <View style={styles.rowInfo}>
             <Text style={styles.rowLabel}>Push notifications</Text>
@@ -77,7 +81,7 @@ export default function NotificationSettingsScreen({ navigation }) {
         </Pressable>
 
         <Text style={styles.note}>
-          Reminders are set per-habit — open any habit's settings to turn its reminder on or off.
+          Reminders are set per-habit: open any habit's settings to turn its reminder on or off.
         </Text>
 
         <Text style={styles.sectionLabel}>Notification swipe actions</Text>

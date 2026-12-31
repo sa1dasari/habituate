@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:var(--bg);color:var(--tx);width:1000px}
+:root{--bg:#0F1216;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--row:#1A2027;--pill:#F2F4F6;--on:#0F1216;--card:#161B21}
+.L{--bg:#EAF0F7;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--row:#DDE5EE;--pill:#15202B;--on:#FFFFFF;--card:#FFFFFF}
+#R{padding:28px}h1{font-size:28px;font-weight:800}p.s{color:var(--mu);font-size:14px;line-height:20px;margin:4px 0 20px;max-width:900px}
+h3{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin:18px 0 10px}
+.row{display:flex;align-items:center;gap:20px;margin-bottom:10px}.lab{width:110px;font-size:13px;font-weight:800;color:var(--am)}
+.seg{position:relative;height:48px;border-radius:24px;background:var(--row);padding:4px}
+.pill{position:absolute;top:4px;height:40px;border-radius:20px;background:var(--pill)}
+.o{position:absolute;top:4px;height:40px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.card{background:var(--card);border-radius:20px;padding:16px 20px;font-size:14px;line-height:21px;color:var(--mu);margin-top:18px}.card b{color:var(--tx)}
+</style><body><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const PILL=L?[21,32,43]:[242,244,246],ON=L?[255,255,255]:[15,18,22],MU=L?[91,107,122]:[163,173,184];
+const mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';
+const ease=t=>1-Math.pow(1-t,3);
+function seg(labels,widths,from,to,ms){const W=widths.reduce((a,b)=>a+b,0),gap=0;const xs=[];let x=4;widths.forEach(w=>{xs.push(x);x+=w});
+const t=Math.min(1,ms/280),p=ease(t);const px=xs[from]+(xs[to]-xs[from])*p,pw=widths[from]+(widths[to]-widths[from])*p;
+let h=`<div class=seg style="width:${W+8}px"><div class=pill style="left:${px}px;width:${pw}px"></div>`;
+labels.forEach((l,i)=>{const c=i===from?mix(ON,MU,t):i===to?mix(MU,ON,t):mix(MU,MU,0);h+=`<div class=o style="left:${xs[i]}px;width:${widths[i]}px;color:${c};font-weight:${(i===from&&t<.5)||(i===to&&t>=.5)?800:600}">${l}</div>`});return h+'</div>'}
+const fr=[0,70,140,210,280];
+let o=`<h1>Segmented control glide</h1><p class=s>The same glide as the tab bar (board 130), for every segmented tab-style control. Each control keeps its own solid fill: one pill slides to the tapped segment in 280 ms, cubic ease-out, and the label colours crossfade (on-pill colour to muted and back). Where segments differ in width, the pill resizes while it slides.</p>`;
+o+='<h3>INSIGHTS: WEEKS, MONTHS, YEARS (equal segments, tap Years)</h3>'+fr.map(ms=>`<div class=row><div class=lab>${ms} ms</div>${seg(['Weeks','Months','Years'],[110,110,110],0,2,ms)}</div>`).join('');
+o+='<h3>SKYLINE: DAILY, WEEKLY AND MONTHLY (unequal segments, pill resizes)</h3>'+fr.map(ms=>`<div class=row><div class=lab>${ms} ms</div>${seg(['Daily','Weekly and monthly'],[150,210],0,1,ms)}</div>`).join('');
+o+=`<div class=card><b>Rules for every segmented control:</b> one shared pill, 280 ms ease-out, label colour crossfade, label weight switches at the midpoint. The fill stays whatever the control has today (solid on Insights and Skyline); only the bottom tab bar uses the glass pill of board 130. Count badges on segments (for example Daily 4) stay put and do not animate. Reduce Motion: the pill fades out of the old segment and into the new one (75 ms each), no slide. The selection changes immediately on tap; the glide never delays the content swap. Touch targets stay 48 high. Applies to: Insights range, Skyline Daily / Weekly and monthly, Share (This tower / My whole skyline, Square / Story / Clip), and any future segmented control.</div>`;
+document.getElementById('R').innerHTML=o;
+</script>

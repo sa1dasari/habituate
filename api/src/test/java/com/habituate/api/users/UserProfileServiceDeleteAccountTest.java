@@ -6,8 +6,6 @@ import com.habituate.api.coach.CoachMessage;
 import com.habituate.api.coach.CoachMessageRepository;
 import com.habituate.api.feedback.Feedback;
 import com.habituate.api.feedback.FeedbackRepository;
-import com.habituate.api.goals.Goal;
-import com.habituate.api.goals.GoalRepository;
 import com.habituate.api.groups.Challenge;
 import com.habituate.api.groups.ChallengeCheckIn;
 import com.habituate.api.groups.ChallengeCheckInRepository;
@@ -50,7 +48,6 @@ class UserProfileServiceDeleteAccountTest {
     @Autowired private HabitRepository habitRepository;
     @Autowired private CheckInRepository checkInRepository;
     @Autowired private CheckInCheerRepository checkInCheerRepository;
-    @Autowired private GoalRepository goalRepository;
     @Autowired private CoachMessageRepository coachMessageRepository;
     @Autowired private PushTokenRepository pushTokenRepository;
     @Autowired private FeedbackRepository feedbackRepository;
@@ -101,7 +98,6 @@ class UserProfileServiceDeleteAccountTest {
         CheckIn checkInB = checkInRepository.save(new CheckIn(habitB.getId(), userB, Instant.now(), 1, "manual"));
         checkInCheerRepository.save(new CheckInCheer(checkInB.getId(), userA)); // A cheered B's check-in
 
-        goalRepository.save(new Goal(userA, "Save $500", "MONTHLY", 500, LocalDate.now().withDayOfMonth(1)));
         coachMessageRepository.save(new CoachMessage(userA, "USER", "How am I doing?"));
         pushTokenRepository.save(new PushToken(userA, "ExponentPushToken[test-a]", "ios"));
         feedbackRepository.save(new Feedback(userA, Feedback.BUG, "Habits", "Something broke", null, null, "1.0.0", "ios"));
@@ -143,7 +139,6 @@ class UserProfileServiceDeleteAccountTest {
         assertThat(checkInCheerRepository.findByCheckInIdIn(java.util.List.of(checkInA.getId(), checkInB.getId())))
                 .extracting(CheckInCheer::getUserId)
                 .doesNotContain(userA);
-        assertThat(goalRepository.findByUserIdAndArchivedFalseOrderByCreatedAtDesc(userA)).isEmpty();
         assertThat(coachMessageRepository.findByUserIdOrderByCreatedAtAsc(userA)).isEmpty();
         assertThat(pushTokenRepository.findByUserId(userA)).isEmpty();
         assertThat(feedbackRepository.findByUserIdOrderByCreatedAtDesc(userA)).isEmpty();

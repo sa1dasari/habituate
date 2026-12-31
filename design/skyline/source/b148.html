@@ -1,0 +1,36 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:#0A0D11;color:#F2F4F6;width:1160px}
+:root{--bg:#0F1216;--sf:#161B21;--in:#1E252D;--bd:#2A323C;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--ink:#1b1608;--gr:#10B981;--off:#3A434F}
+.L{background:#DDE5EE;--bg:#EAF0F7;--sf:#FFFFFF;--in:#F3F6FA;--bd:#C5D0DC;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--ink:#fff;--gr:#0F9F6E;--off:#B6C2CF;color:#15202B}
+h1{font-size:20px;font-weight:800;padding:28px 28px 0}#R{padding:28px;display:flex;gap:24px;align-items:flex-start}
+.card{background:var(--sf);border-radius:24px;padding:24px;width:560px}.card.n{width:540px}
+h3{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:14px}
+.g{display:grid;grid-template-columns:150px 1fr 1fr;gap:18px 20px;align-items:center}
+.g .l{font-size:14px;font-weight:700;color:var(--mu)}.g .h{font-size:12px;font-weight:800;color:var(--mu);letter-spacing:.06em}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--off);position:relative;flex:none}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on{background:var(--am)}.sw.on:after{left:23px;background:var(--ink)}
+.sw.gr.on{background:var(--gr)}.sw.gr.on:after{background:#fff}
+.sw.p:after{width:30px;border-radius:12px}.sw.on.p:after{left:17px}
+.sw.d{opacity:.45}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;border-bottom:1px solid var(--bd)}.row b{display:block;font-size:16px;font-weight:800}.row span{font-size:13px;color:var(--mu);line-height:18px}
+.note{font-size:13px;line-height:20px;color:var(--mu);margin-top:16px}.note b{color:var(--tx)}
+.dim{display:inline-block;border:1px dashed var(--mu);border-radius:15px;padding:0}
+</style><body><h1>148 · One switch style everywhere (replaces every native Switch)</h1><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const S=(c)=>`<div class="sw ${c}"></div>`;
+document.getElementById('R').innerHTML=
+`<div class=card><h3>STATES</h3><div class=g><div></div><div class=h>OFF</div><div class=h>ON</div>
+<div class=l>Resting</div>${S('')}${S('on')}
+<div class=l>Pressed (squash)</div>${S('p')}${S('on p')}
+<div class=l>Disabled</div>${S('d')}${S('on d')}
+</div>
+<div class=note><b>One shape, size and motion.</b> Track 50 by 30, radius 15. Thumb 24 round, 3 from every edge. Pressing squashes the thumb to 30 wide (still 24 high) and it slides 20 on release, about 160 ms ease-out. Reduce Motion: the thumb jumps with no squash. The tap target is a 44 high row (min width 50 plus 8 on each side).</div>
+<div class=note><b>Colour is a prop, amber is the default.</b> Every switch is amber with a dark thumb unless a screen says otherwise. Green is not a default anywhere; board 146's header switch is amber too. Off track uses the neutral track colour for each theme, thumb is white. Disabled is 45% opacity. Nothing red.</div></div>`+
+`<div class="card n"><h3>IN A SETTINGS ROW</h3>
+<div class=row><div><b>Tap to build</b><span>Build a floor with a tap instead of a hold.</span></div>${S('on')}</div>
+<div class=row><div><b>Show finished towers</b><span>The latest finished tower stands behind each current one.</span></div>${S('on')}</div>
+<div class=row><div><b>Floating tab bar</b><span>The tab bar floats over the skyline.</span></div>${S('')}</div>
+<div class=row style="border:0"><div><b>Reminders</b><span>Off while your phone is in Do Not Disturb.</span></div>${S('on d')}</div>
+<div class=note><b>Accessibility.</b> Role "switch", state on or off, and the row label as the name. The whole row is the tap area, not only the track. Replaces React Native's native Switch at all 9 call sites (tower form x2, group and challenge forms, Accessibility, Privacy, Skyline settings x2) and the Show @username row on Share. It also replaces the board 146 header switch, which is the same control.</div></div>`;
+</script>

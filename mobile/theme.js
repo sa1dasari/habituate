@@ -3,6 +3,12 @@ export const lightColors = {
   surface: '#FFFFFF',
   border: '#E5E7EB',
 
+  // Shared full-screen dim behind any staged-focus popup (tour, ConfirmModal,
+  // the check-in celebration) — one token so none of them read as a weaker
+  // or stronger dim than the others. Strong enough that nothing behind it
+  // (a bright accent button, a lit floor) reads as "highlighted".
+  backdrop: 'rgba(21,32,43,0.7)',
+
   textPrimary: '#111827',
   textSecondary: '#6B7280',
   textMuted: '#9CA3AF',
@@ -31,6 +37,9 @@ export const darkColors = {
   background: '#0B0F17',
   surface: '#161B26',
   border: '#262D3B',
+
+  // See lightColors.backdrop — same shared staged-focus dim, dark variant.
+  backdrop: 'rgba(7,9,12,0.85)',
 
   textPrimary: '#F3F4F6',
   textSecondary: '#9CA3AF',
@@ -251,7 +260,6 @@ export const skylineTowerTheme = {
     windowLit: '#FFE9B0',
     windowDark: '#6B4A38',
     tierLine: '#3A4552',
-    monumentOverlay: 'rgba(163,173,184,0.55)',
     craneColor: '#A3ADB8',
     flagColor: '#F2C14E',
     ledgeColor: '#F2F4F6',
@@ -272,9 +280,12 @@ export const skylineTowerTheme = {
     shieldEdge: '#0B3A57',
     shieldIcon: '#FFFFFF',
     windowLit: '#FFE9B0',
-    windowDark: '#8A6652',
+    // Board 120 (owner-approved via design-review, 2026-12-09): was '#8A6652',
+    // which WCAG-contrasted at 1.06-1.85 against most category colors
+    // (habitCategories.js) — read as muddy, not a clean dark window. This
+    // deep slate holds >=2.07 against all 14 categories.
+    windowDark: '#1B2430',
     tierLine: '#C7D1DB',
-    monumentOverlay: 'rgba(91,107,122,0.4)',
     craneColor: '#5B6B7A',
     flagColor: '#B45309',
     ledgeColor: '#15202B',
@@ -291,19 +302,38 @@ export const skylineTowerTheme = {
 export const skyGradients = {
   dark: {
     dawn: ['#241B33', '#8C5B75'],
-    day: ['#1B2838', '#3E6490'],
+    // Board 114 (owner-approved via design-review, 2026-12-08): orangish
+    // blue, same in both themes — blue at the top warming to orange at the
+    // horizon, with a light mid-stop so the blend doesn't read as grey. The
+    // 62% stop sits near the real horizon, so the orange shows behind the
+    // towers; day is the first sky kind with more than 2 stops, which is why
+    // utils/sky.js's skyTextColors and the gradient-render code in
+    // SkyBackdrop.js/SkyOptionSwatch.js both had to stop assuming exactly 2.
+    day: ['#2F7BDC', '#6FA6EA', '#FFD0A6', '#FF9F66'],
     overcast: ['#232A33', '#3E4750'],
     rain: ['#1A2027', '#323B46'],
     snow: ['#232B36', '#4A5A6B'],
-    night: ['#0B0F17', '#1B2330'],
+    // Owner-approved 2026-12-04 (via design-review): dark theme's own night
+    // is a lighter navy, not near-black — on the owner's phone, dark-theme
+    // night read as too dark and light-theme night as too pale, so each
+    // theme now takes what the other one used to have (see light.night
+    // below, which carries the darker value this used to hold). Lightened
+    // again same day (owner: "a little more lighter") from #101A40/#26356E.
+    night: ['#1C2A5C', '#34468C'],
   },
   light: {
     dawn: ['#FBD9C4', '#F3A6B4'],
-    day: ['#AFD8F5', '#EAF6FF'],
+    // Board 114: identical to dark.day above — the owner's call was the
+    // same orangish-blue sky regardless of theme, not a separate light
+    // variant.
+    day: ['#2F7BDC', '#6FA6EA', '#FFD0A6', '#FF9F66'],
     overcast: ['#C7D1DB', '#E4E9EF'],
     rain: ['#A9B6C2', '#D3DBE2'],
     snow: ['#D7E3EE', '#F3F7FB'],
-    night: ['#1B2330', '#3A4552'],
+    // Owner-approved 2026-12-04: was a pale slate (#1B2330/#3A4552) that
+    // read as too light for a night sky — light theme now takes the darker
+    // value dark theme used to hold (see dark.night above).
+    night: ['#03050D', '#0C102B'],
   },
 };
 
@@ -331,4 +361,53 @@ export function buildCategoryTowerColors(categoryColors) {
     light[category] = hexShade(hex, -40);
   });
   return { dark, light };
+}
+
+// ─── Colourful icon system (board 139, owner-approved 2026-12-19) ─────────
+//
+// One hue per concept, the same everywhere a GradientIcon of that concept
+// appears (My Stats tiles, the tab bar's active icon, a settings row's chip
+// + glyph, and anywhere else board 139's rollout reaches). Dark/light pairs
+// are the board's own values, not derived — light isn't just a darkened
+// dark, each was picked for contrast on its own background.
+// Board 139 addendum (owner-approved 2026-12-19): indigo for Ask Habituate
+// only (one concept, not shared with anything else), rose for destructive/
+// leave actions — deliberately not pure red, per the "errors and warnings
+// stay amber, never red" rule staying intact for alerts/warnings themselves.
+export const iconHues = {
+  dark: {
+    gold: '#F2C14E', coral: '#FF8A5C', teal: '#14B8A6', blue: '#5AA9F0', amber: '#F2C14E', purple: '#A78BFA',
+    indigo: '#7C8CF8', rose: '#F2708A',
+  },
+  light: {
+    gold: '#C98A0A', coral: '#E4663A', teal: '#0F9D8E', blue: '#2F6C9C', amber: '#B45309', purple: '#7C5CD6',
+    indigo: '#4F5BD5', rose: '#C2415E',
+  },
+};
+
+// Board 143 (owner-approved 2026-12-23): the Skyline tab icon's active state
+// is the one multi-colour exception to iconHues' "one hue per icon" rule —
+// its three towers each get their own hue (coral/teal/purple) instead of a
+// single amber gradient. The window dots stay one light colour across all
+// three, not per-tower — a separate small token pair, not part of iconHues
+// since nothing else in the icon system needs a "light detail" colour.
+export const skylineIconWindowColor = { dark: '#FFF3C4', light: '#FFFFFF' };
+
+/** Multiplicative channel scale (not hexShade's additive delta) — matches
+ * board 139's generator exactly: gradient top = hue*1.28, bottom = hue*0.74,
+ * edge stroke = hue*0.6. */
+export function shadeScale(hex, factor) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const clamp = (v) => Math.max(0, Math.min(255, Math.round(v * factor)));
+  const r = clamp((n >> 16) & 0xff);
+  const g = clamp((n >> 8) & 0xff);
+  const b = clamp(n & 0xff);
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** [topStop, bottomStop, edgeStroke] for a GradientIcon's fill — the same
+ * top-lighter/bottom-darker/edge-darkest ramp FlameIcon.js already uses,
+ * just parameterized per concept hue instead of streak length. */
+export function gradientIconStops(hue) {
+  return [shadeScale(hue, 1.28), shadeScale(hue, 0.74), shadeScale(hue, 0.6)];
 }

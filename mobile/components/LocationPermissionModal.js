@@ -19,7 +19,7 @@ export default function LocationPermissionModal({ visible, onAllow, onDismiss })
       iconColor="#7CC4F5"
       iconBg="rgba(124,196,245,0.18)"
       title="Match your sky to your weather"
-      message="With your approximate location, your skyline's sky can show real clouds, rain or snow — not just the clock. It's never shown precisely, never shared, and stays on this device. Skip and the sky still follows the time of day."
+      message="With your approximate location, your skyline's sky can show real clouds, rain or snow: not just the clock. It's never shown precisely, never shared, and stays on this device. Skip and the sky still follows the time of day."
       dismissLabel="Skip"
       allowLabel="Allow location"
       testID="location-explainer"

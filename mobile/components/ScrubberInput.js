@@ -3,7 +3,7 @@ import { PanResponder, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../hooks/useAppTheme';
-import { radii, spacing } from '../theme';
+import { fonts, radii, spacing } from '../theme';
 
 // How much horizontal drag (in px) a full min..max sweep should take, before
 // scaling by range — kept inside [MIN_PX_PER_UNIT, MAX_PX_PER_UNIT] so neither
@@ -23,7 +23,7 @@ const DRAG_CLAIM_THRESHOLD = 4;
  * TextInput: a plain tap types a precise value directly (e.g. "365") instead
  * of requiring hundreds of drag-steps, exactly like NumberStepper before it.
  */
-export default function ScrubberInput({ value, onChange, min, max, step = 1, label }) {
+export default function ScrubberInput({ value, onChange, min, max, step = 1, label, large = false, defaultValue }) {
   const { colors } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [text, setText] = useState(String(value));
@@ -106,7 +106,7 @@ export default function ScrubberInput({ value, onChange, min, max, step = 1, lab
       <View style={styles.row}>
         <MaterialCommunityIcons name="chevron-left" size={16} color={colors.textMuted} />
         <TextInput
-          style={[styles.value, dragging && styles.valueDragging]}
+          style={[styles.value, large && styles.valueLarge, dragging && styles.valueDragging]}
           value={text}
           onChangeText={handleChangeText}
           onBlur={handleBlur}
@@ -114,11 +114,21 @@ export default function ScrubberInput({ value, onChange, min, max, step = 1, lab
           selectTextOnFocus
           accessibilityLabel={`${label}, editable, or press and drag to adjust`}
         />
+        {large ? <Text style={styles.unit}>{label}</Text> : null}
         <MaterialCommunityIcons name="chevron-right" size={16} color={colors.textMuted} />
       </View>
+      {large && defaultValue != null && value === defaultValue ? (
+        <Text style={styles.defaultHint}>Default</Text>
+      ) : null}
       <View style={styles.track}>
         <View style={[styles.trackFill, { width: `${fillPercent}%` }]} />
       </View>
+      {large ? (
+        <View style={styles.tickRow}>
+          <Text style={styles.tickLabel}>{min}</Text>
+          <Text style={styles.tickLabel}>{max}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -141,6 +151,23 @@ function makeStyles(colors) {
       paddingVertical: 2,
     },
     valueDragging: { color: colors.accent },
+    valueLarge: {
+      fontFamily: fonts.extraBold,
+      fontWeight: undefined,
+      fontSize: 32,
+      minWidth: 64,
+    },
+    unit: {
+      fontSize: 14,
+      color: colors.textMuted,
+      marginLeft: -spacing.xs,
+    },
+    defaultHint: {
+      fontSize: 12,
+      color: colors.textMuted,
+      textAlign: 'center',
+      marginTop: 2,
+    },
     track: {
       height: 4,
       borderRadius: radii.pill,
@@ -152,6 +179,15 @@ function makeStyles(colors) {
       height: '100%',
       borderRadius: radii.pill,
       backgroundColor: colors.accent,
+    },
+    tickRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 4,
+    },
+    tickLabel: {
+      fontSize: 12,
+      color: colors.textMuted,
     },
   });
 }

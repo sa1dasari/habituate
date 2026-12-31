@@ -2,22 +2,30 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from './GradientIcon';
 import api from '../api/client';
 import { useAppTheme } from '../hooks/useAppTheme';
-import { radii, shadow, spacing } from '../theme';
+import { useEntitlement } from '../hooks/useEntitlement';
+import { FREE_SHIELD_BANK_LIMIT } from '../utils/entitlements';
+import { iconHues, radii, shadow, spacing } from '../theme';
 
-const SHIELD_RULES = [
-  {
-    icon: 'calendar-check-outline',
-    title: 'Earning a Shield',
-    body: 'Every time any habit\'s streak crosses a multiple of 7 days, you earn one Shield — banked up to 3 at a time.',
-  },
-  {
-    icon: 'shield-sync-outline',
-    title: 'Automatic protection',
-    body: "If you miss a day and have a Shield banked, it's spent automatically overnight to protect that habit's streak — no action needed.",
-  },
-];
+// `bankLimit` was a hardcoded "3" regardless of plan — stale since the
+// Phase 8a paywall work capped the free tier at FREE_SHIELD_BANK_LIMIT (2)
+// and removed any cap at all for a lifetime-unlock user.
+function shieldRules(bankLimit) {
+  return [
+    {
+      icon: 'calendar-check-outline',
+      title: 'Earning a Shield',
+      body: `Every time any habit's streak crosses a multiple of 7 days, you earn one Shield: banked up to ${bankLimit} at a time.`,
+    },
+    {
+      icon: 'shield-sync-outline',
+      title: 'Automatic protection',
+      body: "If you miss a day and have a Shield banked, it's spent automatically overnight to protect that habit's streak: no action needed.",
+    },
+  ];
+}
 
 const FREEZE_RULES = [
   {
@@ -28,7 +36,7 @@ const FREEZE_RULES = [
   {
     icon: 'snowflake',
     title: 'Automatic protection',
-    body: "If a day doesn't qualify, your group's streak isn't reset right away — a freeze is applied automatically overnight if one's still available, and the day shows as frozen instead of broken.",
+    body: "If a day doesn't qualify, your group's streak isn't reset right away: a freeze is applied automatically overnight if one's still available, and the day shows as frozen instead of broken.",
   },
 ];
 
@@ -37,10 +45,16 @@ const FREEZE_RULES = [
  * trimmed to its two most important rules — the earlier two-modal, four-rule-each
  * version was more than a new user needed to learn two protection mechanics at once. */
 export default function ProtectionInfoModal({ visible, onClose, initialTab = 'shield' }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
+  const { isPro } = useEntitlement();
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [tab, setTab] = useState(initialTab);
   const [available, setAvailable] = useState(null);
+  const shieldRuleItems = useMemo(
+    () => shieldRules(isPro ? 'unlimited' : FREE_SHIELD_BANK_LIMIT),
+    [isPro],
+  );
 
   useEffect(() => {
     if (visible) setTab(initialTab);
@@ -101,7 +115,7 @@ export default function ProtectionInfoModal({ visible, onClose, initialTab = 'sh
                 <ActivityIndicator color={colors.safe} />
               ) : (
                 <>
-                  <MaterialCommunityIcons name="shield-check" size={32} color={colors.safe} />
+                  <GradientIcon name="shield-check" size={32} hue={hues.teal} />
                   <Text style={[styles.countText, { color: colors.safe }]}>{available}</Text>
                   <Text style={[styles.countLabel, { color: colors.safe }]}>
                     Shield{available === 1 ? '' : 's'} banked
@@ -111,7 +125,7 @@ export default function ProtectionInfoModal({ visible, onClose, initialTab = 'sh
             </View>
           ) : (
             <View style={[styles.countCard, { backgroundColor: colors.frozenSoft }]}>
-              <MaterialCommunityIcons name="snowflake" size={32} color={colors.frozen} />
+              <GradientIcon name="snowflake" size={32} hue={hues.blue} />
               <Text
                 style={[
                   styles.countLabel,
@@ -123,7 +137,7 @@ export default function ProtectionInfoModal({ visible, onClose, initialTab = 'sh
             </View>
           )}
 
-          {(isShield ? SHIELD_RULES : FREEZE_RULES).map((rule) => (
+          {(isShield ? shieldRuleItems : FREEZE_RULES).map((rule) => (
             <View key={rule.title} style={styles.ruleRow}>
               <View style={styles.ruleIcon}>
                 <MaterialCommunityIcons name={rule.icon} size={20} color={colors.accent} />

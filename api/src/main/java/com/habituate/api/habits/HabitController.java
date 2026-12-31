@@ -128,8 +128,11 @@ public class HabitController {
 
     @DeleteMapping("/check-ins/{checkInId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteCheckIn(HttpServletRequest req, @PathVariable Long checkInId) {
-        habitService.deleteCheckIn(userId(req), checkInId);
+    public void deleteCheckIn(
+            HttpServletRequest req,
+            @PathVariable Long checkInId,
+            @RequestHeader(value = "X-Timezone", required = false) String timezone) {
+        habitService.deleteCheckIn(userId(req), checkInId, timezone);
     }
 
     /** Closes the current tower segment and starts a new one (SKYLINE.md section 6, daily-cadence only). */

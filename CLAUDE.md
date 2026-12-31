@@ -42,7 +42,7 @@ User-facing text uses the skyline vocabulary. Code, API paths, database tables a
 | create habit | Lay a foundation |
 | check-in | build a floor |
 | streak | run ("9 day run") |
-| best streak | best run (a white ledge on the tower) |
+| best streak | best run (marked in the "See inside" day-by-day list with a white ledge; owner decision 2026-11-27 dropped the isometric main-tower ledge line — it rendered as a stray diagonal slash) |
 | Shield Day | Shield Day, shown as a glass floor with a small shield icon |
 | missed day | open floor |
 | archive | Retire (becomes a grey monument) |
@@ -128,7 +128,6 @@ Package by feature. Each feature owns its controller, service, repository, entit
 |---|---|
 | `habits` | habit CRUD, check-ins, `StreakCalculator`, shield awards, personal freeze scheduler, towers (top-out segments, see `SKYLINE.md` section 6) |
 | `checkins` | check-in entity, repository, request and response DTOs |
-| `goals` | freeform goals, period progress and rollover |
 | `groups` | friendships, shared habits, group streaks, challenges, activity feed, cheers |
 | `coach` | Ask Habituate: context builder, prompts, Anthropic client, proposals, reactions |
 | `notifications` | in-app notifications, Expo push, reminder and period-summary schedulers |
@@ -252,6 +251,8 @@ Before any code change that affects visual design (a new screen, a restyle, a ne
 3. If no design exists yet, ask the design-review agent to create one first. Do not build the UI and request a design afterward to match it.
 4. Only after the owner has confirmed the design does implementation start.
 This applies even when the owner states a visual preference directly in conversation (e.g. "make the Shield Day a glass floor with an icon") — relay it to the design-review agent, get a design or confirmation back, and confirm with the owner before coding. A verbal description is not a confirmed design.
+
+Reuse existing templates before designing something new (owner directive, 2026-12-09): when a screen or state needs an affordance that already exists elsewhere (an "add" tile, a card, a list row, an icon treatment), the request to the design-review agent should default to reusing that existing component/dimensions across every state it applies to (empty, populated, first-run, error, etc.), not to a bespoke one-off look per state. A genuinely new interaction with no existing counterpart still gets its own design. Call this out explicitly when asking the design-review agent for anything, so it checks for an existing pattern first instead of drafting a new one by default.
 
 ### The Skyline rebuild
 - The rebuild replaces the UI. It is not a toggle and not a second app. There is no Classic mode for users.

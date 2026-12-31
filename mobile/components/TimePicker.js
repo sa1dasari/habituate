@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from './GradientIcon';
 import { useAppTheme } from '../hooks/useAppTheme';
-import { radii, shadow, spacing } from '../theme';
+import { iconHues, radii, shadow, spacing } from '../theme';
 import { dateToTimeString, formatTime, timeStringToDate } from '../utils/time';
 
 /**
@@ -16,7 +17,8 @@ import { dateToTimeString, formatTime, timeStringToDate } from '../utils/time';
  * sheet with Cancel/Done. Both paths converge on the same onChange contract.
  */
 export default function TimePicker({ value, onChange, placeholder = 'Set a time', disabled = false }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => timeStringToDate(value));
@@ -52,7 +54,7 @@ export default function TimePicker({ value, onChange, placeholder = 'Set a time'
         <Text style={[styles.triggerText, !value && styles.placeholder]} numberOfLines={1}>
           {value ? formatTime(value) : placeholder}
         </Text>
-        <MaterialCommunityIcons name="clock-outline" size={20} color={colors.textSecondary} />
+        <GradientIcon name="clock" size={20} hue={hues.blue} />
       </Pressable>
 
       {value && !disabled ? (

@@ -1,0 +1,45 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:#0A0D11;color:#F2F4F6;width:1440px}
+:root{--sf:#161B21;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E}
+.L{background:#DDE5EE;--sf:#FFFFFF;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;color:#15202B}
+h1{font-size:20px;font-weight:800;padding:28px 28px 0}.sec{padding:20px 28px 0}.cap{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:10px}
+.row{display:flex;gap:24px;align-items:flex-start}.item{}.lab{font-size:12.5px;color:var(--mu);margin-top:8px;line-height:18px;width:420px}.lab b{color:var(--tx)}
+.card{border-radius:22px;overflow:hidden;position:relative;color:#F2F4F6;background:linear-gradient(#0B1030,#1B2260 70%,#2A2F73)}
+.lbl{position:absolute;font-weight:700;color:#C9CFE8;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rule{background:var(--sf);border-radius:22px;padding:20px 24px;margin:20px 28px 28px;font-size:13px;line-height:20px;color:var(--mu)}.rule b{color:var(--tx)}
+</style><body><h1>151 · Share skyline: towers spread to fill the card, wider name slots</h1><div id=R></div>
+<script>document.write('<script src="real8-'+(location.search.includes('light')?'light':'dark')+'.js"><\/script>')</script>
+<script>
+if(location.search.includes('light'))document.body.className='L';
+const STARS=(W,H)=>Array.from({length:50},(_,i)=>`<circle cx="${(i*89)%W}" cy="${(i*53)%(H*.7)}" r="${i%5?1:1.7}" fill="#fff" opacity=".7"/>`).join('');
+const C=REAL.C,TW=C.TOWER_W+C.DX,NM=REAL.names;
+function groups(n){const g={};REAL.sky.shapes.forEach(s=>{(g[s.t]=g[s.t]||[]).push(s)});return Object.values(g).slice(0,n);}
+function card(n,W,H,story,spread){
+ const M=18,topBand=story?H*.14+4:0, bandH=story?64:92, bandTop=story?H*.14:0;
+ const ground=story?H*.80-34:348, nameFont=story?9.5:10.5;
+ const avail=W-2*M, stepTab=C.STEP;
+ let s=1,step;
+ if(spread){step=Math.min(84,(avail-TW)/(n-1));s=1;if(step<stepTab){s=Math.min(1,avail/(TW+stepTab*(n-1)));step=stepTab*s;}}
+ else{step=stepTab;s=1;}
+ // tab-art height: scale so tallest tower fits between band and ground
+ const gs=groups(n);const tops=REAL.sky.hit.slice(0,n).map(t=>t.y);const my=Math.min(...tops)-8;const artH=(C.BASE_Y-my);
+ const room=ground-(bandTop+bandH)-6;const sv=Math.min(1,room/artH);const k=Math.min(s,sv)||s; const sc=Math.min(s,sv);
+ // use one uniform scale sc for the art, spacing step in card px
+ const clusterW=TW*sc+step*(n-1);const x0=(W-clusterW)/2;
+ let g='',lb='';
+ gs.forEach((arr,i)=>{const tx=x0+i*step-(C.X0)*sc, ty=ground-C.BASE_Y*sc;
+  g+=`<g transform="translate(${x0+i*step} ${ground}) scale(${sc}) translate(${-(C.X0+i*C.STEP)} ${-C.BASE_Y})">`;
+  g+=arr.map(sh=>`<path d="${sh.d}" fill="${sh.fill||'none'}" ${sh.stroke?`stroke="${sh.stroke}" stroke-width="${sh.sw||1}"`:''} ${sh.dash?`stroke-dasharray="${sh.dash}"`:''} ${sh.op!=null?`opacity="${sh.op}"`:''}/>`).join('')+'</g>';
+  const cx=x0+i*step+TW*sc/2;const sw=step-4;
+  lb+=`<div class=lbl style="left:${cx-sw/2}px;top:${ground+4}px;width:${sw}px;font-size:${nameFont}px;line-height:${nameFont+2}px">${NM[i]}</div>`;});
+ return `<div class=card style="width:${W}px;height:${H}px"><svg width=${W} height=${H} style="position:absolute;inset:0">${STARS(W,H)}<rect x=0 y=${ground} width=${W} height=${H-ground} fill="#0A0D1F"/>${g}</svg>
+<div style="position:absolute;left:0;right:0;top:${bandTop}px;height:${bandH}px;background:rgba(10,12,28,.88);padding:${story?10:14}px 16px"><div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:#A3ADB8">SKYLINE</div><div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:${story?18:23}px;font-weight:800">${n} towers standing</span><span style="font-size:12px;font-weight:700">9 day best run</span></div><div style="font-size:12px;color:#A3ADB8">${n*12} floors built</div></div>${lb}
+<div style="position:absolute;left:16px;bottom:${story?H*.2-26:8}px;font-size:12px;font-weight:700;${story?'bottom:'+(H*.2-26)+'px':''}">@sawan</div><div style="position:absolute;right:16px;font-size:12px;font-weight:800;color:#F2C14E;bottom:${story?H*.2-26:8}px">Habituate</div></div>`;}
+const stepNote=(n,W)=>{const a=W-36,st=Math.min(84,(a-46)/(n-1));return st<52?`scaled to fit (step ${Math.round(52*Math.min(1,a/(46+52*(n-1))))})`:`step ${Math.round(st)}`};
+function rowOf(W,H,story,spread){return `<div class=row>`+[3,5,8].map(n=>`<div class=item>${card(n,W,H,story,spread)}<div class=lab><b>${n} towers</b> · ${spread?stepNote(n,W):'step 52 (today)'}</div></div>`).join('')+`</div>`;}
+document.getElementById('R').innerHTML=
+`<div class=sec><div class=cap>A · TODAY (TOWERS CLUSTERED, NAMES TOUCH)</div>${rowOf(420,420,false,false)}</div>`+
+`<div class=sec><div class=cap>B · SQUARE, TOWERS SPREAD TO FILL THE CARD</div>${rowOf(420,420,false,true)}</div>`+
+`<div class=sec><div class=cap>C · STORY, TOWERS SPREAD (BAND BELOW 14%, NAMES AND FOOTER ABOVE 80%)</div>${rowOf(300,533,true,true)}</div>`+
+`<div class=rule><b>Rule.</b> Tower art is unchanged from the Skyline tab (board 150). Only the gaps change. <b>Step</b> = (card width − 2×18 margin − 46 tower width) ÷ (towers − 1), capped at 84 so 3 to 4 towers do not look scattered. If that is below the tab's own step of 52 (8 towers), the whole row scales down uniformly until it fits, never overlapping. The cluster is centred. <b>Name slot</b> = step − 4, centred under its tower, max 2 lines (board 150). This replaces the fixed sidePad of 30 (Square) and 60 (Story). Header band, footer and the Story 14%/80% safe area are as board 149/150.</div>`;
+</script>

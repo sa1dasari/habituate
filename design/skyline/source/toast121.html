@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box;margin:0}body{font-family:Nunito,system-ui,sans-serif;width:1290px;padding:16px;background:var(--bg);color:var(--tx)}
+body.d{--bg:#0F1216;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--sf:#161B21;--bd:rgba(255,255,255,.1)}
+body.l{--bg:#EAF0F7;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--sf:#FFFFFF;--bd:rgba(15,23,42,.12)}
+.cap{font-size:12px;font-weight:800;letter-spacing:.5px;color:var(--am);margin-bottom:10px}
+.row{display:flex;gap:16px}.ph{width:390px;height:844px;border-radius:20px;overflow:hidden;position:relative}
+.note{font-size:12px;color:var(--mu);line-height:1.45;margin-top:8px;width:390px}.t{font-size:13px;font-weight:800;color:var(--am);margin-bottom:6px}
+.sb{position:absolute;top:0;left:0;right:0;height:44px;padding:14px 24px 0;font-size:14px;font-weight:700;color:#fff;display:flex;justify-content:space-between}
+.hc{position:absolute;left:16px;right:16px;top:60px;border-radius:28px;background:rgba(21,32,43,.78);padding:18px 20px;color:#F3F5F7}
+.hc b{font-size:28px;line-height:34px;font-weight:800;display:block}.hc span{font-size:14px;color:#E4EAF0}
+.toast{position:absolute;left:16px;right:16px;top:50px;min-height:56px;border-radius:28px;background:var(--sf);border:1px solid var(--bd);box-shadow:0 10px 28px rgba(0,0,0,.28);display:flex;align-items:center;gap:12px;padding:8px 20px 8px 10px}
+.ic{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none}
+.tx{font-size:14px;line-height:20px;font-weight:600}
+.bar{position:absolute;left:16px;right:16px;bottom:12px;height:64px;border-radius:32px;background:var(--sf);border:1px solid var(--bd);opacity:.9}
+</style></head><body class="d"><div id="r"></div><script>
+const q=new URLSearchParams(location.search);document.body.className=q.get('m')==='light'?'l':'d';const lt=q.get('m')==='light';
+const sv=(p,c)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const V={ok:['#14B8A6',lt?'#D8F3EE':'#12302D',sv('<path d="M5 12l5 5L19 7"/>',lt?'#0B7A6D':'#14B8A6'),'Your run is back at 9 days.'],
+ err:['#F2C14E',lt?'#FBEBD3':'#2B2717',sv('<path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="9"/>',lt?'#B45309':'#F2C14E'),"Couldn't save that. Check your connection and try again."],
+ inf:['#8FB8D8',lt?'#DCEBF7':'#1B2A38',sv('<path d="M12 11v6M12 7h.01"/><circle cx="12" cy="12" r="9"/>',lt?'#2F6C9C':'#8FB8D8'),'Daily reminder set for 8:00 pm.']};
+const sky=lt?'linear-gradient(#2F7BDC,#FF9F66)':'linear-gradient(#0B1030,#2A2F63)';
+const ph=(k,t,n)=>{const v=V[k];return `<div><div class="t">${t}</div><div class="ph" style="background:${sky}"><div class="sb"><span>18:28</span><span>●●●</span></div><div class="hc"><b>Skyline</b><span>Tuesday, Dec 8</span></div><div class="toast"><div class="ic" style="background:${v[1]}">${v[2]}</div><div class="tx">${v[3]}</div></div><div class="bar"></div></div><div class="note">${n}</div></div>`};
+document.getElementById('r').innerHTML=`<div class="cap">TOAST · DROPS IN FROM THE TOP, JUST BELOW THE STATUS BAR, OVER THE SCREEN HEADER · EVERY SCREEN</div><div class="row">${ph('ok','1 · Success','Pill, 56 min height, 28 radius, 16 side margin, top = status bar height + 6. Icon in a 36 tinted circle.')}${ph('err','2 · Something went wrong','Amber, never red. Shows the server\'s own message. Stays 5 s; others 3 s. Wraps to 2 lines, pill grows.')}${ph('inf','3 · Info','Calm blue icon. Same pill, same place on every screen.')}</div><div style="font-size:13px;color:var(--mu);line-height:1.55;margin-top:14px;max-width:1200px">Motion: slides down 16dp while fading in, 220 ms ease-out; leaves by fading and sliding up, 180 ms. Swipe up dismisses; tapping does nothing destructive. A new toast replaces the current one. Reduce Motion: fade only. Screen readers: announced as a polite live region, error as assertive. Sits above everything including sheets and modals, and never near the tab bar or the keyboard.</div>`;
+</script></body></html>

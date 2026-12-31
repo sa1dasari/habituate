@@ -48,9 +48,9 @@ describe('isAtCap', () => {
 
 describe('paywallCopy', () => {
   test('matches board 88 literally for each cap, with the live count substituted', () => {
-    expect(paywallCopy('daily', { daily: 5, weekly: 0, monthly: 0 })).toEqual({
-      eyebrow: '5 OF 5 DAILY HABITS',
-      body: 'You have 5 daily towers standing, which is what the free plan holds. Choose a plan to keep growing your skyline.',
+    expect(paywallCopy('daily', { daily: FREE_TIER_LIMITS.daily, weekly: 0, monthly: 0 })).toEqual({
+      eyebrow: `${FREE_TIER_LIMITS.daily} OF ${FREE_TIER_LIMITS.daily} DAILY HABITS`,
+      body: `You have ${FREE_TIER_LIMITS.daily} daily towers standing, which is what the free plan holds. Choose a plan to keep growing your skyline.`,
     });
     expect(paywallCopy('weekly', { daily: 0, weekly: 1, monthly: 0 })).toEqual({
       eyebrow: '1 OF 1 WEEKLY HABIT',

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Sentry from '@sentry/react-native';
@@ -16,7 +16,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import AvatarImage from './components/AvatarImage';
+import GradientIcon from './components/GradientIcon';
+import ProfileTabIcon from './components/ProfileTabIcon';
+import { iconHues, skylineIconWindowColor } from './theme';
 import { HabitsProvider, useHabits } from './hooks/useHabits';
 import { FriendsProvider } from './hooks/useFriends';
 import { GroupsProvider } from './hooks/useGroups';
@@ -28,6 +30,7 @@ import { ThemeProvider, useAppTheme } from './hooks/useAppTheme';
 import { TapToBuildProvider } from './hooks/useTapToBuild';
 import { ShowFinishedTowersProvider } from './hooks/useShowFinishedTowers';
 import { FloatingTabBarProvider } from './hooks/useFloatingTabBar';
+import { SkyOverrideProvider } from './hooks/useSkyOverride';
 import FloatingTabBar from './components/FloatingTabBar';
 import { WindowCountProvider } from './hooks/useWindowCount';
 import { AuthProvider, useAuth } from './hooks/useAuth';
@@ -35,14 +38,13 @@ import { isExpoGo, usePushToken, usePushPermissionPrompt } from './hooks/usePush
 import PushPermissionModal from './components/PushPermissionModal';
 import { PushPromptContext } from './hooks/PushPromptContext';
 import { TourProvider, useAutoStartTour } from './hooks/useOnboardingTour';
-import { useTourTarget } from './hooks/useTourTarget';
 import TourHighlight from './components/TourHighlight';
-import { TOUR_SCOPES, TOUR_TARGETS } from './constants/onboardingTour';
 import api from './api/client';
 import { scrollToTop } from './utils/scrollToTopRegistry';
 import { navigateToTab, navigationRef } from './utils/navigationRef';
 import { COMMUNITY_ENABLED } from './constants/featureFlags';
 import {
+  AgeGateScreen,
   ChooseUsernameScreen,
   CommunityScreen,
   LoginScreen,
@@ -86,19 +88,30 @@ if (revenueCatApiKey) {
 
 const Tab = createBottomTabNavigator();
 
-const TAB_ICONS = {
-  Today: 'check-circle-outline',
-  Insights: 'chart-line',
-  Community: 'account-group-outline',
-  Profile: 'account-circle-outline',
+// Board 139 (owner-approved 2026-12-19): each tab's own gradient-icon shape
+// and concept hue — colour follows the concept the same way everywhere else
+// in the app, not a per-tab pick. Insights/Community each get a distinct
+// concept hue so every tab reads as a different thing, not an amber/muted
+// binary. Profile isn't here — board 141 excludes it from the gradient
+// system entirely (its own ProfileTabIcon below). Insights uses 'trend' (a
+// rising trend line, board 141), not 'insights' (bars) — bars are already
+// Skyline's own glyph, so Insights needed a visually distinct one. Skyline's
+// own `hue` is an array (board 143's one multi-colour exception, see
+// GradientIcon.js) — its three towers get three different hues instead of
+// the single amber every other active tab icon uses.
+const TAB_CONCEPTS = {
+  Today: { name: 'skyline', hue: ['coral', 'teal', 'purple'] },
+  Insights: { name: 'trend', hue: 'teal' },
+  Community: { name: 'community', hue: 'purple' },
 };
 
 function Tabs() {
-  const { colors } = useAppTheme();
+  const { colors, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
+  const windowColor = skylineIconWindowColor[effectiveMode];
   const { user } = useAuth();
 
   return (
-    <>
     <Tab.Navigator
       // Boards 97/98/101 (owner-approved 2026-11-26): FloatingTabBar fully
       // replaces the default bar so it can render either docked (today's
@@ -111,13 +124,21 @@ function Tabs() {
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarIcon: ({ color, size }) => (
-          <MaterialCommunityIcons
-            name={TAB_ICONS[route.name] || 'circle-medium'}
-            size={size}
-            color={color}
-          />
-        ),
+        tabBarIcon: ({ color, size, focused }) => {
+          const concept = TAB_CONCEPTS[route.name];
+          if (!concept) return <MaterialCommunityIcons name="circle-medium" size={size} color={color} />;
+          const hue = Array.isArray(concept.hue) ? concept.hue.map((key) => hues[key]) : hues[concept.hue];
+          return (
+            <GradientIcon
+              name={concept.name}
+              size={size}
+              active={focused}
+              hue={hue}
+              mutedColor={color}
+              detailColor={windowColor}
+            />
+          );
+        },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
       })}
@@ -150,58 +171,24 @@ function Tabs() {
         // coach entry points, which are removed outright. See
         // CommunityComingSoonScreen.js / SKYLINE.md section 14 #21.
         component={COMMUNITY_ENABLED ? CommunityScreen : CommunityComingSoonScreen}
-        options={{
-          tabBarButton: (props) => <TourTabButton {...props} targetKey={TOUR_TARGETS.TAB_COMMUNITY} />,
-        }}
         listeners={{ tabPress: () => scrollToTop('Community') }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileStack}
         options={{
-          tabBarButton: (props) => <TourTabButton {...props} targetKey={TOUR_TARGETS.TAB_PROFILE} />,
-          tabBarIcon: ({ color, size, focused }) =>
-            user?.photoURL ? (
-              <AvatarImage
-                uri={user.photoURL}
-                name={user.displayName}
-                size={size + 4}
-                style={focused ? { borderWidth: 2, borderColor: color } : null}
-              />
-            ) : (
-              <MaterialCommunityIcons name={TAB_ICONS.Profile} size={size} color={color} />
-            ),
+          // Board 141: never gradient-coloured (board 139 applies only to
+          // Skyline/Insights/Community's glyph icons) — the user's own
+          // picture, or a dashed-outline placeholder, muted when inactive
+          // and amber when active either way, with a 2dp amber ring added
+          // around whichever one when the tab is active.
+          tabBarIcon: ({ color, focused }) => (
+            <ProfileTabIcon photoURL={user?.photoURL} displayName={user?.displayName} active={focused} activeColor={hues.amber} mutedColor={color} />
+          ),
         }}
         listeners={{ tabPress: () => scrollToTop('Profile') }}
       />
     </Tab.Navigator>
-    {/* Hosts tour steps 4-5, which spotlight the tab bar buttons. */}
-    <TourHighlight scope={TOUR_SCOPES.TABS} />
-    </>
-  );
-}
-
-/**
- * Default tab bar button, plus a ref registered as a tour target (tour steps
- * 4-5). A plain RN Pressable with the navigator's own props; the navigator
- * passes onPress/onLongPress/style/children/accessibility props through.
- */
-function TourTabButton({ targetKey, children, style, onPress, onLongPress, testID, accessibilityLabel, accessibilityState }) {
-  const ref = useTourTarget(targetKey);
-  return (
-    <Pressable
-      ref={ref}
-      collapsable={false}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={style}
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={accessibilityState}
-    >
-      {children}
-    </Pressable>
   );
 }
 
@@ -344,34 +331,58 @@ function AppGate() {
   const [showSignup, setShowSignup] = useState(false);
   // undefined = not checked yet, null = checked and missing, string = set
   const [username, setUsername] = useState(undefined);
+  // undefined = not checked yet, then a real boolean once the profile loads
+  const [ageConfirmed, setAgeConfirmed] = useState(undefined);
 
   usePushToken(!!user);
 
   // Ties RevenueCat's app_user_id to the Firebase uid so EntitlementService's
   // webhook can look the purchaser up by it (SKYLINE.md Phase 8a) — a no-op
   // if Purchases.configure() never ran (no RevenueCat key this build), same
-  // defensive-catch convention as useEntitlement.js.
+  // defensive-catch convention as useEntitlement.js. loggedInRef skips the
+  // logOut call on initial mount / a fresh install where nobody's ever
+  // logged in — RevenueCat is already anonymous then, and calling logOut()
+  // on an anonymous user just logs its own noisy "current user is anonymous"
+  // console warning for no effect.
+  const revenueCatLoggedInRef = useRef(false);
   useEffect(() => {
     if (user?.uid) {
+      revenueCatLoggedInRef.current = true;
       Purchases.logIn(user.uid).catch(() => {});
-    } else {
+    } else if (revenueCatLoggedInRef.current) {
+      revenueCatLoggedInRef.current = false;
       Purchases.logOut().catch(() => {});
     }
   }, [user?.uid]);
 
+  // A failed fetch here (network blip, cold-start race before the auth
+  // token is ready, a server hiccup) isn't proof the account has no
+  // username — treating it that way was sending an EXISTING user with a
+  // real username through the mandatory ChooseUsernameScreen gate below on
+  // every transient error. profileFetchFailed lets the gate bypass itself
+  // instead of guessing "no username" from a request that simply failed;
+  // the real backfill check just runs again next launch, when the fetch
+  // presumably succeeds.
+  const [profileFetchFailed, setProfileFetchFailed] = useState(false);
   useEffect(() => {
     if (!user) {
       setUsername(undefined);
+      setAgeConfirmed(undefined);
+      setProfileFetchFailed(false);
       return;
     }
     let cancelled = false;
+    setProfileFetchFailed(false);
     api
       .getUserProfile()
       .then((profile) => {
-        if (!cancelled) setUsername(profile?.username || null);
+        if (!cancelled) {
+          setUsername(profile?.username || null);
+          setAgeConfirmed(!!profile?.ageConfirmed);
+        }
       })
       .catch(() => {
-        if (!cancelled) setUsername(null);
+        if (!cancelled) setProfileFetchFailed(true);
       });
     return () => {
       cancelled = true;
@@ -393,7 +404,7 @@ function AppGate() {
       : <LoginScreen onGoToSignup={() => setShowSignup(true)} />;
   }
 
-  if (username === undefined) {
+  if ((username === undefined || ageConfirmed === undefined) && !profileFetchFailed) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator size="large" color={colors.accent} />
@@ -401,9 +412,20 @@ function AppGate() {
     );
   }
 
+  // Board 116: every account, new or pre-existing, must pass the one-time
+  // 16+ check before reaching anything else — checked before the username
+  // gate below so an ineligible account is blocked before it's ever asked to
+  // pick one. Skipped when the profile fetch itself failed, same
+  // profileFetchFailed reasoning as the username gate.
+  if (!ageConfirmed && !profileFetchFailed) {
+    return <AgeGateScreen onDone={() => setAgeConfirmed(true)} />;
+  }
+
   // Mandatory for every account going forward — existing accounts predate
   // this field, so this gate is also how they get backfilled on next sign-in.
-  if (!username) {
+  // Skipped when the profile fetch itself failed (see profileFetchFailed
+  // above) rather than when it succeeded and genuinely came back empty.
+  if (!username && !profileFetchFailed) {
     return <ChooseUsernameScreen onDone={() => setUsername('set')} />;
   }
 
@@ -430,18 +452,21 @@ function AppGate() {
                   <TapToBuildProvider>
                     <ShowFinishedTowersProvider>
                       <FloatingTabBarProvider>
-                        <WindowCountProvider>
-                          <TourProvider>
-                            <WidgetDeepLinkBridge />
-                            <PushNotificationTapBridge />
-                            <PushPromptHost enabled={!!user}>
-                              <NavigationContainer ref={navigationRef} theme={navigationTheme}>
-                                <Tabs />
-                              </NavigationContainer>
-                            </PushPromptHost>
-                            <TourAutoStart />
-                          </TourProvider>
-                        </WindowCountProvider>
+                        <SkyOverrideProvider>
+                          <WindowCountProvider>
+                            <TourProvider>
+                              <WidgetDeepLinkBridge />
+                              <PushNotificationTapBridge />
+                              <PushPromptHost enabled={!!user}>
+                                <NavigationContainer ref={navigationRef} theme={navigationTheme}>
+                                  <Tabs />
+                                </NavigationContainer>
+                              </PushPromptHost>
+                              <TourAutoStart />
+                              <TourHighlight />
+                            </TourProvider>
+                          </WindowCountProvider>
+                        </SkyOverrideProvider>
                       </FloatingTabBarProvider>
                     </ShowFinishedTowersProvider>
                   </TapToBuildProvider>

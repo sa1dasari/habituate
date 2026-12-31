@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg from 'react-native-svg';
+import GradientIcon from './GradientIcon';
+import ToggleSwitch from './ToggleSwitch';
 import ScrubberInput from './ScrubberInput';
 import TimePicker from './TimePicker';
 import SkylineTower from './SkylineTower';
@@ -21,7 +22,7 @@ import TowerColorPicker from './TowerColorPicker';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useShowFinishedTowers } from '../hooks/useShowFinishedTowers';
 import { resolveHabitColor } from '../constants/towerColors';
-import { fonts } from '../theme';
+import { fonts, iconHues } from '../theme';
 
 const DEFAULT_TOP_OUT_THRESHOLD_DAYS = 30;
 
@@ -122,6 +123,7 @@ function formFromHabit(habit) {
 export default function TowerForm({ visible, onClose, habit, theme, towerTheme, categoryColors }) {
   const { habits, createHabit, updateHabit, deleteHabit } = useHabits();
   const { effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const { showFinishedTowers: globalShowFinishedTowers, habitOverrides, setHabitOverride } = useShowFinishedTowers();
   const { toast, showToast, hideToast } = useToast();
   const { request, confirm, respond } = useConfirm();
@@ -133,14 +135,15 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
 
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-  const hasPeriodTarget = Number(form.weeklyTarget) > 0 || Number(form.monthlyTarget) > 0;
-
   const setTarget = (key, value) => {
     setForm((f) => {
       const next = { ...f, [key]: value };
       const nextHasPeriodTarget = Number(next.weeklyTarget) > 0 || Number(next.monthlyTarget) > 0;
-      // See the doc comment above — clear a now-meaningless pin immediately,
-      // don't leave it stranded in state for formToPayload to clamp silently.
+      // featuredGoal has no UI to set it true anymore (the "Feature on
+      // Goals" toggle was removed — unused, see CLAUDE.md section 7's
+      // standing instruction not to leave stray wiring behind), but an
+      // older habit loaded with it already true still carries the field
+      // through this form, so still clear it once its period target is gone.
       if (!nextHasPeriodTarget) next.featuredGoal = false;
       return next;
     });
@@ -256,7 +259,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
       onClose();
     } catch (err) {
       showToast(
-        `${isEditing ? 'Could not save changes' : 'Could not lay the foundation'} — ${err instanceof Error ? err.message : 'Unknown error'}`,
+        `${isEditing ? 'Could not save changes' : 'Could not lay the foundation'}: ${err instanceof Error ? err.message : 'Unknown error'}`,
         'error',
       );
     } finally {
@@ -277,7 +280,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
       await deleteHabit(form.id);
       onClose();
     } catch (err) {
-      showToast(`Could not delete tower — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not delete tower: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -425,7 +428,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
             </View>
           </Field>
 
-          {form.trackingMode === 'COUNT' && (
+          {form.trackingMode === 'COUNT' && form.cadence === 'DAILY' && (
             <Field label="Times per day" theme={theme} sublabel="Leave at 1 for a simple check-off">
               {/* Check-off (BOOLEAN) habits are always exactly one check-in
                   per day, enforced server-side (HabitService.java) no matter
@@ -435,7 +438,18 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
                   mean more than one. min is always 1, never 0 — a habit
                   always has to land in some cadence (section 4a), so "no
                   daily target" is expressed by leaving this at the 1 floor
-                  and setting a period target below instead. */}
+                  and setting a period target below instead.
+
+                  Gated on form.cadence === 'DAILY' too (owner-reported bug,
+                  2026-12-19): raising this above 1 for a Weekly/Monthly
+                  habit silently gave it a real daily target too —
+                  hasDailyTarget (utils/cadence.js) correctly treats
+                  cadenceTarget > 1 as "this habit also has a daily target"
+                  by design, so the habit reclassified out of Weekly &
+                  Monthly into Daily the instant it was raised, with nothing
+                  on screen explaining why. A period-only habit's "amount"
+                  is entered per check-in, not through this field, so there
+                  was never a reason to show it outside the Daily cadence. */}
               <ScrubberInput
                 value={Number(form.dailyTarget) || 1}
                 onChange={(v) => setTarget('dailyTarget', v > 1 ? String(v) : '')}
@@ -488,26 +502,17 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
             />
           </Field>
 
-          {hasPeriodTarget && (
-            <Field label="Feature on Goals" theme={theme} row>
-              <Switch
-                value={form.featuredGoal}
-                onValueChange={(v) => setField('featuredGoal', v)}
-                testID="tower-form-featured-goal"
-              />
-            </Field>
-          )}
-
           <Field label="Best time (optional)" theme={theme}>
             <TimePicker value={form.scheduledTime} onChange={(v) => setField('scheduledTime', v)} />
           </Field>
 
           {!!form.scheduledTime && (
             <Field label="Remind me" theme={theme} row>
-              <Switch
+              <ToggleSwitch
                 value={form.reminderEnabled}
                 onValueChange={(v) => setField('reminderEnabled', v)}
                 testID="tower-form-reminder"
+                accessibilityLabel="Remind me"
               />
             </Field>
           )}
@@ -539,6 +544,8 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
               min={1}
               max={35}
               label="days"
+              large
+              defaultValue={DEFAULT_TOP_OUT_THRESHOLD_DAYS}
             />
           </Field>
 
@@ -556,7 +563,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
               }
             >
               <View style={styles.finishedTowerRow}>
-                <Switch
+                <ToggleSwitch
                   value={
                     habitOverrides[String(form.id)] === undefined
                       ? globalShowFinishedTowers
@@ -564,7 +571,6 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
                   }
                   onValueChange={(v) => setHabitOverride(form.id, v)}
                   accessibilityLabel="Show this tower when finished"
-                  accessibilityRole="switch"
                   testID="tower-form-show-finished"
                 />
                 {habitOverrides[String(form.id)] !== undefined && (
@@ -603,7 +609,7 @@ export default function TowerForm({ visible, onClose, habit, theme, towerTheme, 
               accessibilityLabel="Delete tower"
               testID="tower-form-delete"
             >
-              <MaterialCommunityIcons name="trash-can-outline" size={18} color={theme.muted} />
+              <GradientIcon name="trash-can" size={18} hue={hues.rose} />
               <Text style={[styles.deleteLabel, { color: theme.muted }]}>Delete tower</Text>
             </Pressable>
           )}

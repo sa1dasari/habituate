@@ -1,6 +1,8 @@
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurView } from 'expo-blur';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useAppTheme } from '../hooks/useAppTheme';
 import {
   FLOATING_BAR_BOTTOM_MARGIN,
@@ -9,29 +11,157 @@ import {
   FLOATING_BAR_SIDE_MARGIN,
   useFloatingTabBar,
 } from '../hooks/useFloatingTabBar';
-import { fonts } from '../theme';
+import useReduceMotion from '../hooks/useReduceMotion';
+import useSegmentGlide from '../hooks/useSegmentGlide';
+import { mixHexColor } from '../utils/colorMix';
 
 const DOCKED_HEIGHT = 58;
+const PILL_HEIGHT = 48;
+// Board 140 (owner-approved 2026-12-19): 24 to 28dp now that the label text
+// below it is gone — same bar height either variant, just a bigger icon
+// filling the space the label used to take.
+const TAB_ICON_SIZE = 28;
 
-// Board 101: plain translucent fill, no blur, no new dependency — exact
-// rgba values from the owner-approved spec, not theme tokens, since these
-// are specific to this one surface and don't belong in the shared palette.
+// Board 101/102: plain fill, no blur, no new dependency — exact rgba/hex
+// values from the owner-approved spec, not theme tokens, since these are
+// specific to this one surface and don't belong in the shared palette.
+// Board 102 (owner-approved 2026-12-04): only `fill` changes between glass
+// and solid — border, activeColor and inactiveColor are identical either
+// way. `activePill` (the old static amber-tinted background) is gone as of
+// board 130 (owner-approved 2026-12-18) — the glide's glass pill replaces
+// it; active state now lives entirely in the icon/label colour crossfade.
 const FLOATING_COLORS = {
   dark: {
-    fill: 'rgba(22,27,33,0.82)',
+    glassFill: 'rgba(22,27,33,0.82)',
+    solidFill: '#161B21',
     border: 'rgba(255,255,255,0.08)',
-    activePill: 'rgba(242,193,78,0.16)',
     activeColor: '#F2C14E',
     inactiveColor: '#A3ADB8',
   },
   light: {
-    fill: 'rgba(255,255,255,0.84)',
+    glassFill: 'rgba(255,255,255,0.84)',
+    solidFill: '#FFFFFF',
     border: 'rgba(15,23,42,0.1)',
-    activePill: 'rgba(180,83,9,0.12)',
     activeColor: '#B45309',
     inactiveColor: '#5B6B7A',
   },
 };
+
+// Board 130's glass pill: no amber fill, just a frosted window onto the bar
+// behind it. Exact gradient/border/shadow values from the board, ported the
+// same way as FLOATING_COLORS above (a one-off surface spec, not theme
+// tokens). `blurIntensity` is this file's own translation of the board's
+// "8dp background blur" into expo-blur's 0-100 scale — there's no exact
+// dp-to-intensity mapping, 30 is the closest visual match tried against the
+// mockup.
+const PILL_COLORS = {
+  dark: {
+    gradient: ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.07)'],
+    border: 'rgba(255,255,255,0.3)',
+    topHighlight: 'rgba(255,255,255,0.4)',
+    shadowColor: '#000000',
+    shadowOpacity: 0.25,
+    blurTint: 'dark',
+    blurIntensity: 30,
+  },
+  light: {
+    gradient: ['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.35)'],
+    border: 'rgba(255,255,255,0.95)',
+    topHighlight: '#FFFFFF',
+    shadowColor: '#15202B',
+    shadowOpacity: 0.18,
+    blurTint: 'light',
+    blurIntensity: 30,
+  },
+};
+
+// Board 134 (owner-approved 2026-12-19): the pill pairs inversely with the
+// bar's own glass/solid setting — a glass bar gets this solid amber-tinted
+// pill instead of the glass one; a solid bar keeps the board 130 glass pill
+// unchanged. Same 48dp rounded shape and shadow treatment as the glass pill,
+// just an opaque fill instead of a blur.
+const SOLID_PILL_COLORS = {
+  dark: { fill: '#3A3220', border: 'rgba(242,193,78,0.4)', shadowColor: '#000000', shadowOpacity: 0.25 },
+  light: { fill: '#FBEBD3', border: 'rgba(180,83,9,0.4)', shadowColor: '#000000', shadowOpacity: 0.25 },
+};
+
+/**
+ * Board 130's glass pill (owner-approved 2026-12-18): a clear frosted window
+ * — the bar's own gradient/fill shows through it, no amber tint — that
+ * glides under the focused tab. `GlideLayer` owns its position/size purely
+ * via Reanimated shared values set from FloatingTabBar below, so the slide
+ * runs on the UI thread regardless of what the JS thread is doing.
+ */
+function GlideLayer({ pillX, pillWidth, pillOpacity, pillHeight, pillTop, colors, solid }) {
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pillX.value }],
+    width: pillWidth.value,
+    opacity: pillOpacity.value,
+  }));
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.pill,
+        {
+          top: pillTop,
+          height: pillHeight,
+          borderColor: colors.border,
+          shadowColor: colors.shadowColor,
+          shadowOpacity: colors.shadowOpacity,
+          backgroundColor: solid ? colors.fill : undefined,
+        },
+        animatedStyle,
+      ]}
+    >
+      {solid ? null : (
+        <>
+          <BlurView tint={colors.blurTint} intensity={colors.blurIntensity} style={StyleSheet.absoluteFillObject} />
+          {/* expo-blur's BlurView doesn't take a gradient overlay directly —
+              layering two flat tints (lighter on top, per the board's vertical
+              gradient) on top of the blur approximates the board's white
+              22%-to-7% (dark) / 85%-to-35% (light) wash without a third native
+              view per frame. */}
+          <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.gradient[0] }, styles.pillTopHalf]} />
+          <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.gradient[1] }, styles.pillBottomHalf]} />
+          <View style={[styles.pillTopHighlight, { backgroundColor: colors.topHighlight }]} />
+        </>
+      )}
+    </Animated.View>
+  );
+}
+
+const POP_SCALE = 0.88;
+const POP_DOWN_MS = 100;
+
+/**
+ * Board 139 (owner-approved 2026-12-19): a quick spring pop on the pressed
+ * tab icon — independent of the pill glide (GlideLayer, above), which
+ * animates the shared background, not the icon itself. `ref.current.pop()`
+ * is called from the tab button's own onPress, so this stays a dumb wrapper
+ * with no opinion on *when* to pop. No scale at all under Reduce Motion —
+ * the pill glide and label/icon colour crossfade still run either way,
+ * same exemption useSegmentGlide already applies to its own slide.
+ */
+const TabIconPop = React.forwardRef(function TabIconPop({ children, reduceMotion }, ref) {
+  const scale = useSharedValue(1);
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      pop: () => {
+        if (reduceMotion) return;
+        scale.value = withSequence(
+          withTiming(POP_SCALE, { duration: POP_DOWN_MS }),
+          withSpring(1, { damping: 8, stiffness: 200, mass: 0.5 }),
+        );
+      },
+    }),
+    [reduceMotion],
+  );
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return <Animated.View style={animatedStyle}>{children}</Animated.View>;
+});
 
 /**
  * Custom `tabBar` render prop for App.js's Tab.Navigator (boards 97/98/101,
@@ -42,30 +172,32 @@ const FLOATING_COLORS = {
  * above it) off one setting, `useFloatingTabBar`. Re-implements the default
  * bar's own press/listener wiring (the `navigation.emit('tabPress')` dance)
  * since replacing the whole bar means React Navigation no longer does that
- * for us — `options.tabBarButton` (the onboarding tour's `TourTabButton`
- * wrapper on Community/Profile) is still honored, same as the default bar
- * does, so the tour's tab-bar spotlight steps keep working.
+ * for us.
+ *
+ * Board 130 (owner-approved 2026-12-18): the active tab is shown by one
+ * glass pill gliding to the tapped tab (280ms, ease-out cubic) plus an
+ * icon/label colour crossfade, instead of a static tinted background behind
+ * whichever tab happens to be focused. Applies identically to floating and
+ * docked bars. The measure/animate machinery (`useSegmentGlide`) is the
+ * house primitive behind every segmented tab-style control in the app
+ * (board 131) — this file renders the glass variant with icons; plain
+ * label-only solid-fill controls (Insights, Skyline, Share) use the same
+ * hook through `components/GlideSegmentedControl.js` instead of duplicating
+ * the measure/animate logic.
  */
 export default function FloatingTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
   const { colors, effectiveMode } = useAppTheme();
-  const { floatingTabBar: floatingSetting } = useFloatingTabBar();
+  const { floatingTabBar, tabBarStyle } = useFloatingTabBar();
   const floatingColors = FLOATING_COLORS[effectiveMode] || FLOATING_COLORS.dark;
-
-  // Only the 4 tab roots (SkylineScreen, InsightsScreen, CommunityScreen/
-  // CommunityComingSoonScreen, ProfileScreen) add the extra bottom padding
-  // the floating bar needs (useTabBarOverlayInset) — a screen PUSHED on top
-  // of one of those (Accessibility, Notifications, Privacy, Account, Sky
-  // and weather, Skyline settings, and everything else reachable a level
-  // deeper) never got that treatment, so the floating, no-layout-space bar
-  // could sit directly over its content with no way to scroll clear. Rather
-  // than hunting down and patching every such screen (and re-missing one
-  // later), the bar falls back to normal docked behavior — reserving its
-  // own space, like before this feature existed — the moment the focused
-  // tab's own stack is anything but its root screen.
-  const focusedRoute = state.routes[state.index];
-  const isNestedScreen = focusedRoute.state ? focusedRoute.state.index > 0 : false;
-  const floatingTabBar = floatingSetting && !isNestedScreen;
+  // Board 134: the pill pairs inversely with the bar's own glass/solid
+  // setting — glass bar gets the solid pill, solid bar keeps the glass pill.
+  const pillIsSolid = tabBarStyle !== 'solid';
+  const pillColors = (pillIsSolid ? SOLID_PILL_COLORS : PILL_COLORS)[effectiveMode] || PILL_COLORS.dark;
+  const fill = tabBarStyle === 'solid' ? floatingColors.solidFill : floatingColors.glassFill;
+  const { onSegmentLayout, pillX, pillWidth, pillOpacity, transition } = useSegmentGlide(state.index);
+  const reduceMotion = useReduceMotion();
+  const iconPopRefs = useRef({});
 
   const containerStyle = useMemo(
     () =>
@@ -78,11 +210,13 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
               bottom: FLOATING_BAR_BOTTOM_MARGIN + insets.bottom,
               height: FLOATING_BAR_HEIGHT,
               borderRadius: FLOATING_BAR_RADIUS,
-              backgroundColor: floatingColors.fill,
+              backgroundColor: fill,
               borderColor: floatingColors.border,
             },
           ]
         : [
+            // Docked is always solid regardless of tabBarStyle — there's no
+            // "glass" docked variant in the spec (board 102's point 2).
             styles.dockedContainer,
             {
               height: DOCKED_HEIGHT + insets.bottom,
@@ -91,17 +225,29 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
               borderTopColor: colors.border,
             },
           ],
-    [floatingTabBar, insets.bottom, floatingColors, colors],
+    [floatingTabBar, insets.bottom, floatingColors, fill, colors],
   );
+
+  const pillTop = floatingTabBar ? (FLOATING_BAR_HEIGHT - PILL_HEIGHT) / 2 : (DOCKED_HEIGHT - PILL_HEIGHT) / 2;
 
   return (
     <View style={containerStyle} testID="tab-bar" pointerEvents="box-none">
+      <GlideLayer
+        pillX={pillX}
+        pillWidth={pillWidth}
+        pillOpacity={pillOpacity}
+        pillHeight={PILL_HEIGHT}
+        pillTop={pillTop}
+        colors={pillColors}
+        solid={pillIsSolid}
+      />
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
         const label = options.tabBarLabel ?? options.title ?? route.name;
         const isFocused = state.index === index;
 
         const onPress = () => {
+          iconPopRefs.current[route.key]?.pop();
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!isFocused && !event.defaultPrevented) {
             navigation.navigate(route.name, route.params);
@@ -111,32 +257,37 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
           navigation.emit({ type: 'tabLongPress', target: route.key });
         };
 
-        const iconColor = floatingTabBar
-          ? isFocused
-            ? floatingColors.activeColor
-            : floatingColors.inactiveColor
-          : isFocused
-            ? options.tabBarActiveTintColor || colors.accent
-            : options.tabBarInactiveTintColor || colors.textMuted;
-        const icon = options.tabBarIcon?.({ focused: isFocused, color: iconColor, size: 24 });
+        // Colour crossfades between the two tabs actually involved in the
+        // current transition (board 130); every other tab just sits at its
+        // resting muted colour, same as before the glide existed. Board 140
+        // removed the label text this fed (bold flip at the midpoint no
+        // longer has anything to apply to), so only the icon tint survives.
+        let iconColor = floatingColors.inactiveColor;
+        if (index === transition.to) {
+          iconColor = mixHexColor(floatingColors.inactiveColor, floatingColors.activeColor, transition.t);
+        } else if (index === transition.from && transition.from !== transition.to) {
+          iconColor = mixHexColor(floatingColors.activeColor, floatingColors.inactiveColor, transition.t);
+        }
 
+        const icon = (
+          <TabIconPop ref={(r) => { iconPopRefs.current[route.key] = r; }} reduceMotion={reduceMotion}>
+            {options.tabBarIcon?.({ focused: isFocused, color: iconColor, size: TAB_ICON_SIZE })}
+          </TabIconPop>
+        );
+
+        // Board 140 (owner-approved 2026-12-19): icons only, no visible
+        // label on either bar variant — accessibilityLabel (below) still
+        // carries the tab name for screen readers.
         const content = floatingTabBar ? (
-          <View style={[styles.floatingTabInner, isFocused && { backgroundColor: floatingColors.activePill }]}>
-            {icon}
-            <Text style={[styles.floatingLabel, { color: iconColor, fontFamily: isFocused ? fonts.extraBold : fonts.semiBold }]}>
-              {label}
-            </Text>
-          </View>
+          <View style={styles.floatingTabInner}>{icon}</View>
         ) : (
-          <View style={styles.dockedTabInner}>
-            {icon}
-            <Text style={[styles.dockedLabel, { color: iconColor }]}>{label}</Text>
-          </View>
+          <View style={styles.dockedTabInner}>{icon}</View>
         );
 
         const buttonProps = {
           onPress,
           onLongPress,
+          onLayout: (e) => onSegmentLayout(index, e),
           style: floatingTabBar ? styles.floatingTabButton : styles.dockedTabButton,
           accessibilityRole: 'button',
           accessibilityState: isFocused ? { selected: true } : {},
@@ -165,10 +316,14 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   dockedTabButton: { flex: 1, minHeight: 48 },
-  dockedTabInner: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  dockedLabel: { fontFamily: fonts.semiBold, fontSize: 11, lineHeight: 14 },
+  dockedTabInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   floatingContainer: {
     position: 'absolute',
+    // A custom `tabBar` render prop (unlike React Navigation's own default
+    // bar) gets no special compositing help staying above a nested
+    // native-stack screen (ProfileStack) — elevation alone (Android) isn't
+    // read on iOS, which uses zIndex for sibling stacking instead.
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     // Buttons size to their own content (floatingTabButton/Inner below), not
@@ -203,10 +358,31 @@ const styles = StyleSheet.create({
   floatingTabInner: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
     height: 48,
     paddingHorizontal: 12,
     borderRadius: 24,
   },
-  floatingLabel: { fontSize: 12 },
+  // The glide pill (board 130) — positioned absolutely under the tab row,
+  // slid/resized purely via the Reanimated shared values passed in from
+  // FloatingTabBar. `left:0` plus `transform:translateX` (not `left`) so the
+  // slide runs on the UI thread without going through layout each frame.
+  pill: {
+    position: 'absolute',
+    left: 0,
+    borderRadius: 24,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 14,
+    elevation: 6,
+  },
+  pillTopHalf: { bottom: '50%' },
+  pillBottomHalf: { top: '50%' },
+  pillTopHighlight: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+  },
 });

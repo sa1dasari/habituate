@@ -1,16 +1,17 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AvatarImage from '../components/AvatarImage';
-import EditProfileModal from '../components/EditProfileModal';
+import GradientIcon from '../components/GradientIcon';
 import MyStatsModal from '../components/MyStatsModal';
 import PaywallSheet from '../components/PaywallSheet';
 import ShareSheet from '../components/ShareSheet';
 import AddFriendModal from '../components/AddFriendModal';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
+import { COMMUNITY_ENABLED, NOTIFICATIONS_ENABLED } from '../constants/featureFlags';
 import { HABIT_CATEGORY_COLORS } from '../constants/habitCategories';
 import { resolveHabitColor } from '../constants/towerColors';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -26,8 +27,9 @@ import { useRegisterScrollToTop } from '../hooks/useRegisterScrollToTop';
 import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { useToast } from '../hooks/useToast';
 import api from '../api/client';
-import { buildCategoryTowerColors, fonts, radii, shadow, spacing } from '../theme';
-import { countByCap, FREE_SHIELD_BANK_LIMIT, FREE_TIER_LIMITS } from '../utils/entitlements';
+import { buildCategoryTowerColors, fonts, iconHues, radii, shadow, spacing } from '../theme';
+import { countByCap, FREE_SHIELD_BANK_LIMIT, FREE_TIER_LIMITS, formatRenewalDate, planStatusText, tierDisplayName } from '../utils/entitlements';
+import { towerCapDays, towerCapInfo } from '../utils/towerAge';
 
 const PREVIEW_TOWER_LIMIT = 6;
 const towerColorsByMode = buildCategoryTowerColors(HABIT_CATEGORY_COLORS);
@@ -37,25 +39,42 @@ function hexToRgba(hex, alpha) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
+// Board 111 (design/skyline/): the subscribed-state plan chip + manage row,
+// owner-approved 2026-12-08. Board 135 (owner-approved 2026-12-19) moved the
+// actual "manage" action off this row and into the new YourPlanScreen — this
+// row now just opens that screen, same as the old row's sublabel/chip look.
+const STORE_NAME = Platform.OS === 'ios' ? 'the App Store' : 'Google Play';
+
+/** The manage-row sublabel — calm wording, never "expired"/"lost" for a cancelled-but-active plan. */
+function planRowSublabel(plan) {
+  if (!plan) return null;
+  if (plan.tier === 'lifetime') return 'Thank you. Nothing to renew.';
+  if (plan.renewing) return `Manage subscription in ${STORE_NAME}`;
+  const dateLabel = formatRenewalDate(plan.expirationDate, plan.tier);
+  return dateLabel ? `Renew in ${STORE_NAME} before ${dateLabel}` : `Renew in ${STORE_NAME}`;
+}
+
 // Board 95 (design/skyline/): per-row chip colors, fixed across light/dark
 // — only the Skyline row's amber chip shifts with theme (colors.warning,
 // with a dark glyph on dark mode's brighter gold instead of white).
+// Board 139 replaced sky/accessibility/notifications/privacy's chip+glyph
+// with a concept hue (see the hexToRgba(hues.*, 0.15) call sites below) —
+// share/friends/account are still pending that rollout.
 const SETTINGS_CHIP_COLORS = {
   share: '#F2784E',
   friends: '#4FA3E3',
-  sky: '#2DBE9E',
-  accessibility: '#9B6BD9',
-  notifications: '#F472B6',
-  privacy: '#22C55E',
   account: '#64748B',
 };
 
 /**
  * Restyled per design-review board 15 (owner-approved, confirmed 2026-11-20):
  * a "Your skyline so far" hero (a flat-color tower-count preview, not a real
- * buildScene render — these bars only need to convey relative current run
- * and which tower holds the best run, not the full window/floor detail a
- * real tower scene carries) replacing the old "Hi {name}, you're doing
+ * buildScene render — bar height tracks relative total floor count, i.e.
+ * each tower's actual size on the real skyline, scaled to fit this preview
+ * rather than 1:1 (owner direction 2026-11-27, revised from the original
+ * current-run metric); flag marks whichever tower holds the best run, not
+ * the full window/floor detail a real tower scene carries) replacing the
+ * old "Hi {name}, you're doing
  * great" habit-list card, then flat settings rows instead of the old nested
  * "Account Settings" single entry point. Friends/Accessibility/Notifications/
  * Privacy/Skyline are now direct top-level rows; AccountSettingsScreen itself
@@ -65,6 +84,7 @@ const SETTINGS_CHIP_COLORS = {
 export default function ProfileScreen() {
   const navigation = useNavigation();
   const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const overlayInset = useTabBarOverlayInset();
   const { showFinishedTowers } = useShowFinishedTowers();
   const { tapToBuild } = useTapToBuild();
@@ -72,11 +92,11 @@ export default function ProfileScreen() {
   const styles = useMemo(() => makeStyles(colors, typography, effectiveMode), [colors, typography, effectiveMode]);
   const scrollRef = useRegisterScrollToTop('Profile');
   const { user, signOut } = useAuth();
-  const { habits, archivedHabits, shieldsAvailable } = useHabits();
-  const { isPro } = useEntitlement();
+  const { habits, archivedHabits, shieldsAvailable, refresh: refreshHabits } = useHabits();
+  const [refreshing, setRefreshing] = useState(false);
+  const { isPro, plan } = useEntitlement();
   const capCounts = useMemo(() => countByCap(habits), [habits]);
 
-  const [editVisible, setEditVisible] = useState(false);
   const [myStatsVisible, setMyStatsVisible] = useState(false);
   const [friendsVisible, setFriendsVisible] = useState(false);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
@@ -98,42 +118,68 @@ export default function ProfileScreen() {
   // tower retired/topped-out or a visibility change made in the Privacy
   // screen until the app restarted. showFinishedTowers/tapToBuild don't need
   // this (context-backed, already live); these three plain fetches do.
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      api
-        .getUserProfile()
-        .then((profile) => {
-          if (cancelled) return;
-          setUsername(profile?.username || null);
-          if (profile?.profileVisibility) setProfileVisibility(profile.profileVisibility);
-        })
-        .catch(() => {});
-      api
-        .listFinishedTowers()
-        .then((list) => {
-          if (!cancelled) setFinishedCount((list || []).length);
-        })
-        .catch(() => {
-          if (!cancelled) setFinishedCount(0);
-        });
-      api
-        .getMyStats()
-        .then((stats) => {
-          if (!cancelled) setBestRun(stats?.bestLongestStreak ?? 0);
-        })
-        .catch(() => {
-          if (!cancelled) setBestRun(0);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, []),
-  );
+  const loadProfileExtras = useCallback(() => {
+    let cancelled = false;
+    api
+      .getUserProfile()
+      .then((profile) => {
+        if (cancelled) return;
+        setUsername(profile?.username || null);
+        if (profile?.profileVisibility) setProfileVisibility(profile.profileVisibility);
+      })
+      .catch(() => {});
+    api
+      .listFinishedTowers()
+      .then((list) => {
+        if (!cancelled) setFinishedCount((list || []).length);
+      })
+      .catch(() => {
+        if (!cancelled) setFinishedCount(0);
+      });
+    api
+      .getMyStats()
+      .then((stats) => {
+        if (!cancelled) setBestRun(stats?.bestLongestStreak ?? 0);
+      })
+      .catch(() => {
+        if (!cancelled) setBestRun(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Re-fetch on every focus, not just mount — this is a tab screen React
+  // Navigation keeps mounted, so a mount-only effect would never notice a
+  // tower retired/topped-out or a visibility change made in the Privacy
+  // screen until the app restarted. showFinishedTowers/tapToBuild don't need
+  // this (context-backed, already live); these three plain fetches do.
+  useFocusEffect(loadProfileExtras);
+
+  // Previously: no retry path at all for a failed initial habits fetch — a
+  // returning user who opened the app offline saw "0 building / 0 finished"
+  // forever, with nothing to pull or tap. RefreshControl re-runs both this
+  // screen's own three fetches and useHabits()'s habit list.
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    loadProfileExtras(); // fire-and-forget; it's not promise-returning, just schedules its own three fetches
+    await refreshHabits();
+    setRefreshing(false);
+  }, [refreshHabits, loadProfileExtras]);
 
   const categoryColors = towerColorsByMode[effectiveMode];
   const previewHabits = habits.slice(0, PREVIEW_TOWER_LIMIT);
-  const maxRun = Math.max(1, ...previewHabits.map((h) => h.currentRun || 0));
+  // Bar height tracks the tower's actual size — one floor per local
+  // calendar day the current tower has stood (towerCapInfo, the same clock
+  // the real skyline and the top-out gate use) — not the current run. Two
+  // habits with the same broken streak (run = 0) can still be very
+  // different heights on the real skyline, and this preview should read
+  // that way too (owner direction 2026-11-27, revised from current-run).
+  // Clamped to the habit's own cap: a weekly/monthly-target habit never
+  // tops out (section 6), so its segment age grows unbounded and would
+  // otherwise swamp every daily tower's bar at the shared scale.
+  const previewFloorCounts = previewHabits.map((h) => Math.min(towerCapInfo(h).daysStood + 1, towerCapDays(h)));
+  const maxFloorCount = Math.max(1, ...previewFloorCounts);
   const flagHabitId = previewHabits.length
     ? previewHabits.reduce((best, h) => ((h.bestRun || 0) > (best.bestRun || 0) ? h : best), previewHabits[0]).id
     : null;
@@ -155,12 +201,13 @@ export default function ProfileScreen() {
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <View style={styles.header}>
           <Text style={styles.title}>Profile</Text>
           <Pressable
             style={styles.editBtn}
-            onPress={() => setEditVisible(true)}
+            onPress={() => navigation.navigate('PersonalInfo')}
             accessibilityRole="button"
             accessibilityLabel="Edit profile"
           >
@@ -187,13 +234,14 @@ export default function ProfileScreen() {
           <Text style={styles.heroTitle}>Your skyline so far</Text>
           {previewHabits.length > 0 ? (
             <View style={styles.previewRow}>
-              {previewHabits.map((h) => {
-                const run = h.currentRun || 0;
-                const heightPct = Math.max(0.18, run / maxRun);
+              {previewHabits.map((h, i) => {
+                const heightPct = Math.max(0.18, previewFloorCounts[i] / maxFloorCount);
                 return (
                   <View key={h.id} style={styles.previewTowerWrap}>
                     {h.id === flagHabitId ? (
-                      <MaterialCommunityIcons name="flag-variant" size={14} color={colors.amber || '#F2C14E'} style={styles.previewFlag} />
+                      <View style={styles.previewFlag}>
+                        <GradientIcon name="flag-variant" size={14} hue={hues.amber} />
+                      </View>
                     ) : null}
                     <View
                       style={[
@@ -212,7 +260,7 @@ export default function ProfileScreen() {
           <View style={styles.statsRow}>
             <StatChip value={habits.length} label="building" styles={styles} />
             <StatChip value={finishedCount ?? 0} label="finished" styles={styles} />
-            <StatChip value={archivedHabits.length} label="monument" styles={styles} />
+            <StatChip value={archivedHabits.length} label="retired" styles={styles} />
             <StatChip value={bestRun ?? 0} label="best run" styles={styles} />
           </View>
           {!isPro ? (
@@ -227,7 +275,20 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             </>
-          ) : null}
+          ) : (
+            <>
+              <View style={styles.planDivider} />
+              <View style={styles.planRow} testID="profile-plan-chip">
+                <View style={styles.planChip}>
+                  <Text style={styles.planChipText}>PRO</Text>
+                </View>
+                <Text style={styles.planLine}>
+                  {tierDisplayName(plan?.tier) || 'Habituate Pro'}
+                  <Text style={styles.planLineMuted}> · {planStatusText(plan)}</Text>
+                </Text>
+              </View>
+            </>
+          )}
         </Pressable>
 
         {!isPro ? (
@@ -247,7 +308,29 @@ export default function ProfileScreen() {
             amber
             testID="profile-unlock-row"
           />
-        ) : null}
+        ) : plan?.tier === 'lifetime' ? (
+          <SettingsRow
+            icon="infinity"
+            label="Habituate Pro · Lifetime"
+            sublabel={planRowSublabel(plan)}
+            onPress={() => navigation.navigate('YourPlan')}
+            styles={styles}
+            colors={colors}
+            proBorder
+            testID="profile-plan-row"
+          />
+        ) : (
+          <SettingsRow
+            icon="credit-card-outline"
+            label={`Habituate Pro${tierDisplayName(plan?.tier) ? ` · ${tierDisplayName(plan.tier)}` : ''}`}
+            sublabel={planRowSublabel(plan)}
+            onPress={() => navigation.navigate('YourPlan')}
+            styles={styles}
+            colors={colors}
+            proBorder
+            testID="profile-manage-subscription-row"
+          />
+        )}
         <SettingsRow
           icon="share-variant-outline"
           label="Share my skyline"
@@ -258,23 +341,26 @@ export default function ProfileScreen() {
           chipColor={SETTINGS_CHIP_COLORS.share}
           testID="profile-share-skyline-row"
         />
-        <SettingsRow
-          icon="account-group-outline"
-          label="Friends"
-          sublabel={`${friends.length} ${friends.length === 1 ? 'friend' : 'friends'}${pendingRequests.length > 0 ? ` · ${pendingRequests.length} requests` : ''}`}
-          onPress={() => setFriendsVisible(true)}
-          styles={styles}
-          colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.friends}
-          testID="profile-friends-row"
-        />
+        {COMMUNITY_ENABLED ? (
+          <SettingsRow
+            icon="account-group-outline"
+            label="Friends"
+            sublabel={`${friends.length} ${friends.length === 1 ? 'friend' : 'friends'}${pendingRequests.length > 0 ? ` · ${pendingRequests.length} requests` : ''}`}
+            onPress={() => setFriendsVisible(true)}
+            styles={styles}
+            colors={colors}
+            chipColor={SETTINGS_CHIP_COLORS.friends}
+            testID="profile-friends-row"
+          />
+        ) : null}
         <SettingsRow
           icon="weather-partly-cloudy"
           label="Sky and weather"
           onPress={() => navigation.navigate('SkyWeatherSettings')}
           styles={styles}
           colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.sky}
+          chipColor={hexToRgba(hues.blue, 0.15)}
+          iconElement={<GradientIcon name="sky" size={18} hue={hues.blue} />}
           testID="profile-sky-weather-row"
         />
         <SettingsRow
@@ -295,17 +381,21 @@ export default function ProfileScreen() {
           onPress={() => navigation.navigate('Accessibility')}
           styles={styles}
           colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.accessibility}
+          chipColor={hexToRgba(hues.purple, 0.15)}
+          iconElement={<GradientIcon name="access" size={18} hue={hues.purple} />}
         />
-        <SettingsRow
-          icon="bell-outline"
-          label="Notifications"
-          sublabel="Reminders and weekly recap"
-          onPress={() => navigation.navigate('NotificationSettings')}
-          styles={styles}
-          colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.notifications}
-        />
+        {NOTIFICATIONS_ENABLED ? (
+          <SettingsRow
+            icon="bell-outline"
+            label="Notifications"
+            sublabel="Reminders and weekly recap"
+            onPress={() => navigation.navigate('NotificationSettings')}
+            styles={styles}
+            colors={colors}
+            chipColor={hexToRgba(hues.amber, 0.15)}
+            iconElement={<GradientIcon name="bell" size={18} hue={hues.amber} />}
+          />
+        ) : null}
         <SettingsRow
           icon="lock-outline"
           label="Privacy"
@@ -313,7 +403,8 @@ export default function ProfileScreen() {
           onPress={() => navigation.navigate('Privacy')}
           styles={styles}
           colors={colors}
-          chipColor={SETTINGS_CHIP_COLORS.privacy}
+          chipColor={hexToRgba(hues.teal, 0.15)}
+          iconElement={<GradientIcon name="lock" size={18} hue={hues.teal} />}
         />
         <SettingsRow
           icon="cog-outline"
@@ -325,13 +416,16 @@ export default function ProfileScreen() {
         />
 
         <Pressable style={styles.signOutBtn} onPress={handleSignOut}>
-          <MaterialCommunityIcons name="logout" size={16} color={colors.atRisk} />
+          <GradientIcon name="logout" size={16} hue={hues.rose} />
           <Text style={styles.signOutText}>Sign out</Text>
         </Pressable>
       </ScrollView>
 
-      <EditProfileModal visible={editVisible} onClose={() => setEditVisible(false)} />
-      <MyStatsModal visible={myStatsVisible} onClose={() => setMyStatsVisible(false)} />
+      <MyStatsModal
+        visible={myStatsVisible}
+        onClose={() => setMyStatsVisible(false)}
+        onOpenPaywall={() => setPaywallVisible(true)}
+      />
       <ShareSheet visible={shareSheetVisible} onClose={() => setShareSheetVisible(false)} habit={null} />
       <PaywallSheet
         visible={paywallVisible}
@@ -356,18 +450,34 @@ function StatChip({ value, label, styles }) {
   );
 }
 
-function SettingsRow({ icon, label, sublabel, onPress, styles, colors, testID, amber, chipColor, chipIconColor }) {
+function SettingsRow({
+  icon,
+  label,
+  sublabel,
+  onPress,
+  styles,
+  colors,
+  testID,
+  amber,
+  proBorder,
+  chevron = true,
+  chipColor,
+  chipIconColor,
+  iconElement,
+}) {
+  const interactive = typeof onPress === 'function';
+  const Wrapper = interactive ? Pressable : View;
   return (
-    <Pressable
-      style={[styles.settingsRow, amber ? styles.settingsRowAmber : null]}
-      onPress={onPress}
-      accessibilityRole="button"
+    <Wrapper
+      style={[styles.settingsRow, amber ? styles.settingsRowAmber : null, proBorder ? styles.settingsRowProBorder : null]}
+      onPress={interactive ? onPress : undefined}
+      accessibilityRole={interactive ? 'button' : undefined}
       accessibilityLabel={label}
       testID={testID}
     >
       {chipColor ? (
         <View style={[styles.settingsRowChip, { backgroundColor: chipColor }]}>
-          <MaterialCommunityIcons name={icon} size={18} color={chipIconColor || '#FFFFFF'} />
+          {iconElement || <MaterialCommunityIcons name={icon} size={18} color={chipIconColor || '#FFFFFF'} />}
         </View>
       ) : (
         <View style={[styles.settingsRowIcon, amber ? styles.settingsRowIconAmber : null]}>
@@ -378,8 +488,10 @@ function SettingsRow({ icon, label, sublabel, onPress, styles, colors, testID, a
         <Text style={amber ? styles.settingsRowLabelAmber : styles.settingsRowLabel}>{label}</Text>
         {sublabel ? <Text style={styles.settingsRowSublabel}>{sublabel}</Text> : null}
       </View>
-      <MaterialCommunityIcons name="chevron-right" size={20} color={amber ? colors.warning : colors.textMuted} />
-    </Pressable>
+      {interactive && chevron ? (
+        <MaterialCommunityIcons name="chevron-right" size={20} color={amber ? colors.warning : colors.textMuted} />
+      ) : null}
+    </Wrapper>
   );
 }
 
@@ -449,6 +561,7 @@ function makeStyles(colors, typography, effectiveMode) {
       color: effectiveMode === 'dark' ? '#15202B' : '#FFFFFF',
     },
     planLine: { fontFamily: fonts.bold, fontSize: 13, color: colors.textPrimary, flexShrink: 1 },
+    planLineMuted: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
     settingsRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -463,6 +576,14 @@ function makeStyles(colors, typography, effectiveMode) {
     settingsRowAmber: {
       borderWidth: 1,
       borderColor: colors.warning,
+    },
+    // Board 111: a quieter amber-tinted border for the subscribed-state plan
+    // row — distinct from settingsRowAmber's upsell-CTA styling (amber
+    // label/icon/chevron too), since this row isn't asking the user to buy
+    // anything.
+    settingsRowProBorder: {
+      borderWidth: 1.5,
+      borderColor: effectiveMode === 'dark' ? '#3A3320' : 'rgba(180,83,9,0.25)',
     },
     settingsRowIcon: {
       width: 32,
@@ -482,7 +603,7 @@ function makeStyles(colors, typography, effectiveMode) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    settingsRowLabel: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
+    settingsRowLabel: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.textPrimary },
     settingsRowLabelAmber: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.warning },
     settingsRowSublabel: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
     signOutBtn: {
@@ -493,6 +614,6 @@ function makeStyles(colors, typography, effectiveMode) {
       paddingVertical: spacing.md,
       marginTop: spacing.sm,
     },
-    signOutText: { fontSize: 14, fontWeight: '700', color: colors.atRisk },
+    signOutText: { fontFamily: fonts.bold, fontSize: 14, color: colors.atRisk },
   });
 }

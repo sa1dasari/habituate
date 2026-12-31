@@ -6,7 +6,6 @@ import com.habituate.api.checkins.CheckIn;
 import com.habituate.api.checkins.CheckInRepository;
 import com.habituate.api.coach.CoachMessageRepository;
 import com.habituate.api.feedback.FeedbackRepository;
-import com.habituate.api.goals.GoalRepository;
 import com.habituate.api.groups.ActivityDismissalRepository;
 import com.habituate.api.groups.Challenge;
 import com.habituate.api.groups.ChallengeCheckInRepository;
@@ -53,7 +52,6 @@ public class UserProfileService {
     private final ChallengeCheckInRepository challengeCheckInRepository;
     private final CheckInRepository checkInRepository;
     private final HabitRepository habitRepository;
-    private final GoalRepository goalRepository;
     private final CoachMessageRepository coachMessageRepository;
     private final PushTokenRepository pushTokenRepository;
     private final FeedbackRepository feedbackRepository;
@@ -73,7 +71,6 @@ public class UserProfileService {
                                ChallengeCheckInRepository challengeCheckInRepository,
                                CheckInRepository checkInRepository,
                                HabitRepository habitRepository,
-                               GoalRepository goalRepository,
                                CoachMessageRepository coachMessageRepository,
                                PushTokenRepository pushTokenRepository,
                                FeedbackRepository feedbackRepository,
@@ -92,7 +89,6 @@ public class UserProfileService {
         this.challengeCheckInRepository = challengeCheckInRepository;
         this.checkInRepository = checkInRepository;
         this.habitRepository = habitRepository;
-        this.goalRepository = goalRepository;
         this.coachMessageRepository = coachMessageRepository;
         this.pushTokenRepository = pushTokenRepository;
         this.feedbackRepository = feedbackRepository;
@@ -110,7 +106,7 @@ public class UserProfileService {
     public UserProfileResponse getProfile(String userId) {
         return userRepository.findById(userId)
                 .map(this::toResponse)
-                .orElse(new UserProfileResponse(null, null, null, null, null, null, User.VISIBILITY_PRIVATE));
+                .orElse(new UserProfileResponse(null, null, null, false, null, User.VISIBILITY_PRIVATE));
     }
 
     public boolean isUsernameAvailable(String username) {
@@ -233,23 +229,52 @@ public class UserProfileService {
         return USERNAME_PATTERN.matcher(normalized).matches() ? normalized : null;
     }
 
+    private static final int MIN_AGE_YEARS = 16;
+
     /** The client always sends its current value for every field on save — not a sparse/partial patch. */
     @Transactional
     public UserProfileResponse updateProfile(String userId, UpdateUserProfileRequest request) {
         User user = userRepository.findById(userId).orElseGet(() -> new User(userId, null));
-        user.setDateOfBirth(parseDateOfBirth(request.dateOfBirth()));
-        user.setPhoneNumber(blankToNull(request.phoneNumber()));
-        user.setAddress(blankToNull(request.address()));
-        user.setGender(blankToNull(request.gender()));
+        user.setPronouns(blankToNull(request.pronouns()));
+        user.setBio(blankToNull(request.bio()));
         user.setUpdatedAt(Instant.now());
         userRepository.save(user);
 
         return toResponse(user);
     }
 
+    /**
+     * One-time 16+ check (board 116) — every account, new or pre-existing, must pass this once
+     * before reaching the rest of the app (App.js's age-gate screen). A passing result stores
+     * the date and marks the gate complete; a failing one stores nothing and the account stays
+     * permanently blocked at this gate (owner decision: block outright, not a soft warning).
+     * Idempotent re-submission once already passed is harmless — just overwrites the same date
+     * with itself and leaves ageGateCompletedAt as its original value... actually re-sets it to
+     * now, which is fine since nothing depends on the exact original timestamp, only on whether
+     * it's set at all.
+     */
+    @Transactional
+    public AgeGateResponse submitAgeGate(String userId, AgeGateRequest request) {
+        LocalDate date = parseDateOfBirth(request.dateOfBirth());
+        if (date == null) {
+            throw new IllegalArgumentException("Date of birth is required");
+        }
+        boolean eligible = !date.isAfter(LocalDate.now().minusYears(MIN_AGE_YEARS));
+        if (!eligible) {
+            return new AgeGateResponse(false);
+        }
+
+        User user = userRepository.findById(userId).orElseGet(() -> new User(userId, null));
+        user.setDateOfBirth(date);
+        user.setAgeGateCompletedAt(Instant.now());
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+        return new AgeGateResponse(true);
+    }
+
     private UserProfileResponse toResponse(User user) {
-        return new UserProfileResponse(user.getTimezone(), user.getDateOfBirth(), user.getPhoneNumber(),
-                user.getAddress(), user.getGender(), user.getUsername(), user.getProfileVisibility());
+        return new UserProfileResponse(user.getTimezone(), user.getPronouns(), user.getBio(),
+                user.getAgeGateCompletedAt() != null, user.getUsername(), user.getProfileVisibility());
     }
 
     /** Account Settings → Privacy's public/private toggle — see FriendProfileService for how
@@ -287,6 +312,22 @@ public class UserProfileService {
      */
     @Transactional
     public void deleteAccount(String userId) {
+        deleteOwnedData(userId);
+        userRepository.deleteById(userId);
+        deleteFirebaseUserQuietly(userId);
+    }
+
+    /**
+     * Wipes every habit/check-in/social/activity row this user owns — shared by
+     * deleteAccount (which then also deletes the row + Firebase user) and
+     * resetAccount (which keeps the row, just blanks it). The leading block
+     * (other users' cheers/dismissals pointing at *this* user's check-ins) and
+     * the later deleteByUserId calls (this user's own cheers/dismissals on
+     * *others'* check-ins) are two different directions and both needed — the
+     * empty-list guard matters too, since deleteByCheckInIdIn with an empty
+     * list generates an invalid `IN ()` on Postgres.
+     */
+    private void deleteOwnedData(String userId) {
         List<Long> ownCheckInIds = checkInRepository.findByUserId(userId).stream()
                 .map(CheckIn::getId)
                 .toList();
@@ -301,7 +342,6 @@ public class UserProfileService {
         habitRepository.deleteByUserId(userId);
         streakFreezeRepository.deleteByUserId(userId); // personal Shield Day freezes
         shieldAwardRepository.deleteByUserId(userId);
-        goalRepository.deleteByUserId(userId);
         coachMessageRepository.deleteByUserId(userId);
         pushTokenRepository.deleteByUserId(userId);
         feedbackRepository.deleteByUserId(userId);
@@ -323,10 +363,34 @@ public class UserProfileService {
         challengeParticipantRepository.deleteByUserId(userId);
 
         friendshipRepository.deleteByRequesterIdOrRecipientId(userId, userId);
+    }
 
-        userRepository.deleteById(userId);
+    /**
+     * The "Reset everything" danger-zone action (owner decision, 2026-12-15):
+     * wipes every habit/social row like deleteAccount, but keeps the account
+     * itself — blanks username/pronouns/bio and resets visibility to private
+     * instead of deleting the row, so the app's existing username-setup gate
+     * re-triggers naturally on next sign-in (no new onboarding logic needed).
+     * Deliberately leaves dateOfBirth/ageGateCompletedAt alone (identity facts,
+     * not habit data — re-submitting a wrong birthdate permanently blocks the
+     * gate with no soft retry, so clearing it is a strictly worse outcome than
+     * leaving it) and lifetimePurchased alone (a paying customer must not lose
+     * their entitlement — RevenueCat won't re-deliver the grant since no new
+     * purchase event fires).
+     */
+    @Transactional
+    public UserProfileResponse resetAccount(String userId) {
+        deleteOwnedData(userId);
 
-        deleteFirebaseUserQuietly(userId);
+        User user = userRepository.findById(userId).orElseGet(() -> new User(userId, null));
+        user.setUsername(null);
+        user.setPronouns(null);
+        user.setBio(null);
+        user.setProfileVisibility(User.VISIBILITY_PRIVATE);
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+
+        return toResponse(user);
     }
 
     private void deleteFirebaseUserQuietly(String userId) {

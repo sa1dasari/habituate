@@ -7,16 +7,20 @@ import { syncHabitSnapshot } from '../utils/widgetSync';
 export { toDateKey };
 
 /**
- * Local noon for a backdated check-in. The actual hour doesn't matter for
- * correctness — the backend now buckets a check-in's day in the client's own
- * zone (the X-Timezone header the api client already sends on every
- * request), matching whatever local day this instant falls on. Noon just
- * keeps the stored timestamp looking sensible rather than landing on a
- * calendar-day edge.
+ * A backdated check-in's timestamp: the target calendar day, at the current
+ * wall-clock time-of-day. The exact hour doesn't matter for correctness —
+ * the backend buckets a check-in's day in the client's own zone (the
+ * X-Timezone header the api client already sends on every request), matching
+ * whatever local day this instant falls on regardless of its hour. Using the
+ * real time-of-day instead of a fixed noon just makes the stored timestamp
+ * (and any list that shows it) reflect when the check-in was actually
+ * logged, rather than always showing "12:00 PM". Safe against the backend's
+ * future-check-in guard since dayKey is always an earlier calendar day.
  */
 function instantForDayKey(dayKey) {
   const [y, m, d] = dayKey.split('-').map(Number);
-  return new Date(y, m - 1, d, 12, 0, 0, 0).toISOString();
+  const now = new Date();
+  return new Date(y, m - 1, d, now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds()).toISOString();
 }
 
 /** A short-lived stand-in for a check-in that hasn't round-tripped to the
@@ -51,7 +55,17 @@ function patchHabitCheckIns(setHabits, habitId, updater) {
       const checkIns = updater(h.checkIns);
       const today = toDateKey(new Date());
       const checkedInToday = checkIns.some((ci) => toDateKey(ci.occurredAt) === today);
-      return { ...h, checkIns, checkedInToday };
+      const patched = { ...h, checkIns, checkedInToday };
+      // Only checkIns/checkedInToday were ever patched here — a COUNT-mode
+      // habit's displayed "N of M today" (TowerSheet.js's stepper) comes
+      // from `todayCount`/cadenceProgress's other derived fields instead,
+      // which stayed frozen at their last-refresh value until the
+      // reconciling network round trip finished, reading as a stepper tap
+      // that "did nothing" for a beat. cadenceProgress is pure — it only
+      // needs the checkIns already sitting right here — so recomputing it
+      // on every patch, same as hydrate() does for a full refresh, closes
+      // that gap without an extra request.
+      return { ...patched, ...cadenceProgress(patched) };
     }),
   );
 }
@@ -154,6 +168,9 @@ export function HabitsProvider({ children }) {
   // that without needing to serialize refreshes.
   const refreshSeq = useRef(0);
 
+  // Returns whether this refresh actually succeeded — most callers ignore
+  // it (refresh() already reports failure via `error` state), but the
+  // initial-mount effect below needs it to decide whether to retry once.
   const refresh = useCallback(async () => {
     const seq = ++refreshSeq.current;
     try {
@@ -164,7 +181,7 @@ export function HabitsProvider({ children }) {
         api.getShields().catch(() => ({ available: 0 })),
       ]);
       const enrichedHabits = await Promise.all((active || []).map(hydrate));
-      if (seq !== refreshSeq.current) return; // a newer refresh already landed — don't overwrite it with this stale one
+      if (seq !== refreshSeq.current) return true; // a newer refresh already landed — don't overwrite it with this stale one
       setHabits(enrichedHabits);
       setArchivedHabits(archived || []);
       setShieldsAvailable(shields?.available || 0);
@@ -172,16 +189,41 @@ export function HabitsProvider({ children }) {
       // Home-screen widgets (SKILLS.md Phase 7) read a cached snapshot, not a
       // live API call — keep it current every time the real list refreshes.
       syncHabitSnapshot(enrichedHabits).catch(() => {});
+      return true;
     } catch (err) {
-      if (seq !== refreshSeq.current) return;
+      if (seq !== refreshSeq.current) return true;
       setError(err instanceof Error ? err.message : 'Could not load habits');
+      return false;
     } finally {
       if (seq === refreshSeq.current) setLoading(false);
     }
   }, []);
 
+  // The very first load, right after HabitsProvider mounts, has no retry at
+  // all — a single transient failure here (a cold backend instance waking
+  // up, a token-refresh race right after a brand-new signup, a momentary
+  // network blip) permanently sets `error` with nothing to clear it short of
+  // the user doing something that happens to re-trigger refresh(). For a
+  // genuinely new account with zero habits, that silently falls through to
+  // the populated-but-empty branch instead of the real first-run state
+  // (SkylineScreen.js's isEmpty requires !error), which reads as a broken
+  // screen rather than a load failure. One retry after a short delay, only
+  // for this initial mount, covers most of what's actually transient here
+  // without masking a real, persistent failure.
   useEffect(() => {
-    refresh();
+    let cancelled = false;
+    let retryTimer = null;
+    refresh().then((ok) => {
+      if (cancelled || ok) return;
+      retryTimer = setTimeout(() => {
+        if (!cancelled) refresh();
+      }, 1500);
+    });
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh]);
 
   // Per-habit counterpart to refreshSeq above — addCheckIn deliberately
@@ -331,7 +373,16 @@ export function HabitsProvider({ children }) {
           // state regardless, so just don't surface a scary error for it.
           const alreadyInDesiredState =
             (!existing && err?.status === 409) || (existing && err?.status === 404);
-          if (!alreadyInDesiredState) throw err;
+          if (!alreadyInDesiredState) {
+            // A genuine failure (most commonly offline) means this call
+            // never reached the server — undo the optimistic patch instead
+            // of leaving a floor that looks built. `run()`'s reconciling
+            // refreshHabit() can't be trusted to fix this: the same network
+            // failure that broke this call breaks that fetch too, so it
+            // would just silently no-op and leave the lie standing.
+            patchHabitCheckIns(setHabits, habitId, () => habit.checkIns);
+            throw err;
+          }
         }
       }),
     [habits, runExclusive]
@@ -346,14 +397,27 @@ export function HabitsProvider({ children }) {
   // quick taps for 5 reps) to all land, not get dropped by an exclusive lock.
   const addCheckIn = useCallback(
     (habitId, value = 1, dayKey = toDateKey(new Date())) =>
-      run(() => {
+      run(async () => {
         const isToday = dayKey === toDateKey(new Date());
-        patchHabitCheckIns(setHabits, habitId, (checkIns) => [...checkIns, optimisticCheckIn(dayKey, value)]);
-        return api.createCheckIn(habitId, {
-          value,
-          source: 'manual',
-          ...(isToday ? {} : { occurredAt: instantForDayKey(dayKey) }),
+        let previousCheckIns = [];
+        patchHabitCheckIns(setHabits, habitId, (checkIns) => {
+          previousCheckIns = checkIns;
+          return [...checkIns, optimisticCheckIn(dayKey, value)];
         });
+        try {
+          return await api.createCheckIn(habitId, {
+            value,
+            source: 'manual',
+            ...(isToday ? {} : { occurredAt: instantForDayKey(dayKey) }),
+          });
+        } catch (err) {
+          // Genuine failure (most commonly offline) — undo the optimistic
+          // patch rather than leave a tally that was never saved. Same
+          // reasoning as toggleCheckIn's catch above: the reconciling
+          // refresh right after this throw can't be trusted to fix it.
+          patchHabitCheckIns(setHabits, habitId, () => previousCheckIns);
+          throw err;
+        }
       }, habitId),
     [run]
   );
@@ -382,7 +446,14 @@ export function HabitsProvider({ children }) {
           } catch (err) {
             // Already gone (e.g. a race with another remove) — same
             // desired-state-already-holds case as toggleCheckIn above.
-            if (err?.status !== 404) throw err;
+            if (err?.status !== 404) {
+              // Genuine failure — put the row back rather than leave it
+              // looking removed when the server never actually deleted it.
+              patchHabitCheckIns(setHabits, habitId, (checkIns) =>
+                checkIns.some((ci) => ci.id === todays[0].id) ? checkIns : [...checkIns, todays[0]],
+              );
+              throw err;
+            }
           }
         }
       }),

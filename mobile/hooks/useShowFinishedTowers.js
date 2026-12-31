@@ -10,9 +10,16 @@ const ShowFinishedTowersContext = createContext(null);
  * Whether a finished tower (a closed segment of a still-active habit) draws
  * faded behind its active successor on the live skyline — a device-only
  * visual preference (board 57's Skyline settings row and board 15's Profile
- * row control the global default; board 45's per-habit toggle can override
- * it for one habit). Local-only, no backend (design-review confirmed this is
- * purely a display preference, not product data).
+ * row control the global default; board 45's per-habit toggle, and board
+ * 146's per-habit switch on the Towers list, can override it for one
+ * habit). Local-only, no backend (design-review confirmed this is purely a
+ * display preference, not product data).
+ *
+ * The global default and per-habit overrides are dependent, not
+ * independent (owner decision 2026-12-29): changing the global toggle clears
+ * every per-habit override, so every habit re-syncs to the new global value.
+ * A habit only drifts from the global default again once its own toggle is
+ * touched after that.
  *
  * A Context provider like useTapToBuild.js, not a bare hook — SkylineScreen
  * (reads it while building the scene) and the settings screens (where it's
@@ -48,6 +55,11 @@ export function ShowFinishedTowersProvider({ children }) {
   const setShowFinishedTowers = useCallback((value) => {
     setGlobalState(value);
     AsyncStorage.setItem(GLOBAL_KEY, value ? 'true' : 'false').catch(() => {});
+    // Dependent, not independent (owner decision 2026-12-29): the global
+    // toggle re-syncs every habit back to it, clearing whatever per-habit
+    // overrides existed rather than leaving them stuck on an old value.
+    setOverridesState({});
+    AsyncStorage.removeItem(OVERRIDES_KEY).catch(() => {});
   }, []);
 
   // `value` of true/false sets an explicit override; null clears it back to

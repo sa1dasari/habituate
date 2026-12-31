@@ -6,12 +6,17 @@ import { runOnJS } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { DayGrid } from './LotTile';
+import ConfirmModal from './ConfirmModal';
+import GradientIcon from './GradientIcon';
 import HoldPillButton from './HoldPillButton';
 import Toast from './Toast';
+import { useAppTheme } from '../hooks/useAppTheme';
+import { useConfirm } from '../hooks/useConfirm';
+import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
 import { checkInsInPeriod } from '../utils/lots';
 import { toDateKey } from '../utils/date';
-import { fonts } from '../theme';
+import { fonts, iconHues } from '../theme';
 
 const GRID_PAD = 16;
 const GRID_GAP = 6;
@@ -131,7 +136,14 @@ function CumulativeProgressChart({ days, color, width, target, mutedColor }) {
       {targetY != null && (
         <>
           <Line x1={0} y1={targetY} x2={width} y2={targetY} stroke={mutedColor} strokeDasharray="3,3" strokeWidth={1} opacity={0.6} />
-          <SvgText x={width} y={targetY - 4} fontSize={9} fill={mutedColor} textAnchor="end">
+          {/* Board 144 fix: was targetY-4, barely clearing the dashed line —
+              when the running total plateaus at the target (common: a week
+              hits its target and stays there), the last point's own value
+              label sits at roughly targetY-6 too, so the two text runs
+              landed almost on top of each other. -14 clears a full label's
+              height above the line regardless of where the last point's own
+              label falls. */}
+          <SvgText x={width - 2} y={Math.max(8, targetY - 14)} fontSize={9} fill={mutedColor} textAnchor="end">
             target {target}
           </SvgText>
         </>
@@ -158,21 +170,24 @@ function CumulativeProgressChart({ days, color, width, target, mutedColor }) {
           </React.Fragment>
         );
       })}
-      {days.map(
-        (day, i) =>
-          labelIdx.has(i) && (
-            <SvgText
-              key={day.dateKey}
-              x={i * stepX}
-              y={CHART_HEIGHT - 4}
-              fontSize={9}
-              fill={day.isToday ? color : mutedColor}
-              textAnchor="middle"
-            >
-              {day.dayNum}
-            </SvgText>
-          ),
-      )}
+      {days.map((day, i) => {
+        if (!labelIdx.has(i)) return null;
+        // Board 144 fix: a plain `textAnchor="middle"` at x=0 (first day) or
+        // x=width (last day) centres the glyph ON the canvas edge, clipping
+        // its outer half off-canvas — "14" read as "4", "20" read as "2".
+        // Anchor the two end labels inward instead, same `start`/`end`
+        // pattern the point-value labels below already use for the same
+        // edge-clipping reason.
+        const isFirst = i === 0;
+        const isLastLabel = i === days.length - 1;
+        const x = isFirst ? 2 : isLastLabel ? width - 2 : i * stepX;
+        const textAnchor = isFirst ? 'start' : isLastLabel ? 'end' : 'middle';
+        return (
+          <SvgText key={day.dateKey} x={x} y={CHART_HEIGHT - 4} fontSize={9} fill={day.isToday ? color : mutedColor} textAnchor={textAnchor}>
+            {day.dayNum}
+          </SvgText>
+        );
+      })}
     </Svg>
   );
 }
@@ -205,8 +220,12 @@ function CumulativeProgressChart({ days, color, width, target, mutedColor }) {
  * Navigating with the arrows *inside* one mount is handled separately, by
  * an effect that resets the selection whenever `periodIndex` changes.
  */
-export default function LotSheet({ visible, onClose, row, period, habit, tapToBuild, theme, onBuildDay, onRemoveCheckIn }) {
+export default function LotSheet({ visible, onClose, row, period, habit, tapToBuild, theme, onBuildDay, onRemoveCheckIn, onEdit }) {
   const { toast, showToast, hideToast } = useToast();
+  const { updateHabit } = useHabits();
+  const { request, confirm, respond } = useConfirm();
+  const { effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const todayKey = toDateKey(new Date());
   const { width: windowWidth } = useWindowDimensions();
   // Full sheet width minus the scroll's own horizontal padding and the
@@ -219,6 +238,50 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
     return i >= 0 ? i : (row?.periods?.length || 1) - 1;
   });
   const viewedPeriod = row?.periods?.[periodIndex] || period;
+
+  const handleEdit = () => {
+    onClose();
+    onEdit?.(habit);
+  };
+
+  // Mirrors TowerSheet.js's own handleRetire — same full-field payload (the
+  // backend applies optional fields unconditionally on a PUT, so a sparse
+  // body would silently wipe weeklyTarget/monthlyTarget/motivation, see
+  // api/client.js's updateHabit comment) — weekly/monthly habits had no
+  // retire option at all before this. Board 144's "becomes a grey monument"
+  // copy (2026-12-23) is stale as of the next day's owner decision (board
+  // 146, 2026-12-24): a retired habit never stands on the Skyline at all
+  // anymore, grey monument or otherwise — wording now matches TowerSheet.js's
+  // own handleRetire exactly.
+  const handleRetire = async () => {
+    const ok = await confirm({
+      title: 'Retire this habit?',
+      message: 'It moves off your Skyline into Finished & Retired Towers. Your check-ins and run history stay saved: restore it any time to build on it again.',
+      confirmLabel: 'Retire',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    try {
+      await updateHabit(habit.id, {
+        name: habit.name,
+        category: habit.category,
+        cadenceType: habit.cadenceType,
+        cadenceTarget: habit.cadenceTarget,
+        weeklyTarget: habit.weeklyTarget,
+        monthlyTarget: habit.monthlyTarget,
+        trackingMode: habit.trackingMode,
+        featuredGoal: habit.featuredGoal,
+        scheduledTime: habit.scheduledTime,
+        reminderEnabled: habit.reminderEnabled,
+        motivation: habit.motivation,
+        topOutThresholdDays: habit.topOutThresholdDays,
+        archived: true,
+      });
+      onClose();
+    } catch (err) {
+      showToast(`Could not retire habit: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+    }
+  };
 
   // A day before the habit even existed has nothing to backdate into —
   // same "nothing to pick here" treatment DayGrid already gives a future
@@ -335,7 +398,7 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
     try {
       await onBuildDay(row.habitId, selectedDateKey);
     } catch (err) {
-      showToast(`Could not update check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not update check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -343,7 +406,7 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
     try {
       await onRemoveCheckIn(row.habitId, checkInId);
     } catch (err) {
-      showToast(`Could not remove check-in — ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      showToast(`Could not remove check-in: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
     }
   };
 
@@ -357,13 +420,43 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
           <View style={styles.header}>
-            <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn} testID="lot-sheet-close">
-              <MaterialCommunityIcons name="close" size={22} color={theme.muted} />
-            </Pressable>
+            <View style={styles.headerLeft}>
+              <Pressable onPress={onClose} hitSlop={12} style={styles.headerBtn} testID="lot-sheet-close">
+                <MaterialCommunityIcons name="close" size={22} color={theme.muted} />
+              </Pressable>
+              {/* Board 144: a plain spacer, not a button — balances the two
+                  48-wide icons on the right so headerTitle's own flex:1 +
+                  textAlign:'center' lands it truly centred in the row,
+                  not just centred within whatever's left of a lone close
+                  button (the asymmetry flagged when Retire was first added
+                  here with no matching left-side width). */}
+              <View style={styles.headerSpacer} />
+            </View>
             <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
               {row.name}
             </Text>
-            <View style={{ width: 34 }} />
+            <View style={styles.headerActions}>
+              <Pressable
+                onPress={handleEdit}
+                hitSlop={8}
+                style={styles.headerBtn}
+                testID="lot-sheet-edit"
+                accessibilityRole="button"
+                accessibilityLabel="Edit"
+              >
+                <GradientIcon name="pencil" size={20} hue={hues.blue} />
+              </Pressable>
+              <Pressable
+                onPress={handleRetire}
+                hitSlop={8}
+                style={styles.headerBtn}
+                testID="lot-sheet-retire"
+                accessibilityRole="button"
+                accessibilityLabel="Retire"
+              >
+                <GradientIcon name="trash-can" size={20} hue={hues.rose} />
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -436,8 +529,21 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
               </View>
             </GestureDetector>
 
+            <View style={styles.buildRow}>
+              <Text style={[styles.buildForLabel, { color: theme.muted }]}>Building for {selectedDayLabel}</Text>
+              <HoldPillButton
+                built={!canBuildSelected}
+                canBuild={canBuildSelected}
+                tapToBuild={tapToBuild}
+                onBuild={handleBuild}
+                color={row.color}
+                label={`${row.name}, ${selectedDayLabel}`}
+                theme={theme}
+              />
+            </View>
+
             <Text style={[styles.sectionTitle, { color: theme.muted }]}>
-              CHECK-INS — {viewedPeriod.label.toUpperCase()}
+              CHECK-INS: {viewedPeriod.label.toUpperCase()}
             </Text>
             {groupedEntries.length === 0 ? (
               <Text style={[styles.emptyEntries, { color: theme.muted }]}>No check-ins logged for {viewedPeriod.label}.</Text>
@@ -461,22 +567,10 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
                 </View>
               ))
             )}
-
-            <View style={styles.buildRow}>
-              <Text style={[styles.buildForLabel, { color: theme.muted }]}>Building for {selectedDayLabel}</Text>
-              <HoldPillButton
-                built={!canBuildSelected}
-                canBuild={canBuildSelected}
-                tapToBuild={tapToBuild}
-                onBuild={handleBuild}
-                color={row.color}
-                label={`${row.name}, ${selectedDayLabel}`}
-                theme={theme}
-              />
-            </View>
           </ScrollView>
 
           <Toast toast={toast} onHide={hideToast} />
+          <ConfirmModal request={request} onRespond={respond} />
         </SafeAreaView>
       </GestureHandlerRootView>
     </Modal>
@@ -486,7 +580,10 @@ export default function LotSheet({ visible, onClose, row, period, habit, tapToBu
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  closeBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  headerLeft: { flexDirection: 'row' },
+  headerBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  headerSpacer: { width: 48, height: 48 },
+  headerActions: { flexDirection: 'row' },
   headerTitle: { fontFamily: fonts.bold, fontSize: 17, flex: 1, textAlign: 'center' },
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   periodNavRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
@@ -514,6 +611,10 @@ const styles = StyleSheet.create({
   },
   entryText: { fontFamily: fonts.regular, fontSize: 14 },
   removeText: { fontFamily: fonts.semiBold, fontSize: 14 },
-  buildRow: { alignItems: 'center', marginTop: 24 },
+  // marginTop separates it from the day-grid/chart cards above (its
+  // original position's own spacing); marginBottom is new — it used to be
+  // the last thing on the page, now the CHECK-INS section title follows
+  // right after it and needs its own breathing room.
+  buildRow: { alignItems: 'center', marginTop: 24, marginBottom: 24 },
   buildForLabel: { fontFamily: fonts.semiBold, fontSize: 13, marginBottom: 10 },
 });

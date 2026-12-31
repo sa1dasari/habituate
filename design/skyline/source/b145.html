@@ -1,0 +1,56 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{font-family:Nunito,sans-serif;background:#0A0D11;color:#F2F4F6;width:2120px}
+.L{background:#DDE5EE}
+:root{--bg:#0F1216;--sf:#161B21;--in:#1E252D;--bd:#2A323C;--tx:#F2F4F6;--mu:#A3ADB8;--am:#F2C14E;--dim:rgba(7,9,12,.85);--tile:#1E252D;--ink:#1b1608}
+.L{--bg:#EAF0F7;--sf:#FFFFFF;--in:#F3F6FA;--bd:#C5D0DC;--tx:#15202B;--mu:#5B6B7A;--am:#B45309;--dim:rgba(21,32,43,.7);--tile:#F3F6FA;--ink:#fff;color:#15202B}
+#R{padding:28px;display:flex;gap:24px;align-items:flex-start}
+.col{width:390px}
+.cap{font-size:13px;font-weight:800;color:var(--am);letter-spacing:.06em;margin-bottom:10px}
+.ph{position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;background:var(--bg)}
+.sky{position:absolute;inset:0;display:flex;align-items:flex-end;gap:10px;padding:0 24px 90px}
+.sky i{display:block;flex:1;border-radius:3px 3px 0 0;background:var(--in)}
+.dim{position:absolute;inset:0;background:var(--dim);display:flex;align-items:center;justify-content:center;padding:20px}
+.card{position:relative;width:100%;background:var(--sf);border-radius:24px;padding:24px 20px 20px;display:flex;flex-direction:column;align-items:center;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.ic{width:64px;height:64px;border-radius:32px;background:linear-gradient(135deg,#10B981,#0EA5A5);display:flex;align-items:center;justify-content:center}
+.ic.w{background:linear-gradient(135deg,#F59E0B,#EF7B3A)}
+h2{font-size:22px;font-weight:800;margin-top:14px;text-align:center}
+.sub{font-size:14px;color:var(--mu);margin-top:4px;text-align:center}
+.stats{display:flex;gap:10px;width:100%;margin-top:18px}
+.t{flex:1;background:var(--tile);border-radius:16px;padding:12px 8px;text-align:center}
+.t b{display:block;font-size:20px;font-weight:800;line-height:26px}
+.t span{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.pg{width:100%;margin-top:16px}.pg .top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mu)}.pg .top b{font-size:15px;color:var(--tx);font-weight:800}.pg .bot{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-top:6px}
+.bar{width:100%;height:10px;border-radius:5px;background:var(--tile);margin-top:8px;overflow:hidden}
+.bar div{height:100%;border-radius:5px;background:linear-gradient(90deg,#34D399,#10B981)}
+.row{display:flex;gap:10px;width:100%;margin-top:20px}
+.b{flex:1;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:800}
+.g{background:var(--am);color:var(--ink)}
+.s{background:linear-gradient(90deg,#2563EB,#7C3AED);color:#fff}
+.note{font-size:12.5px;line-height:19px;color:var(--mu);margin-top:12px}.note b{color:var(--tx)}
+h1{font-size:20px;font-weight:800;padding:28px 28px 0}
+</style><body><h1>145 · Target-met / check-in popup: stats row, Got it + Share</h1><div id=R></div><script>
+const L=location.search.includes('light');if(L)document.body.className='L';
+const X=`<svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke="${L?'#5B6B7A':'#A3ADB8'}" stroke-width=2.4 stroke-linecap=round><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+const TR=`<svg width=30 height=30 viewBox="0 0 24 24" fill=none stroke="#fff" stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>`;
+const SH=`<svg width=16 height=16 viewBox="0 0 24 24" fill=none stroke="#fff" stroke-width=2.2 stroke-linecap=round stroke-linejoin=round><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>`.replace('/>','/>');
+const CK=`<svg width=30 height=30 viewBox="0 0 24 24" fill=none stroke="#fff" stroke-width=2.6 stroke-linecap=round stroke-linejoin=round><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const sky=`<div class=sky>${[300,420,260,360,220,340].map(h=>`<i style="height:${h}px"></i>`).join('')}</div>`;
+const btns=`<div class=row><div class="b g">Got it</div><div class="b s">${SH}Share</div></div>`;
+const tile=(v,l)=>`<div class=t><b>${v}</b><span>${l}</span></div>`;
+const pg=(l,r,pct,b1,b2)=>`<div class=pg><div class=top><b>${l}</b><span>${r}</span></div><div class=bar><div style="width:${pct}%"></div></div><div class=bot><span>${b1}</span><span>${b2}</span></div></div>`;
+const phone=(cap,card,note)=>`<div class=col><div class=cap>${cap}</div><div class=ph>${sky}<div class=dim><div class=card><div class=x>${X}</div>${card}</div></div></div><div class=note>${note}</div></div>`;
+document.getElementById('R').innerHTML=
+phone('A · DAILY HABIT, TARGET MET',`<div class=ic>${TR}</div><h2>Target met! 10K Steps</h2><div class=sub>You built today's floor.</div><div class=stats>${tile('9 days','Current run')}${tile('21 days','Best run')}</div>${btns}`,
+'<b>Daily tower.</b> One check-in completes the target, so there is <b>no progress bar</b>. Tiles are labelled <b>Current run</b> and <b>Best run</b>. "Got it" is amber (the app\'s primary button colour), Share keeps the blue-violet gradient, so the two are clearly different.')+
+phone('B · WEEKLY / MONTHLY LOT',`<div class="ic w">${TR}</div><h2>Target met! Read</h2><div class=sub>This month's goal is reached.</div>${pg('15 of 15 check-ins','100%',100,'Target for this month','6 days left in the month')}<div class=stats>${tile('3 months','Current run')}${tile('5 months','Best run')}</div>${btns}`,
+'<b>Multi-check-in target (the only case with a bar).</b> The bar is green, matching the success icon, so it never reads as the Share button. It says what it counts ("15 of 15 check-ins"), the percentage, the target and the time left in the period. Earlier in the month it reads e.g. "12 of 15 check-ins · 80% · 3 to go". Run tiles count periods (weekly says weeks).')+
+phone('C · FIRST FLOOR',`<div class=ic>${TR}</div><h2>First floor built</h2><div class=sub>Your tower is under way.</div><div class=stats>${tile('1 day','Current run')}</div>${btns}`,
+'<b>No history yet, single check-in, no bar.</b> Best run is omitted until it differs from the current run (nothing is drawn as 0), so Current run takes the full width.')
++
+phone('D · PARTIAL PROGRESS, MONTHLY LOT',`<div class=ic>${CK}</div><h2>Floor built</h2><div class=sub>3 more to reach this month's target.</div>${pg('12 of 15 check-ins','80%',80,'Target for this month','12 days left in the month')}<div class=stats>${tile('3 months','Current run')}${tile('5 months','Best run')}</div>${btns}`,
+'<b>Target not met yet.</b> Same card as B with a partly filled green bar, the remaining track left empty (a plain track, never a hole or crack), and the percentage. The icon is a check instead of the trophy, the headline drops "Target met!" and the subline says what is left ("3 more"). No red and no "behind" wording.')+
+phone('E · PARTIAL PROGRESS, MULTI-PER-DAY',`<div class=ic>${CK}</div><h2>Floor built</h2><div class=sub>One more to finish today.</div>${pg('2 of 3 today','67%',67,"Today's target",'Resets at midnight')}<div class=stats>${tile('9 days','Current run')}${tile('21 days','Best run')}</div>${btns}`,
+'<b>Daily habit with several check-ins a day.</b> The bar appears only because one check-in does not finish the target. When the last check-in lands it switches to the Target met version (like board B, trophy icon).')
+;
+</script>

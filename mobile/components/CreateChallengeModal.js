@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ConfirmModal from './ConfirmModal';
+import GradientIcon from './GradientIcon';
+import ToggleSwitch from './ToggleSwitch';
 import ScrubberInput from './ScrubberInput';
 import TimePicker from './TimePicker';
 import Toast from './Toast';
@@ -11,7 +13,7 @@ import { useChallenges } from '../hooks/useChallenges';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { toDateKey } from '../utils/date';
-import { radii, spacing } from '../theme';
+import { iconHues, radii, spacing } from '../theme';
 
 const MAX_LENGTH_DAYS = 365;
 const MAX_TARGET_DAYS = 365;
@@ -66,7 +68,8 @@ function daysBetween(fromKey, toKey) {
 /** Dedicated create/edit flow. Pass `challenge` to edit an existing one (reached from its
  * detail modal, creator-only) — omit it for the "+ Create" flow, never reached via Browse. */
 export default function CreateChallengeModal({ visible, onClose, onDeleted, challenge = null }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { busy, createChallenge: createChallengeAction, updateChallenge, deleteChallenge } = useChallenges();
   const isEditing = !!challenge;
@@ -76,7 +79,7 @@ export default function CreateChallengeModal({ visible, onClose, onDeleted, chal
   const handleDelete = async () => {
     const ok = await confirm({
       title: 'Delete this challenge?',
-      message: `This deletes "${challenge?.name}" for every participant, not just you — there's no undo.`,
+      message: `This deletes "${challenge?.name}" for every participant, not just you: there's no undo.`,
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -85,7 +88,7 @@ export default function CreateChallengeModal({ visible, onClose, onDeleted, chal
       await deleteChallenge(challenge.id);
       onDeleted ? onDeleted() : onClose();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't delete — try again.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't delete: try again.", 'error');
     }
   };
 
@@ -368,11 +371,11 @@ export default function CreateChallengeModal({ visible, onClose, onDeleted, chal
 
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>Open-ended (no end date)</Text>
-            <Switch
+            <ToggleSwitch
               value={openEnded}
               onValueChange={setOpenEnded}
-              trackColor={{ false: colors.border, true: colors.accentSoft }}
-              thumbColor={openEnded ? colors.accent : '#FFFFFF'}
+              accessibilityLabel="Open-ended (no end date)"
+              testID="create-challenge-open-ended-switch"
             />
           </View>
 
@@ -412,7 +415,7 @@ export default function CreateChallengeModal({ visible, onClose, onDeleted, chal
 
             {isEditing ? (
               <Pressable style={styles.deleteButton} disabled={busy} onPress={handleDelete} accessibilityRole="button" accessibilityLabel="Delete challenge" testID="challenge-form-delete">
-                <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.atRisk} />
+                <GradientIcon name="trash-can" size={16} hue={hues.rose} />
                 <Text style={styles.deleteButtonText}>Delete challenge</Text>
               </Pressable>
             ) : null}

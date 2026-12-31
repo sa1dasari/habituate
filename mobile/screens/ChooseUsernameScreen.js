@@ -71,18 +71,18 @@ export default function ChooseUsernameScreen({ onDone }) {
       await api.setUsername(normalized);
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong — try again.');
+      setError(err instanceof Error ? err.message : 'Something went wrong: try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
   const hint = {
-    idle: 'Letters, numbers, and underscores — 3 to 20 characters.',
+    idle: 'Letters, numbers, and underscores: 3 to 20 characters.',
     invalid: 'Letters, numbers, and underscores only, 3 to 20 characters.',
     checking: 'Checking availability…',
     available: 'Available!',
-    taken: 'Already taken — try another.',
+    taken: 'Already taken: try another.',
   }[status];
 
   return (

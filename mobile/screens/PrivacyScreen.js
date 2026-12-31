@@ -1,24 +1,35 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GradientIcon from '../components/GradientIcon';
 import StackHeader from '../components/StackHeader';
+import ToggleSwitch from '../components/ToggleSwitch';
 import Toast from '../components/Toast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useHabits } from '../hooks/useHabits';
 import { useToast } from '../hooks/useToast';
+import { useTabBarOverlayInset } from '../hooks/useFloatingTabBar';
 import { buildExportData, shareExport, toCsv, toJson } from '../utils/dataExport';
 import api from '../api/client';
-import { fonts, radii, shadow, spacing } from '../theme';
+import { fonts, iconHues, radii, shadow, spacing } from '../theme';
 
-// TODO: replace with the real hosted privacy policy URL before store submission.
-const PRIVACY_POLICY_URL = 'https://habituate.app/privacy';
+// Hosted on GitHub Pages (docs/privacy.html on main) — habituate.app itself
+// was never a registered/live domain, so the old URL here 404'd. Swap this
+// to a real habituate.app URL if that domain is ever actually stood up.
+const PRIVACY_POLICY_URL = 'https://sa1dasari.github.io/habituate/privacy.html';
+// Same hosting as the policy above (docs/terms.html on main) — required by
+// both stores alongside the privacy policy once sign-in and purchases are
+// live.
+const TERMS_URL = 'https://sa1dasari.github.io/habituate/terms.html';
 
 export default function PrivacyScreen({ navigation }) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, effectiveMode } = useAppTheme();
+  const hues = iconHues[effectiveMode];
   const styles = useMemo(() => makeStyles(colors, typography), [colors, typography]);
   const { habits } = useHabits();
   const { toast, showToast, hideToast } = useToast();
+  const overlayInset = useTabBarOverlayInset();
   const [exporting, setExporting] = useState(null); // 'json' | 'csv' | null
 
   // Defaults to PRIVATE (same as every account, new or existing — see User.java) until the
@@ -54,7 +65,7 @@ export default function PrivacyScreen({ navigation }) {
       await api.updateProfileVisibility(next);
     } catch (err) {
       setProfileVisibility(previous);
-      showToast(err instanceof Error ? err.message : "Couldn't update that — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't update that: something went wrong.", 'error');
     } finally {
       setVisibilitySaving(false);
     }
@@ -70,7 +81,7 @@ export default function PrivacyScreen({ navigation }) {
         await shareExport(toCsv(data), 'habituate-checkins.csv', 'text/csv');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't export — something went wrong.", 'error');
+      showToast(err instanceof Error ? err.message : "Couldn't export: something went wrong.", 'error');
     } finally {
       setExporting(null);
     }
@@ -78,14 +89,20 @@ export default function PrivacyScreen({ navigation }) {
 
   const handleOpenPolicy = () => {
     Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
-      showToast("Couldn't open that — try again in a moment.", 'error');
+      showToast("Couldn't open that: try again in a moment.", 'error');
+    });
+  };
+
+  const handleOpenTerms = () => {
+    Linking.openURL(TERMS_URL).catch(() => {
+      showToast("Couldn't open that: try again in a moment.", 'error');
     });
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StackHeader title="Privacy" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: spacing.xxl + overlayInset }]}>
         <Text style={styles.note}>
           Habituate only uses your data to power your own habits, streaks, and the AI coach — never sold or
           shared with advertisers.
@@ -93,9 +110,22 @@ export default function PrivacyScreen({ navigation }) {
 
         <Pressable style={styles.row} onPress={handleOpenPolicy}>
           <View style={styles.rowIcon}>
-            <MaterialCommunityIcons name="file-document-outline" size={18} color={colors.accent} />
+            <GradientIcon name="file-document" size={18} hue={hues.teal} />
           </View>
           <Text style={styles.rowLabel}>Privacy Policy</Text>
+          <MaterialCommunityIcons name="open-in-new" size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable style={[styles.row, styles.rowSpaced]} onPress={handleOpenTerms}>
+          <View style={styles.rowIcon}>
+            {/* GradientIcon is a hand-ported fixed shape set, not a live
+                MaterialCommunityIcons wrapper — "file-document-outline" isn't
+                one of its keys, so it rendered nothing. "file-document" is
+                the only document glyph available; a different hue (blue vs.
+                the Privacy Policy row's teal) tells the two rows apart. */}
+            <GradientIcon name="file-document" size={18} hue={hues.blue} />
+          </View>
+          <Text style={styles.rowLabel}>Terms & Conditions</Text>
           <MaterialCommunityIcons name="open-in-new" size={18} color={colors.textMuted} />
         </Pressable>
 
@@ -118,12 +148,12 @@ export default function PrivacyScreen({ navigation }) {
           {visibilityLoading ? (
             <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : (
-            <Switch
+            <ToggleSwitch
               value={isPublic}
               onValueChange={handleToggleVisibility}
               disabled={visibilitySaving}
-              trackColor={{ false: colors.border, true: colors.accentSoft }}
-              thumbColor={isPublic ? colors.accent : '#FFFFFF'}
+              accessibilityLabel={isPublic ? 'Public profile' : 'Private profile'}
+              testID="privacy-visibility-switch"
             />
           )}
         </View>
@@ -135,7 +165,7 @@ export default function PrivacyScreen({ navigation }) {
             {exporting === 'json' ? (
               <ActivityIndicator size="small" color={colors.textSecondary} />
             ) : (
-              <MaterialCommunityIcons name="code-json" size={16} color={colors.textSecondary} />
+              <GradientIcon name="code-json" size={16} hue={hues.teal} />
             )}
             <Text style={styles.secondaryButtonText}>Export JSON</Text>
           </Pressable>
@@ -143,7 +173,7 @@ export default function PrivacyScreen({ navigation }) {
             {exporting === 'csv' ? (
               <ActivityIndicator size="small" color={colors.textSecondary} />
             ) : (
-              <MaterialCommunityIcons name="table" size={16} color={colors.textSecondary} />
+              <GradientIcon name="table" size={16} hue={hues.teal} />
             )}
             <Text style={styles.secondaryButtonText}>Export CSV</Text>
           </Pressable>
@@ -177,6 +207,7 @@ function makeStyles(colors, typography) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    rowSpaced: { marginTop: spacing.sm },
     rowLabel: { flex: 1, fontFamily: fonts.semiBold, fontSize: 14, color: colors.textPrimary },
     optionText: { flex: 1 },
     optionHint: { ...typography.meta, marginTop: 2 },

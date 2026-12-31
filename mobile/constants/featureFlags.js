@@ -9,10 +9,12 @@
  * CommunityComingSoonScreen (App.js) instead of removing the tab.
  * COACH_ENABLED: unlike Community, false removes the coach entry points
  * outright (TodayScreen.js) rather than showing a stand-in.
- * NOTIFICATIONS_ENABLED: there's no Notifications tab in v1 (owner decision
- * 2026-12-19) — false removes the Profile row entirely (ProfileScreen.js),
- * same as COACH_ENABLED's outright-removal approach, not a stand-in.
+ * NOTIFICATIONS_ENABLED: flipped back on 2026-12-31 (owner decision) — the
+ * push-reminder-permission confusion this flag was hiding made the
+ * Notifications row (status + "Open notification settings") worth shipping
+ * for v1 after all. Screen itself (NotificationSettingsScreen.js) was never
+ * touched; only the Profile row's visibility changes here.
  */
 export const COMMUNITY_ENABLED = false;
 export const COACH_ENABLED = false;
-export const NOTIFICATIONS_ENABLED = false;
+export const NOTIFICATIONS_ENABLED = true;

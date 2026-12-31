@@ -40,15 +40,15 @@ Full data model and diagrams live in `docs/background.md`. Conventions and the a
 ## Repo structure
 
 ```
-/mobile              React Native app
-/api                 Spring Boot service
-/infra               Terraform (planned, not yet provisioned)
-/design/skyline       UI mockups — the current build spec
-/docs                 Long-form rationale, full data model, hosted privacy/terms pages
-CLAUDE.md             Architecture, conventions, and build context for AI-assisted development
-SKYLINE.md            Active build plan and phase checklist (read this first)
-SKILLS.md             Historical record of phases 0-10, predates the Skyline rebuild — not the plan
-README.md             This file
+/mobile          React Native app
+/api             Spring Boot service
+/infra           Terraform (planned, not yet provisioned)
+/design/skyline  UI mockups — the current build spec
+/docs            Long-form rationale, full data model, hosted privacy/terms pages
+CLAUDE.md        Architecture, conventions, and build context for AI-assisted development
+SKYLINE.md       Active build plan and phase checklist (read this first)
+SKILLS.md        Historical record of phases 0-10, predates the Skyline rebuild — not the plan
+README.md        This file
 ```
 
 ## Getting started

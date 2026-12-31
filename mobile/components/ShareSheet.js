@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ViewShot from 'react-native-view-shot';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import * as MediaLibrary from 'expo-media-library';
 import GlideSegmentedControl from './GlideSegmentedControl';
 import ShareCard from './ShareCard';
 import Toast from './Toast';
@@ -101,25 +102,30 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
     };
   }, [visible]);
 
+  // A data: URI (the old approach here) isn't a real file — Android's share
+  // sheet and apps like WhatsApp/Instagram, and the media library's save
+  // call, all need an actual content-resolvable file with a real
+  // extension/MIME type, not a raw base64 string. Same pattern
+  // utils/dataExport.js already established for CSV/JSON export: write to a
+  // temp cache file, then hand that file's URI to expo-sharing/expo-media-
+  // library rather than React Native's own Share module (whose `url` option
+  // is unreliable for images on Android). Shared by both Share and Save to
+  // photos below.
+  const captureImageFile = async () => {
+    const base64 = await shareCardRef.current?.capture?.();
+    if (!base64) {
+      throw new Error("Couldn't build the share image: try again.");
+    }
+    const file = new File(Paths.cache, `habituate-share-${Date.now()}.png`);
+    if (file.exists) file.delete();
+    file.create();
+    file.write(base64, { encoding: 'base64' });
+    return file;
+  };
+
   const handleShare = async () => {
     try {
-      const base64 = await shareCardRef.current?.capture?.();
-      if (!base64) {
-        showToast("Couldn't build the share image: try again.", 'error');
-        return;
-      }
-      // A data: URI (the old approach here) isn't a real file — Android's
-      // share sheet and apps like WhatsApp/Instagram need an actual
-      // content-resolvable file with a real extension/MIME type, not a raw
-      // base64 string. Same pattern utils/dataExport.js already established
-      // for CSV/JSON export: write to a temp cache file, then hand that
-      // file's URI to expo-sharing rather than React Native's own Share
-      // module (whose `url` option is unreliable for images on Android).
-      const file = new File(Paths.cache, `habituate-share-${Date.now()}.png`);
-      if (file.exists) file.delete();
-      file.create();
-      file.write(base64, { encoding: 'base64' });
-
+      const file = await captureImageFile();
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) {
         throw new Error('Sharing is not available on this device.');
@@ -130,6 +136,23 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
       });
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Couldn't share: try again.", 'error');
+    }
+  };
+
+  const handleSaveToPhotos = async () => {
+    try {
+      // Write-only request (true) — this only ever needs to add a photo, not
+      // browse the library, so it asks for the narrower iOS permission.
+      const { status } = await MediaLibrary.requestPermissionsAsync(true);
+      if (status !== 'granted') {
+        showToast("Habituate needs permission to save photos: check your device settings.", 'error');
+        return;
+      }
+      const file = await captureImageFile();
+      await MediaLibrary.saveToLibraryAsync(file.uri);
+      showToast('Saved to your photos!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Couldn't save: try again.", 'error');
     }
   };
 
@@ -305,7 +328,7 @@ export default function ShareSheet({ visible, onClose, habit, row }) {
             <Text style={styles.shareBtnText}>Share</Text>
           </Pressable>
           <Pressable
-            onPress={() => showToast('Saving to photos is coming soon.')}
+            onPress={handleSaveToPhotos}
             style={styles.saveLink}
             accessibilityRole="button"
             accessibilityLabel="Save to photos"

@@ -50,7 +50,7 @@ public class EntitlementService {
     public static final int FREE_DAILY_HABIT_LIMIT = 4;
     public static final int FREE_WEEKLY_HABIT_LIMIT = 1;
     public static final int FREE_MONTHLY_HABIT_LIMIT = 1;
-    public static final int FREE_SHIELD_BANK_LIMIT = 2;
+    public static final int FREE_SHIELD_BANK_LIMIT = 1;
 
     private static final Set<String> GRANTING_EVENT_TYPES = Set.of(
             "INITIAL_PURCHASE", "NON_RENEWING_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "UNCANCELLATION");

@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 /**
@@ -13,7 +14,11 @@ import org.springframework.stereotype.Service;
  * Best-effort only: a misconfigured/failed send is logged and swallowed,
  * never surfaced to the submitting user, since the feedback itself is
  * already safely persisted in Postgres regardless of whether the email
- * goes out.
+ * goes out. @Async (AsyncConfig) makes that true in practice — a slow or
+ * blocked SMTP connection (Gmail via Railway has no guaranteed outbound
+ * SMTP egress) no longer holds the HTTP response hostage; see
+ * application.properties's mail.smtp.*timeout properties for the backstop
+ * on the background thread itself.
  */
 @Service
 public class FeedbackNotificationService {
@@ -33,6 +38,7 @@ public class FeedbackNotificationService {
         this.notifyAddress = notifyAddress;
     }
 
+    @Async
     public void notifyNewFeedback(Feedback feedback) {
         if (fromAddress == null || fromAddress.isBlank() || notifyAddress == null || notifyAddress.isBlank()) {
             log.info("Feedback notification email not configured — skipping (feedback id={})", feedback.getId());

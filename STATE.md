@@ -1,5 +1,7 @@
 # STATE.md — Honest audit, 2026-11-02
 
+**Superseded 2026-12-31.** Written before the Skyline UI rebuild started (2026-11-06) — the "Phase 9 unfinished 40%" list below is largely done now (CI exists, Flyway is wired, rate limiting and DB indexes shipped, Sentry is wired, a real privacy policy page is live, Terms & Conditions exists). `SKYLINE.md` is the current source of truth for what's actually built and what's still open; check it before treating anything below as live.
+
 Written by reading `SKILLS.md`/`CLAUDE.md`/`docs/background.md`, grepping the codebase for stub markers, running the full backend test suite, running `tsc --noEmit`, `expo export --platform web`, and `expo-doctor`. This file is a snapshot — `SKILLS.md` remains the source of truth for ongoing progress; this is the audit that checks `SKILLS.md`'s claims against what's actually true today.
 
 ## Headline

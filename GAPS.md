@@ -1,5 +1,7 @@
 # GAPS.md — Retention research vs. what's built, 2026-11-02
 
+**Superseded 2026-12-31.** Written before the Skyline UI rebuild — some gaps listed here (e.g. streak repair) have since been built (`TowerSheet.js`'s repair card, `SKYLINE.md` section 15a). The research/competitive analysis below is still useful background; the "what's built" comparisons are not current — check `SKYLINE.md` instead of assuming an item here is still open.
+
 Researched 5 apps in the habit/behavior-change space with documented retention results: **Streaks** (iOS gold-standard, chain mechanic), **Habitica** (gamified/party accountability, cited 41% higher 30-day retention for party users), **Duolingo** (streak mechanics drove 4.5x DAU growth over four years, documented notification/comeback architecture), **Finch** (self-care pet app, ~60% Day-1 retention), **Atoms** (James Clear's app, cited as smoothest onboarding tested — first habit created and checked off within 60 seconds).
 
 Every item below is cross-checked against `STATE.md`: either it's genuinely not built, or it's built in a materially weaker form than the cited app's approach. Two categories of idea are deliberately **excluded** even though they're common retention tactics in this space: Habitica's XP/quest/RPG gamification layer and Finch's pet-whose-wellbeing-depends-on-you mechanic. Both work by making the user feel bad (a disappointed pet, a stalled quest) when they don't show up — that's exactly what `CLAUDE.md`'s anti-guilt rule rules out. Not a gap; a deliberate non-fit.

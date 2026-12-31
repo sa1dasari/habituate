@@ -126,10 +126,10 @@ Opened from the tower sheet and from a Share entry for the whole skyline. The ca
 | 85 | `85-share-sky-and-colour-variants.png` | night, clear day, dusk, rain; tower uses the habit colour |
 | 86 | `86-share-sheet.png` | choose This tower or My whole skyline, format Square / Story / Clip, Show @username switch, preview, Share, Save to photos | **SUPERSEDED 2026-12-04: file moved to `superseded/`, see the table at the end.**
 
-## Share entry points (PROPOSAL 2026-11-24)
+## Share entry points (BUILT, was PROPOSAL 2026-11-24; implemented on `develop`)
 Board 03 (tower sheet): a 44 round share icon at the right of the sheet header opens the share sheet (86) for that tower. Apply the same header icon to the other tower sheets (24, 56, 74 to 77). Board 15 (Profile): a "Share my skyline" row, first in the list under the skyline card, opens the share sheet (86) with "My whole skyline" selected.
 
-## Free plan and lifetime unlock (PROPOSAL 2026-11-24, awaiting the owner's approval of the drawings)
+## Free plan and lifetime unlock (BUILT, was PROPOSAL 2026-11-24, awaiting the owner's approval of the drawings; implemented on `develop`)
 Free caps: 5 daily, 1 weekly, 1 monthly, 2 Shield Days. Ask Habituate is not part of any of this and is never named in upgrade copy. Price shown as `$XX.XX`, to be read from RevenueCat at run time (placeholder, not decided).
 | Board | File | Notes |
 |---|---|---|
@@ -143,7 +143,7 @@ Free caps: 5 daily, 1 weekly, 1 monthly, 2 Shield Days. Ask Habituate is not par
 
 **Paywall opened from Profile (PROPOSAL 2026-11-24):** board 91 `91-paywall-from-profile.png`. Same sheet as 87, opened from the "Unlock everything" row without a cap hit. Eyebrow "FREE PLAN"; body "The free plan holds 5 daily, 1 weekly and 1 monthly habit, plus 2 Shield Days. Choose a plan to keep growing your skyline." The footer drops "Your form is saved" (there is no form) and reads "Your towers stay exactly as they are." Not now returns to Profile. Board 88 has the new copy card. **SUPERSEDED 2026-12-04: file moved to `superseded/`, see the table at the end.**
 
-## Login and Create account (PROPOSAL 2026-11-25, direction chosen by the owner: skyline hero)
+## Login and Create account (BUILT, was PROPOSAL 2026-11-25, direction chosen by the owner: skyline hero; implemented on `develop`)
 | Board | File | Notes |
 |---|---|---|
 | 92 | `92-login.png` | Night skyline hero with five towers, "habituate" wordmark and the tagline "Build habits that stick — together." A sheet-style card below: "Welcome back", Username or email, Password (inputs 56), Sign in (54), "or", Google, Facebook, Apple (black, iOS only), Face ID (only when biometrics are set up), "New here? Create an account". An error message (from `err.message`) shows as meta text under the Password field. |
@@ -187,7 +187,7 @@ Spec: 16 side margin, 12 above the safe-area inset, 64 high, radius 32. Dark fil
 
 **APPROVED by the owner 2026-11-26 — boards 97-101, all five.**
 
-## Glass or solid tab bar, full-screen Share, count badge (PROPOSAL 2026-12-04, relayed from the reviewer session)
+## Glass or solid tab bar, full-screen Share, count badge (BUILT, was PROPOSAL 2026-12-04, relayed from the reviewer session; implemented on `develop`)
 
 | # | File | What it shows | Notes |
 |---|---|---|---|
@@ -196,7 +196,7 @@ Spec: 16 side margin, 12 above the safe-area inset, 64 high, radius 32. Dark fil
 | 104 | `104-share-full-screen-tower.png`, `-skyline.png`, `-light.png` | Share as a full page, not a sheet: back arrow, "Share" title, This tower / My whole skyline switch, large card preview (350 wide), Square / Story / Clip, Show @username row, Share (54) and Save to photos | Replaces the bottom sheet of board 86 (the choices are the same). No tab bar on this page. Story and Clip show a taller preview in the same area (scrolls if needed). |
 | 105 | `105-skyline-list-count-badge-dark/-light.png` | Skyline list rows for count habits: a "3×" amber chip beside the name; a muted outlined "0×" when nothing is logged today | **Open:** whether 0× should show. Button stays Hold so more floors can be added. Habits that are not count mode show no chip. |
 
-## Paywall with three plans (PROPOSAL 2026-12-04, relayed from the reviewer session)
+## Paywall with three plans (BUILT, was PROPOSAL 2026-12-04, relayed from the reviewer session; implemented on `develop`)
 
 | # | File | What it shows | Notes |
 |---|---|---|---|
@@ -226,7 +226,7 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 
 | 109 | `109-night-sky-by-theme.png` | Night sky per theme. Dark theme: #101A40 to #26356E, clouds #2F3C78 / #3A4A8C. Light theme: #03050D to #0C102B, clouds #171C3C / #1F2650. | PROPOSAL 2026-12-04 after owner screenshots: on device dark-theme night was nearly black and light-theme night was a pale slate. Supersedes the single night gradient of the Option A note. Awaiting owner approval. |
 
-## Choose your sky (PROPOSAL 2026-12-04, relayed from the reviewer session)
+## Choose your sky (BUILT, was PROPOSAL 2026-12-04, relayed from the reviewer session; implemented on `develop`)
 
 | # | File | What it shows | Notes |
 |---|---|---|---|
@@ -234,25 +234,25 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 
 **Correction 2026-12-04 (reviewer, accepted):** the kind-only table of boards 107/108 is replaced by a rule: bare-sky text colour is chosen from the luminance of the backdrop's bottom gradient stop (where the text sits), per theme. The app has separate sky palettes per theme (for example light-theme dawn and rain are pale, dark-theme day, overcast and snow are dark-ish), which boards 94-96, 107 and 108 do not show: those boards draw one palette for both themes. Per-theme sky palettes for all six kinds are not yet designed; only night is (board 109).
 
-## Profile when subscribed (PROPOSAL 2026-12-08, relayed from the reviewer session)
+## Profile when subscribed (BUILT, was PROPOSAL 2026-12-08, relayed from the reviewer session; implemented on `develop`)
 
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 111 | `111-profile-subscribed-states.png` | Four states: Monthly renewing, Yearly renewing, Yearly cancelled but still active, Lifetime. The stats card's free-plan line becomes an amber PRO chip + plan name + "Renews Nov 14, 2027" / "Ends ..." / "Yours for good". The "Unlock everything" row is replaced by a plan row "Habituate Pro · Yearly" with a one-line sub. | Mechanism: ONE "Manage subscription" row that opens the store's own subscription page (App Store on iOS, Google Play on Android; reviewer's option b, agreed). No in-app plan picker. Lifetime row is not tappable. Calm wording ("Ends", never "expired"). Awaiting owner approval. Restore purchase stays on the paywall. |
 
-## Install line on share images (PROPOSAL 2026-12-08, relayed from the reviewer session)
+## Install line on share images (BUILT, was PROPOSAL 2026-12-08, relayed from the reviewer session; implemented on `develop`)
 
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 112 | `112-share-install-line.png` | Square (with and without username) and Story. The footer's plain "Habituate" wordmark becomes the install line "Get Habituate · habituate.app" (icon, 13/800 + 13/600). Username chip stays left, hidden when the toggle is off. | Baked into the image because Instagram strips captions. **Domain is a placeholder**; CLAUDE.md notes habituate.app is unconfirmed live. Awaiting owner approval. |
 
-## Add entry point on the Weekly and monthly tab (PROPOSAL 2026-12-08, relayed from the reviewer session)
+## Add entry point on the Weekly and monthly tab (BUILT, was PROPOSAL 2026-12-08, relayed from the reviewer session; implemented on `develop`)
 
 | # | File | What it shows | Notes |
 |---|---|---|---|
 | 113 | `113-weekly-monthly-add-entry.png` | A full-width dashed amber button "+ Add a weekly or monthly habit" (56 high, radius 20, own dark backing so it reads on any sky) at the end of the list, above the legend card. Night and clear day. | Opens the same template picker as the Daily tab's dashed "+ New" tile. Awaiting owner approval. Empty-state version (no weekly or monthly habit yet) not drawn. |
 
-## Clear-day sky, orangish blue (PROPOSAL 2026-12-08, owner request)
+## Clear-day sky, orangish blue (BUILT, was PROPOSAL 2026-12-08, owner request; implemented on `develop`)
 
 | # | File | What it shows | Notes |
 |---|---|---|---|
@@ -260,7 +260,7 @@ Replaced by newer approved boards; kept only as history. Do not build from them.
 
 **2026-12-08:** the approved orangish-blue clear-day sky (board 114) now replaces the old pale-blue day sky wherever a Skyline screen is drawn. Redrawn: 96, 98 (light), 102, 105 (light), 107, 108, 110, 113. Tower labels on light skies (day, overcast, snow) are dark on these boards, per the sky text rule. Board 96's last phone no longer clips at the right edge. Boards that draw their own day art (share cards 80-85, 94 rain) were not changed.
 
-## Weekly and monthly template picker (PROPOSAL 2026-12-08, owner request)
+## Weekly and monthly template picker (BUILT, was PROPOSAL 2026-12-08, owner request; implemented on `develop`)
 
 | # | File | What it shows | Notes |
 |---|---|---|---|
